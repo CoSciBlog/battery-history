@@ -1,0 +1,11 @@
+{
+  "Recording": {
+    "SampleSeconds": 5,
+    "HealthSeconds": 1800,
+    "HeartbeatSeconds": 15,
+    "BatchSize": 12,
+    "BufferCapacity": 120,
+    "MaximumGapSeconds": 20,
+    "ChargeConfirmations": 2
+  }
+}

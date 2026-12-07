@@ -1,0 +1,86 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [x86, x64, ARM64]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Check tools
+        shell: pwsh
+        run: ./scripts/Check-Environment.ps1
+      - name: Restore
+        shell: pwsh
+        run: ./scripts/Restore-Dependencies.ps1 -Architecture ${{ matrix.architecture }}
+      - name: Release build
+        shell: pwsh
+        run: ./scripts/Build.ps1 -Configuration Release -Architecture ${{ matrix.architecture }} -NoRestore
+      - name: Upload compilation output
+        uses: actions/upload-artifact@v6
+        with:
+          name: desktop-build-${{ matrix.architecture }}
+          path: src/BatteryHistory.Desktop/bin/${{ matrix.architecture }}/Release/
+          if-no-files-found: error
+
+  test-x64:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Unit and SQLite integration tests
+        shell: pwsh
+        run: ./scripts/Test.ps1 -Configuration Release -Coverage
+      - name: Upload test results and coverage
+        uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: test-results-x64
+          path: artifacts/TestResults/
+          if-no-files-found: warn
+
+  release-artifacts:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, test-x64]
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [x86, x64, ARM64]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Compile local release deliverables
+        shell: pwsh
+        run: |
+          $compiler = ./scripts/Get-InstallerCompiler.ps1
+          ./scripts/Publish.ps1 -Architecture ${{ matrix.architecture }} -Compiler $compiler
+      - name: Upload packages and checksums to this workflow run
+        uses: actions/upload-artifact@v6
+        with:
+          name: alpha-release-${{ matrix.architecture }}
+          path: artifacts/release/
+          if-no-files-found: error

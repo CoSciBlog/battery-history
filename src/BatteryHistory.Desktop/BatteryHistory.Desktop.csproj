@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <EnableDefaultAssets>false</EnableDefaultAssets>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/BatteryHistory.ico</ApplicationIcon>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <Platform Condition="'$(Platform)' == 'AnyCPU'">x64</Platform>
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(Platform)' == 'x86' and '$(RuntimeIdentifier)' == ''">win-x86</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(Platform)' == 'ARM64' and '$(RuntimeIdentifier)' == ''">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BatteryHistory.Application/BatteryHistory.Application.csproj" />
+    <ProjectReference Include="../BatteryHistory.Windows/BatteryHistory.Windows.csproj" />
+    <ProjectReference Include="../BatteryHistory.Contracts/BatteryHistory.Contracts.csproj" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinUI" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <Content Include="Assets/BatteryHistory.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

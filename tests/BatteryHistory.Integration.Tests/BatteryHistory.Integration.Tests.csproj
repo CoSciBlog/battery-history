@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference Include="../../src/BatteryHistory.Application/BatteryHistory.Application.csproj" />
+    <ProjectReference Include="../../src/BatteryHistory.Contracts/BatteryHistory.Contracts.csproj" />
+    <ProjectReference Include="../../src/BatteryHistory.Persistence/BatteryHistory.Persistence.csproj" />
+  </ItemGroup>
+</Project>

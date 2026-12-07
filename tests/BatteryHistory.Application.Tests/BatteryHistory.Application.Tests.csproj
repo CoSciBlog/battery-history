@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/BatteryHistory.Application/BatteryHistory.Application.csproj" />
+  </ItemGroup>
+</Project>

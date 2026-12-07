@@ -1,0 +1,695 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Battery History</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="Live" xml:space="preserve"><value>Live-Monitor</value></data>
+  <data name="History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="Batteries" xml:space="preserve"><value>Akkus</value></data>
+  <data name="Health" xml:space="preserve"><value>Akkugesundheit</value></data>
+  <data name="ChargingHistory" xml:space="preserve"><value>Ladehistorie</value></data>
+  <data name="Compare" xml:space="preserve"><value>Vergleiche</value></data>
+  <data name="Statistics" xml:space="preserve"><value>Statistiken</value></data>
+  <data name="Events" xml:space="preserve"><value>Ereignisprotokoll</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnose</value></data>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="About" xml:space="preserve"><value>Über Battery History</value></data>
+  <data name="AboutBody" xml:space="preserve"><value>Battery History zeichnet Akkumesswerte und Energiesessions auf diesem Windows-Gerät auf und stellt sie dar.</value></data>
+  <data name="ConnectedBatteries" xml:space="preserve"><value>Verbundene Akkus</value></data>
+  <data name="KnownBatteries" xml:space="preserve"><value>Bekannte Akkus</value></data>
+  <data name="Battery" xml:space="preserve"><value>Akku</value></data>
+  <data name="BatteryCount" xml:space="preserve"><value>Erkannte Akkus ({0})</value></data>
+  <data name="BatteryDates" xml:space="preserve"><value>Zuerst erkannt {0} · Zuletzt erkannt {1}</value></data>
+  <data name="OpenHealth" xml:space="preserve"><value>Kapazitätsverlauf öffnen</value></data>
+  <data name="RelativeUnits" xml:space="preserve"><value>Der Treiber meldet relative Einheiten.</value></data>
+  <data name="TotalCharge" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="DashboardContext" xml:space="preserve"><value>{0} · {1} · Zuletzt gemessen {2}</value></data>
+  <data name="DesignWh" xml:space="preserve"><value>Designkapazität</value></data>
+  <data name="Energy" xml:space="preserve"><value>Energie und Leistung</value></data>
+  <data name="CurrentSession" xml:space="preserve"><value>Aktuelle Session</value></data>
+  <data name="NoCurrentSession" xml:space="preserve"><value>Es läuft keine Aufzeichnungssession.</value></data>
+  <data name="NoSessions" xml:space="preserve"><value>Keine Sessions entsprechen den Filtern.</value></data>
+  <data name="NoEvents" xml:space="preserve"><value>Keine Ereignisse in diesem Zeitraum.</value></data>
+  <data name="NoBattery" xml:space="preserve"><value>Windows meldet keinen Akku.</value></data>
+  <data name="NoMeasurements" xml:space="preserve"><value>Für diese Auswahl liegen keine Messwerte vor.</value></data>
+  <data name="WaitingForCollector" xml:space="preserve"><value>Warte auf einen Live-Messwert vom lokalen Collector.</value></data>
+  <data name="LiveWindow" xml:space="preserve"><value>Das Diagramm zeigt bis zu fünf Minuten an Live-Messwerten seit dem Start der Oberfläche.</value></data>
+  <data name="HistoryHelp" xml:space="preserve"><value>Mit dem Mausrad zoomen und den Zeitraum durch Ziehen verschieben. Schattierte Bereiche markieren Messlücken. Die Session-Energie wird dem Sessionende zugeordnet.</value></data>
+  <data name="SeriesSummary" xml:space="preserve"><value>Mittelwert {0} · Minimum {1} · Maximum {2} · {3:N0} Messwerte</value></data>
+  <data name="EnergySummary" xml:space="preserve"><value>Summe {0} · Je Session mindestens {1} und höchstens {2} · {3:N0} Sessions</value></data>
+  <data name="EnergyInBucket" xml:space="preserve"><value>Energie je Intervall</value></data>
+  <data name="ChartMarkers" xml:space="preserve"><value>Die Markierungen enthalten {0} Messlücken und {1} Session-Grenzen.</value></data>
+  <data name="SelectBattery" xml:space="preserve"><value>Wähle für diese Messgröße einen einzelnen Akku aus.</value></data>
+  <data name="Period" xml:space="preserve"><value>Zeitraum</value></data>
+  <data name="Metric" xml:space="preserve"><value>Messgröße</value></data>
+  <data name="Aggregate" xml:space="preserve"><value>Alle Akkus</value></data>
+  <data name="CompareWith" xml:space="preserve"><value>Vergleichen mit</value></data>
+  <data name="None" xml:space="preserve"><value>Keine</value></data>
+  <data name="Markers" xml:space="preserve"><value>Markierungen anzeigen</value></data>
+  <data name="ChartType" xml:space="preserve"><value>Diagrammtyp</value></data>
+  <data name="From" xml:space="preserve"><value>Startdatum und Uhrzeit</value></data>
+  <data name="To" xml:space="preserve"><value>Enddatum und Uhrzeit</value></data>
+  <data name="InvalidDates" xml:space="preserve"><value>Gib gültige lokale Datumswerte ein. Das Ende muss nach dem Start liegen.</value></data>
+  <data name="Minutes5" xml:space="preserve"><value>Letzte 5 Minuten</value></data>
+  <data name="Minutes15" xml:space="preserve"><value>Letzte 15 Minuten</value></data>
+  <data name="Minutes30" xml:space="preserve"><value>Letzte 30 Minuten</value></data>
+  <data name="Hours1" xml:space="preserve"><value>Letzte Stunde</value></data>
+  <data name="Hours3" xml:space="preserve"><value>Letzte 3 Stunden</value></data>
+  <data name="Hours6" xml:space="preserve"><value>Letzte 6 Stunden</value></data>
+  <data name="Hours12" xml:space="preserve"><value>Letzte 12 Stunden</value></data>
+  <data name="Hours24" xml:space="preserve"><value>Letzte 24 Stunden</value></data>
+  <data name="Today" xml:space="preserve"><value>Heute</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Gestern</value></data>
+  <data name="Days7" xml:space="preserve"><value>Letzte 7 Tage</value></data>
+  <data name="Days30" xml:space="preserve"><value>Letzte 30 Tage</value></data>
+  <data name="Days90" xml:space="preserve"><value>Letzte 90 Tage</value></data>
+  <data name="Year" xml:space="preserve"><value>Letztes Jahr</value></data>
+  <data name="All" xml:space="preserve"><value>Gesamter Zeitraum</value></data>
+  <data name="Custom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+  <data name="ResetZoom" xml:space="preserve"><value>Zoom zurücksetzen</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sortierung</value></data>
+  <data name="Search" xml:space="preserve"><value>Suche</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Tag, Notiz oder Session-ID</value></data>
+  <data name="ApplyFilters" xml:space="preserve"><value>Filter anwenden</value></data>
+  <data name="MinimumDuration" xml:space="preserve"><value>Mindestdauer (min)</value></data>
+  <data name="MinimumEnergy" xml:space="preserve"><value>Mindestenergie (Wh)</value></data>
+  <data name="MinimumPower" xml:space="preserve"><value>Mittlere Leistungsstärke ab (W)</value></data>
+  <data name="Page" xml:space="preserve"><value>Seite {0}</value></data>
+  <data name="Next" xml:space="preserve"><value>Nächste Seite</value></data>
+  <data name="Previous" xml:space="preserve"><value>Vorige Seite</value></data>
+  <data name="OpenSession" xml:space="preserve"><value>Session öffnen</value></data>
+  <data name="SessionDetails" xml:space="preserve"><value>Session-Details</value></data>
+  <data name="SessionType" xml:space="preserve"><value>Session-Typ</value></data>
+  <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}&#10;Akku {3} → {4} · Verbraucht {5} · Geladen {6}</value></data>
+  <data name="SessionBoundary" xml:space="preserve"><value>Session-Grenze</value></data>
+  <data name="MeasurementGap" xml:space="preserve"><value>Messlücke</value></data>
+  <data name="EventCount" xml:space="preserve"><value>{0} neueste Markierungen in diesem Zeitraum</value></data>
+  <data name="EventLine" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="GapLine" xml:space="preserve"><value>{0} – {1} · {2}</value></data>
+  <data name="ClockChanged" xml:space="preserve"><value>Systemuhr geändert</value></data>
+  <data name="StartPercent" xml:space="preserve"><value>Akkustand zu Beginn</value></data>
+  <data name="EndPercent" xml:space="preserve"><value>Akkustand am Ende</value></data>
+  <data name="PercentChange" xml:space="preserve"><value>Akkustandänderung</value></data>
+  <data name="PercentageUnit" xml:space="preserve"><value>PP</value></data>
+  <data name="Average" xml:space="preserve"><value>Durchschnitt</value></data>
+  <data name="Minimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="Maximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="Peak" xml:space="preserve"><value>Spitzenleistung</value></data>
+  <data name="PeakCharge" xml:space="preserve"><value>Maximale Ladeleistung</value></data>
+  <data name="PeakDischarge" xml:space="preserve"><value>Maximale Entladeleistung</value></data>
+  <data name="BeginReason" xml:space="preserve"><value>Startgrund</value></data>
+  <data name="EndReason" xml:space="preserve"><value>Endgrund</value></data>
+  <data name="Coverage" xml:space="preserve"><value>Messabdeckung</value></data>
+  <data name="ActiveTime" xml:space="preserve"><value>Aktive Zeit</value></data>
+  <data name="StandbyTime" xml:space="preserve"><value>Standby-Zeit</value></data>
+  <data name="EquivalentCycles" xml:space="preserve"><value>Äquivalente Zyklen</value></data>
+  <data name="Ongoing" xml:space="preserve"><value>Laufend</value></data>
+  <data name="RemainingTime" xml:space="preserve"><value>Geschätzte Restlaufzeit</value></data>
+  <data name="ChargingTime" xml:space="preserve"><value>Geschätzte Restladezeit</value></data>
+  <data name="Cycles" xml:space="preserve"><value>Ladezyklen</value></data>
+  <data name="Source" xml:space="preserve"><value>Messwertquelle</value></data>
+  <data name="Quality" xml:space="preserve"><value>Datenqualität</value></data>
+  <data name="Started" xml:space="preserve"><value>Beginn</value></data>
+  <data name="Ended" xml:space="preserve"><value>Ende</value></data>
+  <data name="Duration" xml:space="preserve"><value>Dauer</value></data>
+  <data name="System" xml:space="preserve"><value>System</value></data>
+  <data name="Boot" xml:space="preserve"><value>Windows gestartet</value></data>
+  <data name="Uptime" xml:space="preserve"><value>Systemlaufzeit</value></data>
+  <data name="Annotation" xml:space="preserve"><value>Notizen und Tags</value></data>
+  <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Note" xml:space="preserve"><value>Notiz</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Saved" xml:space="preserve"><value>Änderungen gespeichert</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Unknown" xml:space="preserve"><value>—</value></data>
+  <data name="WithUnit" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="DurationDays" xml:space="preserve"><value>{0} T {1} h {2} min</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0} min {1} s</value></data>
+  <data name="Collector" xml:space="preserve"><value>Collector</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Verbindung zum Collector wird aufgebaut</value></data>
+  <data name="Recording" xml:space="preserve"><value>Collector verbunden · Aufzeichnung aktiv</value></data>
+  <data name="Paused" xml:space="preserve"><value>Collector verbunden · Aufzeichnung pausiert</value></data>
+  <data name="Disconnected" xml:space="preserve"><value>Collector getrennt · angezeigte Werte stammen aus der letzten Verbindung</value></data>
+  <data name="StorageError" xml:space="preserve"><value>Collector verbunden · Speicherfehler</value></data>
+  <data name="Stale" xml:space="preserve"><value>Collector verbunden · Datenbank meldet sich verspätet</value></data>
+  <data name="RequestFailed" xml:space="preserve"><value>Der Collector konnte diese Daten nicht liefern.</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>Die Aktion konnte nicht abgeschlossen werden.</value></data>
+  <data name="Heartbeat" xml:space="preserve"><value>Letztes Datenbank-Lebenszeichen</value></data>
+  <data name="Samples" xml:space="preserve"><value>Gespeicherte Messungen</value></data>
+  <data name="Schema" xml:space="preserve"><value>Datenbankschema</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Nicht verfügbare Akkuschnittstellen</value></data>
+  <data name="Paths" xml:space="preserve"><value>Collector-Daten und -Protokolle</value></data>
+  <data name="DiagnosticsBody" xml:space="preserve"><value>Battery History verwaltet begrenzte Protokolle im lokalen Protokollordner. BatteryHistory.Diagnostics kann zusätzlich Windows-APIs und die SQLite-Integrität prüfen.</value></data>
+  <data name="Privacy" xml:space="preserve"><value>Datenschutz</value></data>
+  <data name="PrivacyBody" xml:space="preserve"><value>Messwerte, Notizen und Protokolle bleiben auf diesem Gerät. Battery History sendet keine Telemetrie und benötigt kein Konto.</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Darstellung und Sprache</value></data>
+  <data name="ThemeLabel" xml:space="preserve"><value>Design</value></data>
+  <data name="Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="UseWindows" xml:space="preserve"><value>Windows-Einstellung verwenden</value></data>
+  <data name="WindowBehavior" xml:space="preserve"><value>Fenster und Start</value></data>
+  <data name="CloseToTray" xml:space="preserve"><value>Beim Schließen im Infobereich ausblenden</value></data>
+  <data name="StartHidden" xml:space="preserve"><value>Im Infobereich starten</value></data>
+  <data name="Autostart" xml:space="preserve"><value>Bei Windows-Anmeldung automatisch starten</value></data>
+  <data name="TrayDisplay" xml:space="preserve"><value>Symbol im Infobereich</value></data>
+  <data name="NormalColor" xml:space="preserve"><value>Normale Farbe (#RRGGBB)</value></data>
+  <data name="WarningColor" xml:space="preserve"><value>Warnfarbe (#RRGGBB)</value></data>
+  <data name="CriticalColor" xml:space="preserve"><value>Kritische Farbe (#RRGGBB)</value></data>
+  <data name="WarningPercent" xml:space="preserve"><value>Warnschwelle (%)</value></data>
+  <data name="CriticalPercent" xml:space="preserve"><value>Kritische Schwelle (%)</value></data>
+  <data name="RichTooltip" xml:space="preserve"><value>Erweiterten Tooltip bei Mauszeigerkontakt anzeigen</value></data>
+  <data name="GroupTooltip" xml:space="preserve"><value>Gruppenüberschriften anzeigen</value></data>
+  <data name="TooltipProfile" xml:space="preserve"><value>Tooltip-Profil</value></data>
+  <data name="TooltipFont" xml:space="preserve"><value>Schriftgröße</value></data>
+  <data name="TooltipWidth" xml:space="preserve"><value>Breite (DIP)</value></data>
+  <data name="TooltipHeight" xml:space="preserve"><value>Maximale Höhe (DIP)</value></data>
+  <data name="TooltipDelay" xml:space="preserve"><value>Einblendverzögerung (ms)</value></data>
+  <data name="TooltipRefresh" xml:space="preserve"><value>Aktualisierungsintervall (s)</value></data>
+  <data name="TooltipMinutes" xml:space="preserve"><value>Diagrammzeitraum (min)</value></data>
+  <data name="TooltipOpacity" xml:space="preserve"><value>Deckkraft (%)</value></data>
+  <data name="TooltipFieldHelp" xml:space="preserve"><value>Aktiviere die gewünschten Felder und wähle anschließend eine Zeile aus, um sie zu verschieben.</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="SaveDesktop" xml:space="preserve"><value>Oberflächeneinstellungen speichern</value></data>
+  <data name="SaveRecording" xml:space="preserve"><value>Aufzeichnungseinstellungen übernehmen</value></data>
+  <data name="RecordingHelp" xml:space="preserve"><value>Bei pausierter Aufzeichnung bleiben Live-Messwerte sichtbar. Das höchste Abtastintervall hängt von den im Collector konfigurierten Lücken- und Integritätsintervallen ab.</value></data>
+  <data name="SampleSeconds" xml:space="preserve"><value>Messintervall (s)</value></data>
+  <data name="PauseRecording" xml:space="preserve"><value>Aufzeichnung pausieren</value></data>
+  <data name="ResumeRecording" xml:space="preserve"><value>Aufzeichnung fortsetzen</value></data>
+  <data name="ExitDesktop" xml:space="preserve"><value>Oberfläche beenden</value></data>
+  <data name="InvalidSettings" xml:space="preserve"><value>Prüfe Wertebereiche, Farben und ausgewählte Felder.</value></data>
+  <data name="NativeTooltip" xml:space="preserve"><value>Battery History · {0} · {1}&#10;{2}</value></data>
+  <data name="TooltipRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="AppThemeSystem" xml:space="preserve"><value>Windows-Einstellung verwenden</value></data>
+  <data name="AppThemeLight" xml:space="preserve"><value>Hell</value></data>
+  <data name="AppThemeDark" xml:space="preserve"><value>Dunkel</value></data>
+  <data name="ChartDisplayLine" xml:space="preserve"><value>Linie</value></data>
+  <data name="ChartDisplayArea" xml:space="preserve"><value>Fläche</value></data>
+  <data name="ChartDisplayBars" xml:space="preserve"><value>Balken</value></data>
+  <data name="TrayDisplayBattery" xml:space="preserve"><value>Akkusymbol</value></data>
+  <data name="TrayDisplayPercent" xml:space="preserve"><value>Akkustand als Zahl</value></data>
+  <data name="TrayDisplayCombined" xml:space="preserve"><value>Akku und Akkustand</value></data>
+  <data name="TrayDisplayColor" xml:space="preserve"><value>Farbiges Akkusymbol</value></data>
+  <data name="TrayDisplayPower" xml:space="preserve"><value>Leistung (W)</value></data>
+  <data name="TrayDisplayRemaining" xml:space="preserve"><value>Restlaufzeit</value></data>
+  <data name="TrayDisplayCharging" xml:space="preserve"><value>Ladezeit</value></data>
+  <data name="TooltipProfileMinimal" xml:space="preserve"><value>Minimal</value></data>
+  <data name="TooltipProfileCompact" xml:space="preserve"><value>Kompakt</value></data>
+  <data name="TooltipProfileStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="TooltipProfileDetailed" xml:space="preserve"><value>Ausführlich</value></data>
+  <data name="TooltipProfileCustom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+  <data name="HistoryMetricPercent" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
+  <data name="HistoryMetricPowerW" xml:space="preserve"><value>Akkuleistung</value></data>
+  <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Spannung</value></data>
+  <data name="HistoryMetricCurrentA" xml:space="preserve"><value>Stromstärke</value></data>
+  <data name="HistoryMetricTemperatureC" xml:space="preserve"><value>Temperatur</value></data>
+  <data name="HistoryMetricFullWh" xml:space="preserve"><value>Maximale Ladekapazität</value></data>
+  <data name="HistoryMetricHealth" xml:space="preserve"><value>Gesundheit</value></data>
+  <data name="HistoryMetricWear" xml:space="preserve"><value>Verschleiß</value></data>
+  <data name="HistoryMetricChargedWh" xml:space="preserve"><value>Geladene Energie</value></data>
+  <data name="HistoryMetricDischargedWh" xml:space="preserve"><value>Verbrauchte Energie</value></data>
+  <data name="SessionOrderNewest" xml:space="preserve"><value>Neueste zuerst</value></data>
+  <data name="SessionOrderOldest" xml:space="preserve"><value>Älteste zuerst</value></data>
+  <data name="SessionOrderLongest" xml:space="preserve"><value>Längste zuerst</value></data>
+  <data name="SessionOrderEnergy" xml:space="preserve"><value>Höchste Energie</value></data>
+  <data name="SessionOrderPower" xml:space="preserve"><value>Höchste Leistungsstärke</value></data>
+  <data name="SessionKindAll" xml:space="preserve"><value>Alle Session-Typen</value></data>
+  <data name="SessionKindCharging" xml:space="preserve"><value>Laden</value></data>
+  <data name="SessionKindDischarging" xml:space="preserve"><value>Entladen</value></data>
+  <data name="SessionKindStandby" xml:space="preserve"><value>Standby und Ruhezustand</value></data>
+  <data name="SessionKindExternal" xml:space="preserve"><value>Netzbetrieb</value></data>
+  <data name="SessionKindOff" xml:space="preserve"><value>Ausgeschaltet</value></data>
+  <data name="BatterySourceWindowsBattery" xml:space="preserve"><value>Windows-Akkutreiber</value></data>
+  <data name="BatterySourceWmi" xml:space="preserve"><value>Windows WMI</value></data>
+  <data name="BatterySourceSystemPowerStatus" xml:space="preserve"><value>Windows-Energiestatus</value></data>
+  <data name="BatterySourceDemo" xml:space="preserve"><value>Demo</value></data>
+  <data name="PowerSourceUnknown" xml:space="preserve"><value>Stromquelle unbekannt</value></data>
+  <data name="PowerSourceBattery" xml:space="preserve"><value>Akkubetrieb</value></data>
+  <data name="PowerSourceExternal" xml:space="preserve"><value>Netzbetrieb</value></data>
+  <data name="ChargeStateUnknown" xml:space="preserve"><value>Ladezustand unbekannt</value></data>
+  <data name="ChargeStateIdle" xml:space="preserve"><value>Inaktiv</value></data>
+  <data name="ChargeStateCharging" xml:space="preserve"><value>Lädt</value></data>
+  <data name="ChargeStateDischarging" xml:space="preserve"><value>Entlädt</value></data>
+  <data name="ChargeStateMixed" xml:space="preserve"><value>Gemischter Ladezustand</value></data>
+  <data name="DataQualityUnavailable" xml:space="preserve"><value>Nicht verfügbar</value></data>
+  <data name="DataQualityMeasured" xml:space="preserve"><value>Gemessen</value></data>
+  <data name="DataQualityCalculated" xml:space="preserve"><value>Berechnet</value></data>
+  <data name="DataQualityEstimated" xml:space="preserve"><value>Geschätzt</value></data>
+  <data name="DataQualityReconstructed" xml:space="preserve"><value>Rekonstruiert</value></data>
+  <data name="DataQualityPartial" xml:space="preserve"><value>Unvollständig</value></data>
+  <data name="DataQualityDemo" xml:space="preserve"><value>Demo</value></data>
+  <data name="MachinePowerStateAwake" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="MachinePowerStateSleeping" xml:space="preserve"><value>Standby</value></data>
+  <data name="MachinePowerStateModernStandby" xml:space="preserve"><value>Moderner Standby</value></data>
+  <data name="MachinePowerStateHibernate" xml:space="preserve"><value>Ruhezustand</value></data>
+  <data name="MachinePowerStateOff" xml:space="preserve"><value>Ausgeschaltet</value></data>
+  <data name="MachinePowerStateUnknown" xml:space="preserve"><value>Unbekannter Systemzustand</value></data>
+  <data name="SessionReasonStarted" xml:space="preserve"><value>Aufzeichnung gestartet</value></data>
+  <data name="SessionReasonPowerChanged" xml:space="preserve"><value>Stromquelle gewechselt</value></data>
+  <data name="SessionReasonBatteryChanged" xml:space="preserve"><value>Verbundene Akkus geändert</value></data>
+  <data name="SessionReasonChargeChanged" xml:space="preserve"><value>Ladezustand geändert</value></data>
+  <data name="SessionReasonSuspend" xml:space="preserve"><value>Wechsel in Standby</value></data>
+  <data name="SessionReasonResume" xml:space="preserve"><value>System aufgeweckt</value></data>
+  <data name="SessionReasonShutdown" xml:space="preserve"><value>Heruntergefahren</value></data>
+  <data name="SessionReasonCollectorStopped" xml:space="preserve"><value>Collector beendet</value></data>
+  <data name="SessionReasonManual" xml:space="preserve"><value>Manuelle Grenze</value></data>
+  <data name="SessionReasonBootChanged" xml:space="preserve"><value>Windows neu gestartet</value></data>
+  <data name="SessionReasonInterrupted" xml:space="preserve"><value>Aufzeichnung unterbrochen</value></data>
+  <data name="SessionReasonRecordingPaused" xml:space="preserve"><value>Aufzeichnung pausiert</value></data>
+  <data name="SessionReasonRecordingResumed" xml:space="preserve"><value>Aufzeichnung fortgesetzt</value></data>
+  <data name="PowerEventNone" xml:space="preserve"><value>Kein Ereignis</value></data>
+  <data name="PowerEventAcChanged" xml:space="preserve"><value>Netzversorgung geändert</value></data>
+  <data name="PowerEventSuspend" xml:space="preserve"><value>Standby</value></data>
+  <data name="PowerEventModernStandby" xml:space="preserve"><value>Moderner Standby</value></data>
+  <data name="PowerEventHibernate" xml:space="preserve"><value>Ruhezustand</value></data>
+  <data name="PowerEventResume" xml:space="preserve"><value>Aufgeweckt</value></data>
+  <data name="PowerEventShutdown" xml:space="preserve"><value>Heruntergefahren</value></data>
+  <data name="PowerEventCollectorStopped" xml:space="preserve"><value>Collector beendet</value></data>
+  <data name="PowerEventManual" xml:space="preserve"><value>Manuelle Session-Grenze</value></data>
+  <data name="PowerEventRecordingPaused" xml:space="preserve"><value>Aufzeichnung pausiert</value></data>
+  <data name="PowerEventRecordingResumed" xml:space="preserve"><value>Aufzeichnung fortgesetzt</value></data>
+  <data name="TooltipFieldPercent" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="TooltipFieldRemainingWh" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
+  <data name="TooltipFieldFullWh" xml:space="preserve"><value>Maximale Ladekapazität</value></data>
+  <data name="TooltipFieldDesignWh" xml:space="preserve"><value>Designkapazität</value></data>
+  <data name="TooltipFieldPowerW" xml:space="preserve"><value>Akkuleistung</value></data>
+  <data name="TooltipFieldAverage" xml:space="preserve"><value>Durchschnitt</value></data>
+  <data name="TooltipFieldPeak" xml:space="preserve"><value>Spitzenleistung</value></data>
+  <data name="TooltipFieldRemainingTime" xml:space="preserve"><value>Geschätzte Restlaufzeit</value></data>
+  <data name="TooltipFieldChargingTime" xml:space="preserve"><value>Geschätzte Restladezeit</value></data>
+  <data name="TooltipFieldBoot" xml:space="preserve"><value>Windows gestartet</value></data>
+  <data name="TooltipFieldUptime" xml:space="preserve"><value>Systemlaufzeit</value></data>
+  <data name="TooltipFieldStarted" xml:space="preserve"><value>Beginn</value></data>
+  <data name="TooltipFieldDuration" xml:space="preserve"><value>Dauer</value></data>
+  <data name="TooltipFieldStartPercent" xml:space="preserve"><value>Akkustand zu Beginn</value></data>
+  <data name="TooltipFieldDischargedWh" xml:space="preserve"><value>Verbrauchte Energie</value></data>
+  <data name="TooltipFieldChargedWh" xml:space="preserve"><value>Geladene Energie</value></data>
+  <data name="TooltipFieldHealth" xml:space="preserve"><value>Akkugesundheit</value></data>
+  <data name="TooltipFieldVoltageV" xml:space="preserve"><value>Spannung</value></data>
+  <data name="TooltipFieldCurrentA" xml:space="preserve"><value>Stromstärke</value></data>
+  <data name="TooltipFieldTemperatureC" xml:space="preserve"><value>Temperatur</value></data>
+  <data name="TooltipFieldCycles" xml:space="preserve"><value>Ladezyklen</value></data>
+  <data name="TooltipFieldPercentChart" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="TooltipFieldPowerChart" xml:space="preserve"><value>Akkuleistung</value></data>
+  <data name="MinimumChargePower" xml:space="preserve"><value>Ladespitze mindestens (W)</value></data>
+  <data name="MinimumDischargePower" xml:space="preserve"><value>Entladespitze mindestens (W)</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Vergrößern</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Verkleinern</value></data>
+  <data name="PanEarlier" xml:space="preserve"><value>Früher anzeigen</value></data>
+  <data name="PanLater" xml:space="preserve"><value>Später anzeigen</value></data>
+  <data name="ChartOptions" xml:space="preserve"><value>Diagrammoptionen</value></data>
+  <data name="Hardware" xml:space="preserve"><value>System und Hardware</value></data>
+  <data name="DeviceSettings" xml:space="preserve"><value>Geräteeinstellungen</value></data>
+  <data name="MeasurementSource" xml:space="preserve"><value>Messquelle</value></data>
+  <data name="AllProviders" xml:space="preserve"><value>Alle Messquellen</value></data>
+  <data name="LoadSeries" xml:space="preserve"><value>Zeitreihe laden</value></data>
+  <data name="ManageTelemetry" xml:space="preserve"><value>Überwachung verwalten</value></data>
+  <data name="TelemetrySettingsBody" xml:space="preserve"><value>Wähle Messquellen und Abtastintervalle. Hardwaremessungen und Einstellungsänderungen bleiben auf diesem Gerät.</value></data>
+  <data name="SaveTelemetry" xml:space="preserve"><value>Überwachungseinstellungen übernehmen</value></data>
+  <data name="SourceStatus" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="HardwareLine" xml:space="preserve"><value>{0} · {1} · {2} {3}</value></data>
+  <data name="HardwareEventLine" xml:space="preserve"><value>{0} · {1} · {2} · {3} · {4} → {5}</value></data>
+  <data name="HardwareSeriesName" xml:space="preserve"><value>{0} · {1} {2}</value></data>
+  <data name="ValueOn" xml:space="preserve"><value>Ein</value></data>
+  <data name="ValueOff" xml:space="preserve"><value>Aus</value></data>
+  <data name="ProviderAvailabilityDisabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="ProviderAvailabilityPending" xml:space="preserve"><value>Warte auf Messung</value></data>
+  <data name="ProviderAvailabilityAvailable" xml:space="preserve"><value>Verfügbar</value></data>
+  <data name="ProviderAvailabilityUnavailable" xml:space="preserve"><value>Nicht verfügbar</value></data>
+  <data name="ReadingConfidenceMeasured" xml:space="preserve"><value>Gemessen</value></data>
+  <data name="ReadingConfidenceCalculated" xml:space="preserve"><value>Berechnet</value></data>
+  <data name="ReadingConfidenceReported" xml:space="preserve"><value>Von Windows gemeldet</value></data>
+  <data name="ReadingConfidenceConfigured" xml:space="preserve"><value>Konfiguriert</value></data>
+  <data name="HardwareEventKindSettingChanged" xml:space="preserve"><value>Einstellung geändert</value></data>
+  <data name="HardwareEventKindDeviceAdded" xml:space="preserve"><value>Gerät angeschlossen</value></data>
+  <data name="HardwareEventKindDeviceRemoved" xml:space="preserve"><value>Gerät getrennt</value></data>
+  <data name="HardwareEventKindSourceUnavailable" xml:space="preserve"><value>Quelle nicht verfügbar</value></data>
+  <data name="HardwareEventKindSourceRecovered" xml:space="preserve"><value>Quelle wieder verfügbar</value></data>
+  <data name="HardwareEventKindPowerSpike" xml:space="preserve"><value>Entladespitze</value></data>
+  <data name="HardwareEventKindBatteriesChanged" xml:space="preserve"><value>Akkubestand geändert</value></data>
+  <data name="HardwareProviderCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="HardwareProviderGpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="HardwareProviderRam" xml:space="preserve"><value>Arbeitsspeicher</value></data>
+  <data name="HardwareProviderVram" xml:space="preserve"><value>Grafikspeicher</value></data>
+  <data name="HardwareProviderDisk" xml:space="preserve"><value>Datenträger</value></data>
+  <data name="HardwareProviderDisplay" xml:space="preserve"><value>Bildschirme</value></data>
+  <data name="HardwareProviderWifi" xml:space="preserve"><value>WLAN</value></data>
+  <data name="HardwareProviderBluetooth" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="HardwareProviderWwan" xml:space="preserve"><value>Mobilfunk</value></data>
+  <data name="HardwareProviderEthernet" xml:space="preserve"><value>Ethernet</value></data>
+  <data name="HardwareProviderPower" xml:space="preserve"><value>Energieeinstellungen</value></data>
+  <data name="HardwareProviderSensors" xml:space="preserve"><value>Sensoren</value></data>
+  <data name="HardwareProviderUsb" xml:space="preserve"><value>USB-Geräte</value></data>
+  <data name="HardwareMetricCpuUsage" xml:space="preserve"><value>CPU-Auslastung</value></data>
+  <data name="HardwareMetricCpuCoreUsage" xml:space="preserve"><value>Auslastung je logischem Prozessor</value></data>
+  <data name="HardwareMetricCpuClock" xml:space="preserve"><value>CPU-Frequenz</value></data>
+  <data name="HardwareMetricCpuAverageClock" xml:space="preserve"><value>Mittlere CPU-Frequenz</value></data>
+  <data name="HardwareMetricCpuMaker" xml:space="preserve"><value>CPU-Hersteller</value></data>
+  <data name="HardwareMetricCpuModel" xml:space="preserve"><value>CPU-Modell</value></data>
+  <data name="HardwareMetricCpuCores" xml:space="preserve"><value>Physische Kerne</value></data>
+  <data name="HardwareMetricCpuThreads" xml:space="preserve"><value>Logische Prozessoren</value></data>
+  <data name="HardwareMetricCpuThrottle" xml:space="preserve"><value>CPU-Drosselung</value></data>
+  <data name="HardwareMetricGpuUsage" xml:space="preserve"><value>GPU-Auslastung · aktivste Engine</value></data>
+  <data name="HardwareMetricGpuEngineUsage" xml:space="preserve"><value>GPU-Engine-Auslastung</value></data>
+  <data name="HardwareMetricGpuModel" xml:space="preserve"><value>GPU-Modell</value></data>
+  <data name="HardwareMetricGpuMaker" xml:space="preserve"><value>GPU-Hersteller</value></data>
+  <data name="HardwareMetricGpuActive" xml:space="preserve"><value>Engine-Aktivität gemessen</value></data>
+  <data name="HardwareMetricVramUsed" xml:space="preserve"><value>Belegter dedizierter Grafikspeicher</value></data>
+  <data name="HardwareMetricVramShared" xml:space="preserve"><value>Belegter geteilter Grafikspeicher</value></data>
+  <data name="HardwareMetricVramCommitted" xml:space="preserve"><value>Zugesicherter Grafikspeicher</value></data>
+  <data name="HardwareMetricRamUsed" xml:space="preserve"><value>Belegter physischer Speicher</value></data>
+  <data name="HardwareMetricRamAvailable" xml:space="preserve"><value>Verfügbarer physischer Speicher</value></data>
+  <data name="HardwareMetricRamTotal" xml:space="preserve"><value>Physischer Speicher gesamt</value></data>
+  <data name="HardwareMetricRamUsage" xml:space="preserve"><value>RAM-Auslastung</value></data>
+  <data name="HardwareMetricDiskRead" xml:space="preserve"><value>Datenträgerlesevorgänge</value></data>
+  <data name="HardwareMetricDiskWrite" xml:space="preserve"><value>Datenträgerschreibvorgänge</value></data>
+  <data name="HardwareMetricDiskUsage" xml:space="preserve"><value>Datenträgerauslastung</value></data>
+  <data name="HardwareMetricDisplayCount" xml:space="preserve"><value>Aktive Bildschirme</value></data>
+  <data name="HardwareMetricDisplayName" xml:space="preserve"><value>Bildschirmname</value></data>
+  <data name="HardwareMetricDisplayWidth" xml:space="preserve"><value>Bildschirmbreite</value></data>
+  <data name="HardwareMetricDisplayHeight" xml:space="preserve"><value>Bildschirmhöhe</value></data>
+  <data name="HardwareMetricDisplayRefresh" xml:space="preserve"><value>Bildwiederholrate</value></data>
+  <data name="HardwareMetricDisplayScale" xml:space="preserve"><value>Bildschirmskalierung</value></data>
+  <data name="HardwareMetricDisplayBrightness" xml:space="preserve"><value>Bildschirmhelligkeit</value></data>
+  <data name="HardwareMetricDisplayInternal" xml:space="preserve"><value>Interner Bildschirm</value></data>
+  <data name="HardwareMetricDisplayHdr" xml:space="preserve"><value>Erweiterte Farbe / HDR</value></data>
+  <data name="HardwareMetricDisplayOn" xml:space="preserve"><value>Bildschirm aktiv</value></data>
+  <data name="HardwareMetricDisplayVariableRefresh" xml:space="preserve"><value>Variable Bildwiederholrate</value></data>
+  <data name="HardwareMetricInterfaceCount" xml:space="preserve"><value>Erkannte Schnittstellen</value></data>
+  <data name="HardwareMetricConnected" xml:space="preserve"><value>Verbindung aktiv</value></data>
+  <data name="HardwareMetricEnabled" xml:space="preserve"><value>Funk aktiviert</value></data>
+  <data name="HardwareMetricSignal" xml:space="preserve"><value>Signalstärke</value></data>
+  <data name="HardwareMetricReceived" xml:space="preserve"><value>Empfangsrate</value></data>
+  <data name="HardwareMetricSent" xml:space="preserve"><value>Senderate</value></data>
+  <data name="HardwareMetricFlightMode" xml:space="preserve"><value>Flugzeugmodus</value></data>
+  <data name="HardwareMetricPowerScheme" xml:space="preserve"><value>Aktives Energieschema</value></data>
+  <data name="HardwareMetricPowerSchemes" xml:space="preserve"><value>Verfügbare Energieschemata</value></data>
+  <data name="HardwareMetricPowerSource" xml:space="preserve"><value>Stromquelle</value></data>
+  <data name="HardwareMetricEnergySaver" xml:space="preserve"><value>Energiesparmodus</value></data>
+  <data name="HardwareMetricPerformanceMode" xml:space="preserve"><value>Moderner Leistungsmodus</value></data>
+  <data name="HardwareMetricCpuMinimum" xml:space="preserve"><value>Minimaler Prozessorzustand</value></data>
+  <data name="HardwareMetricCpuMaximum" xml:space="preserve"><value>Maximaler Prozessorzustand</value></data>
+  <data name="HardwareMetricPlatformTemperature" xml:space="preserve"><value>ACPI-Thermalzone</value></data>
+  <data name="HardwareMetricUsbCount" xml:space="preserve"><value>Erkannte USB-PnP-Geräte</value></data>
+  <data name="HardwareMetricUsbType" xml:space="preserve"><value>Anzahl je USB-Treiberklasse</value></data>
+  <data name="Applications" xml:space="preserve"><value>Anwendungen</value></data>
+  <data name="AppCategory" xml:space="preserve"><value>Kategorie</value></data>
+  <data name="AllCategories" xml:space="preserve"><value>Alle Kategorien</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>Programmdatei oder eigene Kategorie</value></data>
+  <data name="NoAppData" xml:space="preserve"><value>In diesem Zeitraum wurde keine Anwendungsaktivität erfasst.</value></data>
+  <data name="AppEnergyUnavailable" xml:space="preserve"><value>Die Anwendungsaktivität bleibt lokal. Akkuenergie wird für das Gerät gemessen. Windows hat keine verifizierten Energiemesswerte für einzelne Anwendungen geliefert.</value></data>
+  <data name="AppLine" xml:space="preserve"><value>{0} · {1} · Erfasst {2} · Vordergrund {3} · CPU {4} · GPU {5} · RAM {6}</value></data>
+  <data name="AppActivity" xml:space="preserve"><value>Ressourcenaktivität</value></data>
+  <data name="PeakCpu" xml:space="preserve"><value>Maximale CPU-Auslastung</value></data>
+  <data name="PeakGpu" xml:space="preserve"><value>Maximale GPU-Auslastung</value></data>
+  <data name="PeakVram" xml:space="preserve"><value>Maximal belegter dedizierter Grafikspeicher</value></data>
+  <data name="AppIoRead" xml:space="preserve"><value>Lesende E/A</value></data>
+  <data name="AppIoWrite" xml:space="preserve"><value>Schreibende E/A</value></data>
+  <data name="ProcessCount" xml:space="preserve"><value>Erfasste Prozesse</value></data>
+  <data name="Processes" xml:space="preserve"><value>Prozesse</value></data>
+  <data name="ProcessLine" xml:space="preserve"><value>PID {0} · {1} · Start {2} · Erkanntes Ende {3} · Zuletzt erfasst {4} · Vordergrund {5}</value></data>
+  <data name="AppClassification" xml:space="preserve"><value>Anwendungszuordnung</value></data>
+  <data name="CustomCategory" xml:space="preserve"><value>Eigener Kategoriename</value></data>
+  <data name="AppPrivacy" xml:space="preserve"><value>Anwendungsüberwachung und Datenschutz</value></data>
+  <data name="AppPrivacyBody" xml:space="preserve"><value>Erfasst bei Aktivierung Programme deiner Windows-Sitzung, Prozess-IDs, Zeiten und Ressourcenzähler. Fenstertitel, vollständige Pfade und Programminhalte werden dabei ausgelassen.</value></data>
+  <data name="TrackApps" xml:space="preserve"><value>Anwendungsaktivität aufzeichnen</value></data>
+  <data name="ProcessSeconds" xml:space="preserve"><value>Prozessintervall (s)</value></data>
+  <data name="DeleteAppHistory" xml:space="preserve"><value>Anwendungsverlauf löschen</value></data>
+  <data name="DeleteAppHistoryBody" xml:space="preserve"><value>Damit werden die erfasste Anwendungsaktivität und Kategorien für diesen Operator dauerhaft aus der aktuellen Datenbank entfernt. Die Anwendungsüberwachung wird dabei deaktiviert.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="AppHistoryDeleted" xml:space="preserve"><value>Anwendungsverlauf gelöscht · Überwachung deaktiviert</value></data>
+  <data name="ApplicationSortForeground" xml:space="preserve"><value>Längste Vordergrundzeit</value></data>
+  <data name="ApplicationSortRuntime" xml:space="preserve"><value>Längste erfasste Nutzungsdauer</value></data>
+  <data name="ApplicationSortCpu" xml:space="preserve"><value>Höchste mittlere CPU-Aktivität</value></data>
+  <data name="ApplicationSortGpu" xml:space="preserve"><value>Höchste mittlere GPU-Aktivität</value></data>
+  <data name="ApplicationSortMemory" xml:space="preserve"><value>Höchste RAM-Belegung</value></data>
+  <data name="ApplicationSortName" xml:space="preserve"><value>Programmname</value></data>
+  <data name="ApplicationCategoryGaming" xml:space="preserve"><value>Gaming</value></data>
+  <data name="ApplicationCategoryEmulation" xml:space="preserve"><value>Emulatoren</value></data>
+  <data name="ApplicationCategoryArtificialIntelligence" xml:space="preserve"><value>Künstliche Intelligenz</value></data>
+  <data name="ApplicationCategoryImageEditing" xml:space="preserve"><value>Bildbearbeitung</value></data>
+  <data name="ApplicationCategoryVideoEditing" xml:space="preserve"><value>Videobearbeitung</value></data>
+  <data name="ApplicationCategoryThreeD" xml:space="preserve"><value>3D-Anwendungen</value></data>
+  <data name="ApplicationCategoryBrowser" xml:space="preserve"><value>Browser</value></data>
+  <data name="ApplicationCategoryOffice" xml:space="preserve"><value>Office</value></data>
+  <data name="ApplicationCategoryDevelopment" xml:space="preserve"><value>Softwareentwicklung</value></data>
+  <data name="ApplicationCategoryCommunication" xml:space="preserve"><value>Kommunikation</value></data>
+  <data name="ApplicationCategoryMultimedia" xml:space="preserve"><value>Multimedia</value></data>
+  <data name="ApplicationCategorySynchronization" xml:space="preserve"><value>Synchronisierung</value></data>
+  <data name="ApplicationCategoryBackgroundServices" xml:space="preserve"><value>Hintergrunddienste</value></data>
+  <data name="ApplicationCategoryWindowsSystem" xml:space="preserve"><value>Windows-Systemprozesse</value></data>
+  <data name="ApplicationCategoryOther" xml:space="preserve"><value>Sonstige Anwendungen</value></data>
+  <data name="EnergyAnalysis" xml:space="preserve"><value>Energieanalyse</value></data>
+  <data name="PackComparison" xml:space="preserve"><value>Akkuvergleich</value></data>
+  <data name="CompareBatteries" xml:space="preserve"><value>Akkus vergleichen</value></data>
+  <data name="CompareSessions" xml:space="preserve"><value>Sessions vergleichen</value></data>
+  <data name="ComparePick" xml:space="preserve"><value>Wähle zwei bis vier Sessions dieses Geräts aus und starte den Vergleich.</value></data>
+  <data name="ComparableConditions" xml:space="preserve"><value>Akkuidentität, Kapazität, Startladung und Messabdeckung sind hinreichend vergleichbar.</value></data>
+  <data name="DifferentConditions" xml:space="preserve"><value>Startladung, Kapazität, Stromzustand oder Messabdeckung unterscheiden sich. Berücksichtige diese Bedingungen beim Vergleich.</value></data>
+  <data name="SessionResources" xml:space="preserve"><value>Hardware und Einstellungen während der Session</value></data>
+  <data name="SharedTimeline" xml:space="preserve"><value>Hardware auf der Session-Zeitachse</value></data>
+  <data name="ThisWeek" xml:space="preserve"><value>Diese Woche</value></data>
+  <data name="LastWeek" xml:space="preserve"><value>Letzte Woche</value></data>
+  <data name="ThisMonth" xml:space="preserve"><value>Diesen Monat</value></data>
+  <data name="LastMonth" xml:space="preserve"><value>Letzten Monat</value></data>
+  <data name="ThisYear" xml:space="preserve"><value>Dieses Jahr</value></data>
+  <data name="UsageTime" xml:space="preserve"><value>Nutzungsdauer</value></data>
+  <data name="ChargeTime" xml:space="preserve"><value>Ladedauer</value></data>
+  <data name="AverageDischarge" xml:space="preserve"><value>Mittlere Entladeleistung</value></data>
+  <data name="AverageCharge" xml:space="preserve"><value>Mittlere Ladeleistung</value></data>
+  <data name="AverageRuntime" xml:space="preserve"><value>Mittlere geschätzte Volllaufzeit</value></data>
+  <data name="LongestRuntime" xml:space="preserve"><value>Längste beobachtete vergleichbare Laufzeit</value></data>
+  <data name="ChargeSessions" xml:space="preserve"><value>Ladesessions</value></data>
+  <data name="DischargeSessions" xml:space="preserve"><value>Entladesessions</value></data>
+  <data name="StandbyRate" xml:space="preserve"><value>Standby-Energie je Stunde</value></data>
+  <data name="FirstHealth" xml:space="preserve"><value>Gesundheit zu Beginn</value></data>
+  <data name="LastHealth" xml:space="preserve"><value>Gesundheit zum Ende</value></data>
+  <data name="StatisticsCoverage" xml:space="preserve"><value>{0} unvollständige Sessions oder Zeitraumgrenzen · {1} vergleichbare Entladungen. Energiesummen enthalten vollständig erfasste Sessions im Zeitraum mit gemessener oder rekonstruierter Energie.</value></data>
+  <data name="Forecast" xml:space="preserve"><value>Laufzeit- und Ladeprognosen</value></data>
+  <data name="ForecastReserve" xml:space="preserve"><value>Entladeprognosen reichen bis zu einer Akkureserve von {0} %.</value></data>
+  <data name="ForecastBand" xml:space="preserve"><value>Typisch {0} · Bereich {1} bis {2}</value></data>
+  <data name="ForecastQuality" xml:space="preserve"><value>Konfidenz {0} · {1} · Abdeckung {2} · {3} Beobachtungen</value></data>
+  <data name="ForecastReserveSetting" xml:space="preserve"><value>Mindestakkustand für Prognosen (%)</value></data>
+  <data name="NoForecast" xml:space="preserve"><value>Für eine Prognose fehlen vergleichbare Akkuleistungsdaten.</value></data>
+  <data name="ForecastBasisInstant" xml:space="preserve"><value>Momentane Entladeleistung</value></data>
+  <data name="ForecastBasisMinute1" xml:space="preserve"><value>Letzte Minute</value></data>
+  <data name="ForecastBasisMinutes5" xml:space="preserve"><value>Letzte 5 Minuten</value></data>
+  <data name="ForecastBasisMinutes15" xml:space="preserve"><value>Letzte 15 Minuten</value></data>
+  <data name="ForecastBasisMinutes30" xml:space="preserve"><value>Letzte 30 Minuten</value></data>
+  <data name="ForecastBasisMinutes60" xml:space="preserve"><value>Letzte 60 Minuten</value></data>
+  <data name="ForecastBasisCurrentSession" xml:space="preserve"><value>Aktuelle Session</value></data>
+  <data name="ForecastBasisComparableHistory" xml:space="preserve"><value>Vergleichbare frühere Sessions</value></data>
+  <data name="ForecastBasisScenario" xml:space="preserve"><value>Vergleichbares Anwendungsszenario</value></data>
+  <data name="ForecastBasisCharging" xml:space="preserve"><value>Geschätzte Restladezeit</value></data>
+  <data name="EstimateConfidenceLow" xml:space="preserve"><value>Niedrig</value></data>
+  <data name="EstimateConfidenceModerate" xml:space="preserve"><value>Mittel</value></data>
+  <data name="EstimateConfidenceHigh" xml:space="preserve"><value>Hoch</value></data>
+  <data name="Retention" xml:space="preserve"><value>Aufbewahrung und Auflösung</value></data>
+  <data name="RetentionBody" xml:space="preserve"><value>Die Übergänge verwenden vollständige UTC-Zeitintervalle. Vorhandene Aggregate behalten ihre Auflösung nach einer Änderung. Sessions und Akkugesundheitsdaten bleiben erhalten.</value></data>
+  <data name="RawDays" xml:space="preserve"><value>Rohdaten bis (Tage)</value></data>
+  <data name="MinuteDays" xml:space="preserve"><value>Minutenwerte bis (Tage)</value></data>
+  <data name="FiveMinuteDays" xml:space="preserve"><value>5-Minuten-Werte bis (Tage)</value></data>
+  <data name="HourDays" xml:space="preserve"><value>Stundenwerte bis (Tage)</value></data>
+  <data name="Insights" xml:space="preserve"><value>Lokale Auswertung</value></data>
+  <data name="ComparedCount" xml:space="preserve"><value>{0} vergleichbare Entladesessions in der größten Gruppe</value></data>
+  <data name="InsightsCaution" xml:space="preserve"><value>Die Auswertung zeigt Zusammenhänge. Arbeitslast, Hardware und Messabdeckung können zwischen Sessions variieren.</value></data>
+  <data name="NoInsights" xml:space="preserve"><value>Für Hinweise in diesem Zeitraum fehlen vergleichbare Daten.</value></data>
+  <data name="InsightKindHighDrain" xml:space="preserve"><value>Hohe Entladung</value></data>
+  <data name="InsightKindStandbyDrain" xml:space="preserve"><value>Standby-Verbrauch</value></data>
+  <data name="InsightKindFrequentSpikes" xml:space="preserve"><value>Entladespitzen</value></data>
+  <data name="InsightKindBusyApplications" xml:space="preserve"><value>Hohe Anwendungsaktivität</value></data>
+  <data name="InsightKindBackgroundActivity" xml:space="preserve"><value>Hintergrundaktivität</value></data>
+  <data name="InsightKindCapacityChange" xml:space="preserve"><value>Kapazitätsänderung</value></data>
+  <data name="InsightKindSessionDifference" xml:space="preserve"><value>Unterschied zwischen Sessions</value></data>
+  <data name="InsightKindBrightnessAssociation" xml:space="preserve"><value>Bildschirmhelligkeit</value></data>
+  <data name="InsightKindRefreshAssociation" xml:space="preserve"><value>Bildwiederholrate</value></data>
+  <data name="InsightKindProfileAssociation" xml:space="preserve"><value>Energieschema</value></data>
+  <data name="Association" xml:space="preserve"><value>{0} · {1}: {2} · {3}: {4} · {5} Sessions. Wiederhole den Vergleich bei ähnlicher Arbeitslast.</value></data>
+  <data name="AppInsight" xml:space="preserve"><value>{0} · {1} lag im Mittel bei CPU {2} und GPU {3}. Vergleiche die Aktivität in ähnlichen Sessions.</value></data>
+  <data name="StandbyInsight" xml:space="preserve"><value>Der gemessene oder rekonstruierte Standby-Verbrauch lag bei {0}. Vergleiche einen weiteren langen Standby-Zeitraum.</value></data>
+  <data name="CapacityInsight" xml:space="preserve"><value>Die gemessene Akkugesundheit sank um {0} auf {1}. Prüfe den Kapazitätsverlauf über mehrere Messungen.</value></data>
+  <data name="NumericInsight" xml:space="preserve"><value>{0} · {1} und {2} · {3} Sessions. Vergleiche Aktivität und Entladung auf der Zeitachse.</value></data>
+  <data name="TooltipFieldBrightness" xml:space="preserve"><value>Helligkeit</value></data>
+  <data name="TooltipFieldRefreshRate" xml:space="preserve"><value>Bildwiederholrate</value></data>
+  <data name="TooltipFieldWifi" xml:space="preserve"><value>WLAN-Verbindung</value></data>
+  <data name="TooltipFieldBluetooth" xml:space="preserve"><value>Bluetooth-Funk</value></data>
+  <data name="TooltipFieldWwan" xml:space="preserve"><value>Mobilfunkverbindung</value></data>
+  <data name="TooltipFieldPowerProfile" xml:space="preserve"><value>Energieschema</value></data>
+  <data name="TooltipFieldCpu" xml:space="preserve"><value>CPU-Auslastung</value></data>
+  <data name="TooltipFieldGpu" xml:space="preserve"><value>GPU-Auslastung</value></data>
+  <data name="TooltipFieldActiveApplications" xml:space="preserve"><value>Anwendungen mit CPU-Aktivität</value></data>
+  <data name="HardwareMetricDisplayDynamicRefresh" xml:space="preserve"><value>Dynamische Bildwiederholrate (DRR)</value></data>
+  <data name="PowerMode0" xml:space="preserve"><value>Energiesparmodus</value></data>
+  <data name="PowerMode1" xml:space="preserve"><value>Bessere Akkulaufzeit</value></data>
+  <data name="PowerMode2" xml:space="preserve"><value>Ausbalanciert</value></data>
+  <data name="PowerMode3" xml:space="preserve"><value>Hohe Leistung</value></data>
+  <data name="PowerMode4" xml:space="preserve"><value>Maximale Leistung</value></data>
+  <data name="PowerMode5" xml:space="preserve"><value>Spielmodus</value></data>
+  <data name="PowerMode6" xml:space="preserve"><value>Mixed Reality</value></data>
+  <data name="AppStarted" xml:space="preserve"><value>{0} · Prozess gestartet · {1}</value></data>
+  <data name="AppEnded" xml:space="preserve"><value>{0} · Prozessende erkannt · {1}</value></data>
+  <data name="ForegroundTimeline" xml:space="preserve"><value>{0} · Vordergrundzeit</value></data>
+  <data name="ActivitySummary" xml:space="preserve"><value>Vordergrundzeit {0} in {3:N0} Intervallen</value></data>
+  <data name="DesktopWidget" xml:space="preserve"><value>Desktop-Widget</value></data>
+  <data name="GamingOverlay" xml:space="preserve"><value>Gaming-Overlay</value></data>
+  <data name="WidgetSettings" xml:space="preserve"><value>Widget-Einstellungen</value></data>
+  <data name="OverlaySettings" xml:space="preserve"><value>Overlay-Einstellungen</value></data>
+  <data name="NotificationSettings" xml:space="preserve"><value>Benachrichtigungen</value></data>
+  <data name="SurfaceProfile" xml:space="preserve"><value>Anzeigeprofil</value></data>
+  <data name="SurfaceProfileCompact" xml:space="preserve"><value>Kompakt</value></data>
+  <data name="SurfaceProfileStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="SurfaceProfileDetailed" xml:space="preserve"><value>Ausführlich</value></data>
+  <data name="SurfaceProfileCustom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+  <data name="SurfaceAnchor" xml:space="preserve"><value>Ausrichtung</value></data>
+  <data name="SurfaceAnchorTopLeft" xml:space="preserve"><value>Oben links</value></data>
+  <data name="SurfaceAnchorTopRight" xml:space="preserve"><value>Oben rechts</value></data>
+  <data name="SurfaceAnchorBottomLeft" xml:space="preserve"><value>Unten links</value></data>
+  <data name="SurfaceAnchorBottomRight" xml:space="preserve"><value>Unten rechts</value></data>
+  <data name="SurfaceMonitor" xml:space="preserve"><value>Monitor</value></data>
+  <data name="PrimaryMonitor" xml:space="preserve"><value>Primärer Monitor</value></data>
+  <data name="SurfaceMonitorRow" xml:space="preserve"><value>Monitor {0} · {1} × {2}</value></data>
+  <data name="SurfaceHeight" xml:space="preserve"><value>Höhe (DIP)</value></data>
+  <data name="SurfaceAccent" xml:space="preserve"><value>Akzentfarbe (#RRGGBB)</value></data>
+  <data name="AlwaysOnTop" xml:space="preserve"><value>Immer im Vordergrund</value></data>
+  <data name="ClickThrough" xml:space="preserve"><value>Klicks durchlassen</value></data>
+  <data name="StartSurface" xml:space="preserve"><value>Beim Start anzeigen</value></data>
+  <data name="HideOffline" xml:space="preserve"><value>Bei fehlender Collector-Verbindung ausblenden</value></data>
+  <data name="ShowSurface" xml:space="preserve"><value>Fenster anzeigen</value></data>
+  <data name="HideSurface" xml:space="preserve"><value>Fenster ausblenden</value></data>
+  <data name="OverlayShortcut" xml:space="preserve"><value>Globale Tastenkombination</value></data>
+  <data name="OverlayKeyLabel" xml:space="preserve"><value>Strg + Alt + F{0}</value></data>
+  <data name="OverlayShortcutBusy" xml:space="preserve"><value>Die Tastenkombination ist bereits belegt.</value></data>
+  <data name="OverlayHelp" xml:space="preserve"><value>Das externe Fenster funktioniert mit Fenstermodus und randlosen Spielen. Exklusiver Vollbildmodus kann es verdecken. Ein klickdurchlässiges Overlay lässt sich im Infobereich oder per Tastenkombination ausblenden.</value></data>
+  <data name="SurfaceFieldPercent" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="SurfaceFieldIcon" xml:space="preserve"><value>Akkusymbol</value></data>
+  <data name="SurfaceFieldCapacity" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
+  <data name="SurfaceFieldPower" xml:space="preserve"><value>Akkuleistung</value></data>
+  <data name="SurfaceFieldAveragePower" xml:space="preserve"><value>Mittlere Akkuleistung</value></data>
+  <data name="SurfaceFieldRunTime" xml:space="preserve"><value>Restlaufzeit</value></data>
+  <data name="SurfaceFieldChargeTime" xml:space="preserve"><value>Restladezeit</value></data>
+  <data name="SurfaceFieldHealth" xml:space="preserve"><value>Akkugesundheit</value></data>
+  <data name="SurfaceFieldSessionDuration" xml:space="preserve"><value>Sessiondauer</value></data>
+  <data name="SurfaceFieldDischargedEnergy" xml:space="preserve"><value>Verbrauchte Energie</value></data>
+  <data name="SurfaceFieldLevelChart" xml:space="preserve"><value>Diagramm für Akkustand</value></data>
+  <data name="SurfaceFieldPowerChart" xml:space="preserve"><value>Diagramm für Akkuleistung</value></data>
+  <data name="SurfaceFieldCpu" xml:space="preserve"><value>CPU-Auslastung</value></data>
+  <data name="SurfaceFieldGpu" xml:space="preserve"><value>GPU-Auslastung</value></data>
+  <data name="SurfaceFieldCpuTemperature" xml:space="preserve"><value>CPU-Temperatur</value></data>
+  <data name="SurfaceFieldGpuTemperature" xml:space="preserve"><value>GPU-Temperatur</value></data>
+  <data name="SurfaceFieldRam" xml:space="preserve"><value>RAM-Auslastung</value></data>
+  <data name="SurfaceFieldVram" xml:space="preserve"><value>Belegter dedizierter Grafikspeicher</value></data>
+  <data name="SurfaceFieldFps" xml:space="preserve"><value>Present-FPS</value></data>
+  <data name="SurfaceFieldFrameTime" xml:space="preserve"><value>Framezeit</value></data>
+  <data name="SurfaceFieldFpsPerWatt" xml:space="preserve"><value>FPS pro Akkuwatt</value></data>
+  <data name="NoticeMeasured" xml:space="preserve"><value>Messwert {0}</value></data>
+  <data name="NoticeThreshold" xml:space="preserve"><value>Schwellenwert</value></data>
+  <data name="NoticeHysteresis" xml:space="preserve"><value>Hysterese</value></data>
+  <data name="NoticeCooldown" xml:space="preserve"><value>Sperrzeit (Minuten)</value></data>
+  <data name="NoticeHelp" xml:space="preserve"><value>Akkustand und Gesundheit verwenden Prozent, Restlaufzeit Minuten, Entladeleistung Watt und Standby-Verbrauch Wh/h.</value></data>
+  <data name="BatteryNotificationLowCharge" xml:space="preserve"><value>Niedriger Akkustand</value></data>
+  <data name="BatteryNotificationCriticalCharge" xml:space="preserve"><value>Kritischer Akkustand</value></data>
+  <data name="BatteryNotificationLowRuntime" xml:space="preserve"><value>Niedrige Restlaufzeit</value></data>
+  <data name="BatteryNotificationHighDischarge" xml:space="preserve"><value>Hohe Entladeleistung</value></data>
+  <data name="BatteryNotificationUnusualEnergy" xml:space="preserve"><value>Anhaltend hoher Energieverbrauch</value></data>
+  <data name="BatteryNotificationTargetCharge" xml:space="preserve"><value>Ladeziel erreicht</value></data>
+  <data name="BatteryNotificationFullCharge" xml:space="preserve"><value>Akku vollständig geladen</value></data>
+  <data name="BatteryNotificationAdapterConnected" xml:space="preserve"><value>Netzteil angeschlossen</value></data>
+  <data name="BatteryNotificationAdapterRemoved" xml:space="preserve"><value>Netzteil entfernt</value></data>
+  <data name="BatteryNotificationLowHealth" xml:space="preserve"><value>Schlechte Akkugesundheit</value></data>
+  <data name="BatteryNotificationWear" xml:space="preserve"><value>Hoher Akkuverschleiß</value></data>
+  <data name="BatteryNotificationStandbyDrain" xml:space="preserve"><value>Hoher Standby-Verbrauch</value></data>
+  <data name="BatteryNotificationSessionEnded" xml:space="preserve"><value>Energiesession abgeschlossen</value></data>
+  <data name="BatteryNotificationCollectorOffline" xml:space="preserve"><value>Collector nicht erreichbar</value></data>
+  <data name="FpsSettings" xml:space="preserve"><value>FPS-Erfassung</value></data>
+  <data name="EnableFps" xml:space="preserve"><value>PresentMon in dieser Sitzung aktivieren</value></data>
+  <data name="PresentMonPath" xml:space="preserve"><value>Lokaler Pfad zur PresentMon-Console-EXE</value></data>
+  <data name="FpsTarget" xml:space="preserve"><value>Programmdatei, z. B. game.exe</value></data>
+  <data name="FpsHelp" xml:space="preserve"><value>Wähle die offizielle lokale PresentMon-Console-EXE aus. Die Messung läuft bei sichtbarem Overlay oder passendem aktivem Benchmark.</value></data>
+  <data name="FpsSystemSupported" xml:space="preserve"><value>Der optionale Konsolenadapter unterstützt Windows auf x64.</value></data>
+  <data name="FpsArchitecture" xml:space="preserve"><value>Für diese Windows-Architektur steht kein unterstützter PresentMon-Konsolenadapter bereit.</value></data>
+  <data name="FpsUnavailable" xml:space="preserve"><value>PresentMon konnte keine Frames liefern. Prüfe Konsolenversion, Berechtigungen und die gewählte Programmdatei.</value></data>
+  <data name="FpsBadPath" xml:space="preserve"><value>Gib eine vorhandene lokale PresentMon-EXE und den Namen der Zielprogrammdatei an.</value></data>
+  <data name="Benchmarks" xml:space="preserve"><value>Benchmarks</value></data>
+  <data name="BenchmarkName" xml:space="preserve"><value>Benchmark-Name</value></data>
+  <data name="BenchmarkApplication" xml:space="preserve"><value>Anwendung oder Spiel</value></data>
+  <data name="BenchmarkDescription" xml:space="preserve"><value>Beschreibung</value></data>
+  <data name="BenchmarkGraphics" xml:space="preserve"><value>Grafikeinstellungen</value></data>
+  <data name="BenchmarkTdp" xml:space="preserve"><value>Dokumentierte TDP (W)</value></data>
+  <data name="BenchmarkFpsLimit" xml:space="preserve"><value>Dokumentiertes FPS-Limit</value></data>
+  <data name="UseBenchmarkFps" xml:space="preserve"><value>Konfigurierte FPS-Quelle verwenden</value></data>
+  <data name="ActiveBenchmark" xml:space="preserve"><value>Aktiver Benchmark</value></data>
+  <data name="NoActiveBenchmark" xml:space="preserve"><value>Es läuft kein Benchmark.</value></data>
+  <data name="NewBenchmark" xml:space="preserve"><value>Neuer Benchmark</value></data>
+  <data name="BenchmarkSetup" xml:space="preserve"><value>Testparameter und Notizen</value></data>
+  <data name="StartBenchmark" xml:space="preserve"><value>Benchmark starten</value></data>
+  <data name="PauseBenchmark" xml:space="preserve"><value>Benchmark pausieren</value></data>
+  <data name="ResumeBenchmark" xml:space="preserve"><value>Benchmark fortsetzen</value></data>
+  <data name="FinishBenchmark" xml:space="preserve"><value>Benchmark beenden</value></data>
+  <data name="BenchmarkStateRunning" xml:space="preserve"><value>Läuft</value></data>
+  <data name="BenchmarkStatePaused" xml:space="preserve"><value>Pausiert</value></data>
+  <data name="BenchmarkStateFinalizing" xml:space="preserve"><value>Wird ausgewertet</value></data>
+  <data name="BenchmarkStateCompleted" xml:space="preserve"><value>Abgeschlossen</value></data>
+  <data name="BenchmarkStateInterrupted" xml:space="preserve"><value>Unterbrochen</value></data>
+  <data name="BenchmarkStateLine" xml:space="preserve"><value>{0} · {1} · Aktiv {2}</value></data>
+  <data name="BenchmarkHistoryLine" xml:space="preserve"><value>{0} · {1} · {2} · {3} · {4}</value></data>
+  <data name="ComparableOnly" xml:space="preserve"><value>Nur vergleichbare Tests</value></data>
+  <data name="ShowBenchmarkComparison" xml:space="preserve"><value>Ausgewählte Benchmarks anzeigen</value></data>
+  <data name="PickBenchmarks" xml:space="preserve"><value>Wähle bis zu vier Benchmarks aus.</value></data>
+  <data name="BenchmarkComparable" xml:space="preserve"><value>Akkuidentität und Messabdeckung erlauben einen Vergleich. Berücksichtige die aufgezeichneten Einstellungen.</value></data>
+  <data name="BenchmarkIncomplete" xml:space="preserve"><value>Messabdeckung oder Akkubedingungen unterscheiden sich bei den ausgewählten Tests.</value></data>
+  <data name="BenchmarkStartWh" xml:space="preserve"><value>Akkuenergie bei Start</value></data>
+  <data name="BenchmarkEndWh" xml:space="preserve"><value>Akkuenergie am Ende</value></data>
+  <data name="BenchmarkBatteryAverage" xml:space="preserve"><value>Mittlere Akkuentladung</value></data>
+  <data name="BenchmarkBatteryPeak" xml:space="preserve"><value>Spitzenleistung am Akku</value></data>
+  <data name="BenchmarkAverageFps" xml:space="preserve"><value>Mittlere Present-FPS</value></data>
+  <data name="BenchmarkOneLow" xml:space="preserve"><value>1%-Low-FPS</value></data>
+  <data name="BenchmarkFrameP95" xml:space="preserve"><value>Framezeit P95</value></data>
+  <data name="BenchmarkFrameP99" xml:space="preserve"><value>Framezeit P99</value></data>
+  <data name="NotificationTestMessage" xml:space="preserve"><value>Test der Battery-History-Benachrichtigungen</value></data>
+  <data name="LocalApiSettings" xml:space="preserve"><value>Lokale REST-API</value></data>
+  <data name="ApiEnable" xml:space="preserve"><value>Lokale API aktivieren</value></data>
+  <data name="ApiApplications" xml:space="preserve"><value>Anwendungsstatistiken und Benchmark-Metadaten freigeben</value></data>
+  <data name="ApiPort" xml:space="preserve"><value>Loopback-Port</value></data>
+  <data name="ApiHelp" xml:space="preserve"><value>Die API lauscht ausschließlich auf 127.0.0.1 und verlangt ein Bearer-Token. Kopiere das Token bei der Anzeige. Die lokale Einstellungsdatei speichert nur den Hash.</value></data>
+  <data name="ApiNewCredential" xml:space="preserve"><value>Neues Bearer-Token</value></data>
+  <data name="ApiCopyCredential" xml:space="preserve"><value>Token kopieren</value></data>
+  <data name="ApiRotate" xml:space="preserve"><value>Neues Token erzeugen</value></data>
+  <data name="ApiOff" xml:space="preserve"><value>Die lokale API ist aus.</value></data>
+  <data name="ApiStarting" xml:space="preserve"><value>Die lokale API startet.</value></data>
+  <data name="ApiReady" xml:space="preserve"><value>Die lokale API lauscht.</value></data>
+  <data name="ApiUnavailable" xml:space="preserve"><value>Die lokale API konnte nicht starten. Prüfe den Port, das Zusatzprogramm und dessen Laufzeit.</value></data>
+  <data name="ReportsAndBackups" xml:space="preserve"><value>Berichte und Sicherungen</value></data>
+  <data name="ReportSection" xml:space="preserve"><value>Windows-Akkubericht importieren</value></data>
+  <data name="ReportSelectHelp" xml:space="preserve"><value>Wähle einen XML-Akkubericht aus powercfg /batteryreport /xml. Prüfe die Vorschau vor dem Import.</value></data>
+  <data name="ReportSelect" xml:space="preserve"><value>XML-Bericht auswählen</value></data>
+  <data name="ReportInvalid" xml:space="preserve"><value>Die Datei ist ungültig oder verwendet ein unbekanntes Windows-Berichtsformat.</value></data>
+  <data name="ReportPreview" xml:space="preserve"><value>{0} Akkus · {1} Einträge · {2} übersprungen · Bericht vom {3}</value></data>
+  <data name="ReportBatteryLine" xml:space="preserve"><value>{0} · {1} · Auslegung {2} · Voll {3} · Zyklen {4}</value></data>
+  <data name="ReportRow" xml:space="preserve"><value>{0} · {1} · Voll {2} · Beginn {3} · Ende {4} · Geschätzte Laufzeit {5}</value></data>
+  <data name="ReportImport" xml:space="preserve"><value>Import bestätigen</value></data>
+  <data name="ReportImported" xml:space="preserve"><value>Akkubericht importiert.</value></data>
+  <data name="ReportDuplicate" xml:space="preserve"><value>Dieser Bericht liegt bereits im Archiv.</value></data>
+  <data name="ReportStored" xml:space="preserve"><value>{0} Einträge · Importiert am {1}</value></data>
+  <data name="ReportArchive" xml:space="preserve"><value>Importierte Berichte</value></data>
+  <data name="ReportArchiveHelp" xml:space="preserve"><value>Quelle Windows-Akkubericht. Die Einträge liegen im Berichtsarchiv.</value></data>
+  <data name="ReportArchiveLine" xml:space="preserve"><value>Importiert am {0} · Bericht vom {1} · {2} Einträge</value></data>
+  <data name="ReportEntryKindCapacityHistory" xml:space="preserve"><value>Kapazitätsverlauf</value></data>
+  <data name="ReportEntryKindRecentUsage" xml:space="preserve"><value>Letzte Nutzung</value></data>
+  <data name="ReportEntryKindEnergyInterval" xml:space="preserve"><value>Energieintervall</value></data>
+  <data name="ReportEntryKindRuntimeEstimate" xml:space="preserve"><value>Laufzeitschätzung</value></data>
+  <data name="BackupSection" xml:space="preserve"><value>SQLite-Sicherungen</value></data>
+  <data name="BackupHelp" xml:space="preserve"><value>Hier kannst du eine konsistente Sicherung der Collector-Datenbank erstellen. Die Wiederherstellung erzeugt eine geprüfte separate Datenbankdatei im Sicherungsordner.</value></data>
+  <data name="PortableBackupHelp" xml:space="preserve"><value>Der portable Modus speichert Daten, Einstellungen, Protokolle und Sicherungen neben der Anwendung. Beim Schließen in den Infobereich läuft die Aufzeichnung weiter. Beende Battery History, um die Aufzeichnung zu stoppen.</value></data>
+  <data name="BackupCreate" xml:space="preserve"><value>Sicherung erstellen</value></data>
+  <data name="BackupRestoreCopy" xml:space="preserve"><value>In separate Datei wiederherstellen</value></data>
+  <data name="BackupRestored" xml:space="preserve"><value>Datenbank als separate Datei wiederhergestellt.</value></data>
+  <data name="BackupLine" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="HardwareMetricCpuTemperature" xml:space="preserve"><value>CPU-Temperatur</value></data>
+  <data name="HardwareMetricGpuTemperature" xml:space="preserve"><value>GPU-Temperatur</value></data>
+</root>

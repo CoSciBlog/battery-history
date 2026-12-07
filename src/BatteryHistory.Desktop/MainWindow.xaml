@@ -1,0 +1,30 @@
+<Window
+    x:Class="BatteryHistory.Desktop.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="ThemeRoot" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <NavigationView
+            x:Name="Navigation"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            CompactModeThresholdWidth="540"
+            ExpandedModeThresholdWidth="960"
+            SelectionChanged="NavigationChanged">
+            <Grid RowDefinitions="Auto,*">
+                <StackPanel Margin="22,16,22,10" Spacing="6">
+                    <TextBlock Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}"
+                               Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <InfoBar x:Name="PageNotice" IsClosable="True" IsOpen="False" />
+                    <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" />
+                </StackPanel>
+                <ScrollViewer x:Name="PageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="PageContent" Margin="22,4,22,24" Spacing="16"
+                                MaxWidth="1250" HorizontalAlignment="Stretch" />
+                </ScrollViewer>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

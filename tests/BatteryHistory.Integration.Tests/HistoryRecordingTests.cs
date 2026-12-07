@@ -1,0 +1,175 @@
+using BatteryHistory.Application;
+using BatteryHistory.Contracts;
+using BatteryHistory.Domain;
+using BatteryHistory.Persistence;
+using Microsoft.Data.Sqlite;
+
+namespace BatteryHistory.Integration.Tests;
+
+public sealed class HistoryRecordingTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("BatteryHistory-recording-");
+
+    [Fact]
+    public void UpgradesTheSetupSchemaAndStoresOneAtomicBatch()
+    {
+        var database = new SqliteDatabase(Path.Combine(_root.FullName, "history.sqlite"));
+        using (var connection = database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TABLE schema_history(version INTEGER PRIMARY KEY, applied_utc TEXT NOT NULL);
+                INSERT INTO schema_history VALUES(1, 'seed');
+                PRAGMA user_version=1;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var history = new SqliteHistoryStore(database);
+        history.Initialize();
+        history.Initialize();
+        var engine = new SessionEngine(new RecordingOptions());
+        var first = Sample(0);
+        var second = Sample(5);
+        var batch = new[] { engine.Record(first), engine.Record(second) };
+        history.WriteBatch(batch, second.Utc);
+        var rows = history.ReadBatteryHistory(first.Utc, second.Utc.AddSeconds(1), 10);
+
+        Assert.Equal(2, rows.Length);
+        Assert.Equal(second.Utc, rows[0].CapturedAt);
+        Assert.Null(Assert.Single(rows[0].Batteries).TemperatureC);
+        Assert.Equal(-10, Assert.Single(rows[0].Batteries).PowerW);
+        Assert.Single(history.ReadBatteryHistory(first.Utc, second.Utc, 1));
+        Assert.Equal(batch[^1].Checkpoint.Current!.Id, history.ReadCheckpoint()!.Current!.Id);
+        Assert.Single(history.ReadSessions(first.Utc, second.Utc.AddSeconds(1), 10));
+        Assert.Single(history.ReadSystemSessions(first.Utc, second.Utc.AddSeconds(1), 10));
+        Assert.Equal(new HistoryStatus(SqliteDatabase.CurrentSchemaVersion, second.Utc, 2), history.GetStatus());
+
+        using var verification = database.Open(readOnly: true);
+        using var query = verification.CreateCommand();
+        query.CommandText = "SELECT applied_utc FROM schema_history WHERE version=1;";
+        Assert.Equal("seed", query.ExecuteScalar());
+        query.CommandText = "SELECT count(*) FROM battery_health;";
+        Assert.Equal(1L, query.ExecuteScalar());
+    }
+
+    [Fact]
+    public void RollsBackAnInvalidBatchAndRoundTripsBackupWithoutOverwriting()
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "history.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var sample = Sample(0);
+        var bad = sample with { Snapshot = sample.Snapshot with
+            { Batteries = [sample.Snapshot.Batteries[0], sample.Snapshot.Batteries[0]] } };
+        var wrong = new SessionEngine(new RecordingOptions()).Record(bad);
+        Assert.Throws<SqliteException>(() => history.WriteBatch([wrong], sample.Utc));
+        Assert.Equal(0, history.GetStatus().Samples);
+        Assert.Null(history.ReadCheckpoint());
+
+        history.WriteBatch([new SessionEngine(new RecordingOptions()).Record(sample)], sample.Utc);
+        var backup = Path.Combine(_root.FullName, "backup.sqlite");
+        var restored = Path.Combine(_root.FullName, "restored.sqlite");
+        db.BackupTo(backup);
+        Assert.Throws<IOException>(() => db.BackupTo(backup));
+        SqliteDatabase.RestoreToNewDatabase(backup, restored);
+        Assert.Equal(["ok"], new SqliteDatabase(restored).CheckIntegrity());
+        Assert.Equal(1, new SqliteHistoryStore(new SqliteDatabase(restored)).GetStatus().Samples);
+    }
+
+    [Fact]
+    public void DesktopSeriesKeepPacksSeparateAndBreakAtRecordingGaps()
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "series.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var first = Sample(0);
+        var original = Assert.Single(first.Snapshot.Batteries);
+        var secondPack = original with { Id = "other", FullWh = 10, RemainingWh = 8, Percent = 80, PowerW = -2 };
+        var both = new[] { original, secondPack };
+        first = first with { Snapshot = first.Snapshot with { Batteries = both, Total = BatteryMath.Aggregate(both, null, false) } };
+        var paused = Sample(5) with { Event = PowerEvent.RecordingPaused, IncludeSample = false };
+        var resumed = Sample(120) with { Event = PowerEvent.RecordingResumed };
+        var engine = new SessionEngine(new RecordingOptions());
+        history.WriteBatch([engine.Record(first), engine.Record(paused), engine.Record(resumed)], resumed.Utc);
+
+        var end = resumed.Utc.AddSeconds(1);
+        var catalog = history.ReadCatalog();
+        Assert.Equal(first.Utc, catalog.FirstSample);
+        Assert.Equal(resumed.Utc, catalog.LastSample);
+        Assert.Equal(2, catalog.Batteries.Length);
+        var token = TestContext.Current.CancellationToken;
+        var selected = history.ReadSeries(first.Utc, end, HistoryMetric.Percent, "other", 100, token);
+        Assert.Equal(80, Assert.Single(selected.Points).Mean);
+        var total = history.ReadSeries(first.Utc, end, HistoryMetric.Percent, null, 100, token);
+        Assert.Equal(2, total.Points.Length);
+        Assert.True(total.Points[^1].BreakBefore);
+        Assert.Contains(total.Markers, marker => marker is { Kind: "Gap", End: not null } && marker.At == paused.Utc);
+        Assert.Empty(history.ReadSeries(first.Utc, end, HistoryMetric.TemperatureC, "test", 100, token).Points);
+        Assert.Equal(-10d / 15d, history.ReadSeries(first.Utc, end, HistoryMetric.CurrentA, "test", 1, token).Points[0].Mean, 10);
+        Assert.Equal(2, history.GetStatus().Samples);
+    }
+
+    [Fact]
+    public void SessionNotesRoundTripAndRespectPagingFilters()
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "annotations.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var first = Sample(0);
+        var second = Sample(8) with { Event = PowerEvent.Manual };
+        var third = Sample(16) with { Event = PowerEvent.Manual };
+        var end = third.Utc.AddSeconds(1);
+        var engine = new SessionEngine(new RecordingOptions());
+        var start = engine.Record(first);
+        history.WriteBatch([start, engine.Record(second), engine.Record(third)], third.Utc);
+        var id = start.Checkpoint.Current!.Id;
+        var note = new SessionAnnotation(" Playback ", "test, vidéo");
+        Assert.False(history.SaveAnnotation(Guid.NewGuid(), note));
+        Assert.True(history.SaveAnnotation(id, note));
+        Assert.Equal(note with { Note = "Playback" }, history.FindSession(id)!.Annotation);
+        var filter = new SessionFilter(SessionKind.Discharging, SessionOrder.Oldest, BatteryId: "test");
+        var token = TestContext.Current.CancellationToken;
+        var page = history.FindSessions(first.Utc, end, filter, 1, token);
+        Assert.True(page.HasNext);
+        Assert.Equal(id, Assert.Single(page.Items).Session.Id);
+        Assert.NotEqual(id, Assert.Single(history.FindSessions(first.Utc, end, filter with { Page = 1 }, 1, token).Items).Session.Id);
+        Assert.Single(history.FindSessions(first.Utc, end, filter with { Search = "PLAYBACK", MinimumWatts = 9 }, 10, token).Items);
+        Assert.Empty(history.FindSessions(first.Utc, end, filter with { BatteryId = "absent" }, 10, token).Items);
+        Assert.Empty(history.FindSessions(first.Utc, end, filter with { Kind = SessionKind.Charging }, 10, token).Items);
+        Assert.Equal(["ok"], db.CheckIntegrity());
+    }
+
+    [Fact]
+    public async Task FramingRoundTripsRequestsAndRejectsOversizeBeforeAllocation()
+    {
+        var request = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.History, Sample(0).Utc, Sample(5).Utc, 7);
+        await using var memory = new MemoryStream();
+        await CollectorProtocol.WriteAsync(memory, request, TestContext.Current.CancellationToken);
+        memory.Position = 0;
+        var copy = await CollectorProtocol.ReadAsync<CollectorRequest>(memory, TestContext.Current.CancellationToken);
+        Assert.Equal(request, copy);
+
+        var header = new byte[4];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(header, CollectorProtocol.MaximumMessageBytes + 1);
+        await using var oversized = new MemoryStream(header);
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            CollectorProtocol.ReadAsync<CollectorRequest>(oversized, TestContext.Current.CancellationToken).AsTask());
+    }
+
+    public void Dispose() => _root.Delete(recursive: true);
+
+    private static Observation Sample(int offset)
+    {
+        var utc = DateTimeOffset.UnixEpoch.AddDays(1).AddSeconds(offset);
+        BatteryReading[] packs =
+        [
+            new("test", BatterySource.WindowsBattery, DataQuality.Measured | DataQuality.Partial,
+                "Fake", "Test fixture", null, false, 50, 25, 50, 55, -10, 15, null, null, ChargeState.Discharging)
+        ];
+        return new(new(utc, PowerSource.Battery, BatteryPresence.Present, BatterySource.WindowsBattery,
+                packs, BatteryMath.Aggregate(packs, null, false), 0),
+            new("test-boot", utc.AddSeconds(-offset-5), 5000 + offset * 1000, MachinePowerState.Awake),
+            CaptureHealth: offset == 0);
+    }
+}
