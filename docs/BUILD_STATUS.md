@@ -2,6 +2,10 @@
 
 Stand 07.12.2026 auf Windows 11 Pro x64 mit SDK 10.0.404.
 
+## Automatische Kontoerkennung im Installer
+
+Am 08.12.2026 wurden die korrigierten Installer für x64, x86 und ARM64 lokal gebaut. Ein Inno-Setup-Test unter Windows 11 hat die automatisch ermittelte SID mit der SID des angemeldeten Kontos abgeglichen. Der Test hat keinen Dienst registriert. Die 62 x64-Release-Tests sind bestanden. Ein Systemtest der Kontoerkennung mit separatem Administratorkonto bei der Windows-Sicherheitsabfrage und die SCM-Abnahme stehen aus.
+
 ## Teil 5
 
 | Prüfung | Ergebnis |

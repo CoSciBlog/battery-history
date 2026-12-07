@@ -4,7 +4,9 @@
 
 Wähle das Paket für x64, x86 oder ARM64 passend zur Windows-Installation. Die Kompatibilitätstabelle nennt die tatsächlich geprüften Kombinationen. Die lokale Alpha enthält die benötigten .NET- und Windows-App-SDK-Dateien. Die EXE-Dateien von Battery History sind unsigniert. Prüfe Paketname und SHA-256 anhand des Release-Berichts. [Kompatibilität](COMPATIBILITY.md) · [Release](RELEASE_REPORT.md)
 
-Im installierbaren Paket führt Setup durch die Installation. Das Konto für die spätere Nutzung erhält den Collector-Zugriff über seine SID. Ermittle diese SID mit `whoami /user` im vorgesehenen Windows-Konto. Die Installation benötigt Administratorrechte, da sie einen Windows-Dienst als LocalService anlegt. Öffne Battery History danach als normaler Benutzer über das Startmenü. Die SCM-Laufzeitabnahme des Alpha-Installers ist ausstehend.
+Starte Setup in der Windows-Sitzung, die Battery History verwenden soll. Das Programm wird systemweit installiert. Der Collector-Dienst gibt den Verlauf für das Konto dieser Sitzung frei. Setup ermittelt das Konto auch dann aus der Sitzung, wenn du für die Windows-Sicherheitsabfrage ein anderes Administratorkonto angibst. Bei einem Update übernimmt Setup die vorhandene Freigabe. Die Installation benötigt Administratorrechte, da sie den Windows-Dienst als LocalService anlegt. Öffne Battery History danach als normaler Benutzer über das Startmenü.
+
+Falls die automatische Erkennung scheitert, fragt Setup nach der SID. Führe in diesem Fall `whoami /user` im vorgesehenen Konto aus und kopiere den Wert aus der Spalte SID. Für eine verwaltete Installation kann die Freigabe mit `/OPERATOR_SID=<SID>` vorgegeben werden. Die SCM-Laufzeitabnahme des Alpha-Installers ist ausstehend.
 
 Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbaren Ordner und starte `BatteryHistory.Desktop.exe`. Die portable App startet den Collector selbst. Beim Schließen in den Infobereich läuft die Messung weiter. Beim Beenden über das Tray-Menü endet sie. [Portabler Betrieb](PORTABLE.md)
 

@@ -1,8 +1,8 @@
-# Battery History 0.1.0-alpha.2
+# Battery History 0.1.0-alpha.3
 
-Lokaler Alpha-Kandidat vom 07.12.2026. Runtime .NET und ASP.NET Core 10.0.15, Windows App SDK 2.7.0 und .NET SDK 10.0.404. Setup wird mit dem offiziellen Inno-Setup-Compiler 7.1.1 gebaut.
+Alpha vom 08.12.2026 mit automatischer Kontoerkennung im Setup. Runtime .NET und ASP.NET Core 10.0.15, Windows App SDK 2.7.0 und .NET SDK 10.0.404. Setup wird mit dem offiziellen Inno-Setup-Compiler 7.1.1 gebaut. [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.3)
 
-Die Release-Verzeichnisse liegen unter `artifacts/release/0.1.0-alpha.2/`. Zu jeder Architektur gehören ein portables ZIP, das Windows-Setup und lokale SHA-256-Prüfsummen. Inno startet ein x86-Setup-Programm und prüft die Architektur des Windows-Systems. Jede Variante installiert die passenden Anwendungsdateien. Die enthaltenen ARM64-Anwendungsdateien sind nativ gebaut.
+Die Release-Verzeichnisse liegen unter `artifacts/release/0.1.0-alpha.3/`. Zu jeder Architektur gehören ein portables ZIP, das Windows-Setup und lokale SHA-256-Prüfsummen. Inno startet ein x86-Setup-Programm und prüft die Architektur des Windows-Systems. Jede Variante installiert die passenden Anwendungsdateien. Die enthaltenen ARM64-Anwendungsdateien sind nativ gebaut.
 
 ## Status und Nutzung
 

@@ -2,7 +2,7 @@
 
 Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal in SQLite auf. Du kannst nachsehen, wie schnell sich der Akku entlädt, wie sich seine Kapazität entwickelt und welche Messwerte während einer Session vorlagen. Die Oberfläche verwendet WinUI 3 und ist auf Deutsch und Englisch verfügbar.
 
-**Aktuelle Version: `0.1.0-alpha.2`** · [Downloads und Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.2) · [Kompatibilität](docs/COMPATIBILITY.md)
+**Aktuelle Version `0.1.0-alpha.3`** · [Downloads und Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.3) · [Kompatibilität](docs/COMPATIBILITY.md)
 
 ## Funktionen
 
@@ -27,7 +27,7 @@ Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal
 | Variante | Verwendung |
 | --- | --- |
 | Portable ZIP | Das vollständige Archiv in einen beschreibbaren Ordner entpacken und `BatteryHistory.Desktop.exe` starten. Die Aufzeichnung läuft weiter, solange Battery History im Infobereich aktiv ist. |
-| Setup | Die passende Setup-EXE starten. Für den Windows-Dienst sind Administratorrechte erforderlich. `whoami /user` zeigt die SID des Kontos an, das den Collector nutzen soll. |
+| Setup | Die passende Setup-EXE im vorgesehenen Windows-Konto starten. Setup erkennt dieses Konto automatisch und übernimmt bei Updates die bestehende Freigabe. Für den Windows-Dienst sind Administratorrechte erforderlich. |
 
 Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Die Anwendung wurde unter Windows 11 x64 und als x86-Prozess unter WoW64 getestet. ARM64 wurde gebaut. Die native ARM64-Laufzeit, Windows 10 22H2 und der vollständige Installationszyklus des Dienstes stehen zur Abnahme aus. Die Pakete sind unsigniert. [Benutzeranleitung](docs/USER_GUIDE.md) · [Release-Bericht](docs/RELEASE_REPORT.md)
 

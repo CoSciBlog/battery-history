@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 0.1.0-alpha.3 – 08.12.2026
+
+- Setup ermittelt das Konto der Windows-Sitzung automatisch. Bei erfolgreicher Erkennung entfällt die manuelle SID-Eingabe.
+- Updates übernehmen das bestehende Konto für den Collector-Zugriff. Die manuelle Eingabe bleibt als Rückfall und für verwaltete Installationen verfügbar.
+
 ## 0.1.0-alpha.2 – 07.12.2026
 
 - README mit Projektbeschreibung, Screenshots, Startanleitung und Hinweis zur Entwicklung mit OpenAI Codex.
