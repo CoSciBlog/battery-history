@@ -16,8 +16,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $payloadPath 'Collector/BatteryHisto
     throw 'The installer requires a published installed-mode payload.'
 }
 $architectureRule = @{ x64 = 'x64compatible'; x86 = 'x86compatible'; ARM64 = 'arm64' }[$Architecture]
+$names = Get-ReleaseArtifactNames -Architecture $Architecture
+$installerBase = [IO.Path]::GetFileNameWithoutExtension($names.Setup)
 $arguments = @('/Q', "/DPayloadRoot=$payloadPath", "/DReleaseVersion=$script:ProjectVersion", "/DAllowedArchitecture=$architectureRule", "/O$output",
-    "/FBatteryHistory-Setup-$($Architecture.ToLowerInvariant())")
+    "/F$installerBase")
 if ($Architecture -ne 'x86') { $arguments += '/DInstall64=1' }
 & $Compiler @arguments (Join-Path $script:ProjectRoot 'installer/BatteryHistory.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed ($LASTEXITCODE)." }

@@ -1,47 +1,48 @@
 # Battery History
 
-Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal in SQLite auf. Du kannst nachsehen, wie schnell sich der Akku entlädt, wie sich seine Kapazität entwickelt und welche Messwerte während einer Session vorlagen. Die Oberfläche verwendet WinUI 3 und ist auf Deutsch und Englisch verfügbar.
+Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Aktuelle Alpha `0.1.0-alpha.6`** · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6) · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.7`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.7) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
-## Funktionen
+## Features
 
-- Live-Messwerte und historischer Verlauf für einen oder mehrere Akkus. Dazu gehören Ladezustand, Leistung, Kapazität, Akkugesundheit und verfügbare Schätzungen zur Restlaufzeit.
-- Automatische Sessions für Akku- und Netzbetrieb, Laden, Energiesparmodus, Ruhezustand und Ausschaltzeiten.
-- Übersicht, Verlauf, Sessions, Akkus und Einstellungen. Statistiken, Vergleiche und Energieanalyse findest du unter **Verlauf → Weitere Auswertungen**.
-- CSV-Export für den gesamten Akkuverlauf, einen gewählten Zeitraum oder eine einzelne Session.
-- Der Hinweis im Infobereich zeigt Akkustand, Entladerate, Restlaufzeit und Sessionbeginn. Windows-Benachrichtigungen lassen sich je Regel einstellen.
-- Die Hardwareüberwachung hängt von der verfügbaren Messquelle und den gewählten Einstellungen ab.
-- Sicherung und Wiederherstellung lokaler SQLite-Dateien, Import von Windows-Akkuberichten als XML und optionale lesende REST-API mit Token auf Loopback.
+- Live readings and history for one or more batteries, including charge level, power, capacity, battery health, and available runtime estimates.
+- A dashboard with the last 12 hours of battery level, Windows uptime, and the duration of the current session.
+- Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods.
+- Dashboard, History, Sessions, Batteries, and Settings. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
+- CSV export for all battery history, a selected date range, or one session.
+- A tray tooltip with battery level, discharge rate, remaining time, and session start. Windows notifications can be configured per rule.
+- Hardware monitoring based on available data sources and selected settings.
+- Local SQLite backup and restore, Windows battery report import from XML, and an optional token-protected, read-only REST API on loopback.
 
 ## Screenshots
 
-**Übersicht aus einer früheren Benutzeroberfläche**
+**Dashboard in an earlier build**
 
-![Übersicht mit Akkustand, Kapazität und aktuellem Verlauf](docs/screenshots/dashboard.jpg)
+![Dashboard with battery level, capacity, and recent history](docs/screenshots/dashboard.jpg)
 
-**Verlauf**
+**History**
 
-![Historischer Verlauf der Akkuleistung in der WinUI-Anwendung](docs/screenshots/verlauf.jpg)
+![Battery power history in the WinUI app](docs/screenshots/verlauf.jpg)
 
-## Starten und aktualisieren
+## Install or run
 
-| Variante | Verwendung |
+| Package | How to use it |
 | --- | --- |
-| Portable ZIP | Das vollständige Archiv in einen beschreibbaren Ordner entpacken und `BatteryHistory.Desktop.exe` starten. Die Aufzeichnung läuft weiter, solange Battery History im Infobereich aktiv ist. |
-| Setup | Installiert für das angemeldete Windows-Konto. Standardmäßig startet Battery History bei der Anmeldung im Infobereich. Die App startet ihre Akkuaufzeichnung selbst. |
+| Portable ZIP | Extract the full archive to a writable folder and run `BatteryHistory.Desktop.exe`. Recording continues while Battery History is active in the system tray. |
+| Setup | Installs for the signed-in Windows account. By default, Battery History starts in the system tray at sign-in and begins recording. |
 
-Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Die geprüften Architekturen und Laufzeittests stehen im Build-Status. Die Pakete sind unsigniert. [GitHub-Release mit Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6) · [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
+Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.7) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
 
-### Anzeige bleibt leer
+### If the dashboard is empty
 
-Prüfe unter **Einstellungen → Weitere Einstellungen → Erweiterte Einstellungen → Über Battery History** die vollständige Version. Die ältere Dienstversion `0.1.0-alpha.3` kann bei getrennter oder verweigerter Collector-Verbindung keine Messwerte anzeigen. Für einen Test der Erfassung kannst du das aktuelle portable Paket in einen eigenen Ordner entpacken und starten. Für den Wechsel zur neuen Benutzerinstallation deinstalliere zuerst die Dienstversion. Sichere bei Bedarf den bisherigen Verlauf. [Wechsel von der Dienstversion](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
+Check the full version under **Settings → More settings → Advanced settings → About Battery History**. In the older service-based version `0.1.0-alpha.3`, a disconnected or denied collector connection leaves the dashboard empty. To check recording independently, extract the current portable ZIP to a separate folder and run it. To switch to the user installation, back up any history you want to keep and uninstall the service-based version first. [Migration guide (German)](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
 
-Die Anwendung benötigt keine Registrierung und sendet keine externe Telemetrie. Die REST-API ist beim ersten Start deaktiviert. [Datenschutz](docs/PRIVACY.md)
+Battery History requires no account and sends no external telemetry. The optional REST API is disabled by default. [Privacy (German)](docs/PRIVACY.md)
 
-## Entwicklung
+## Development
 
-Das Projekt verwendet C#, .NET 10, WinUI 3, SQLite und xUnit. Zum Bauen brauchst du Windows, PowerShell 7 und das .NET-SDK aus `global.json`.
+The project uses C#, .NET 10, WinUI 3, SQLite, and xUnit. To build it, use Windows, PowerShell 7, and the .NET SDK specified in `global.json`.
 
 ```powershell
 ./scripts/Check-Environment.ps1
@@ -49,10 +50,10 @@ Das Projekt verwendet C#, .NET 10, WinUI 3, SQLite und xUnit. Zum Bauen brauchst
 ./scripts/Test.ps1 -NoBuild -Coverage
 ```
 
-[Architektur](docs/ARCHITECTURE.md) · [Mitwirken](CONTRIBUTING.md) · [Änderungsverlauf](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-## Credits und Lizenz
+## Credits and license
 
-Projekt und fachliche Anforderungen von Christoph Sauer (CoSciBlog). Die Anwendung wurde mit Unterstützung von künstlicher Intelligenz entwickelt. **OpenAI Codex** half beim Entwurf, bei der Implementierung, bei Tests, Dokumentation und Paketierung. [Credits](CREDITS.md)
+Christoph Sauer (CoSciBlog) created the project and defined its requirements. **OpenAI Codex** assisted with design, implementation, testing, documentation, and packaging. [Credits](CREDITS.md)
 
-Der Projektquellcode steht unter der [MIT-Lizenz](LICENSE). Für gebündelte Laufzeiten und Bibliotheken gelten ihre jeweiligen [Lizenz- und Urheberrechtshinweise](THIRD_PARTY_NOTICES.md).
+The project's source code is available under the MIT license. Bundled runtimes and libraries are covered by their respective licenses and copyright notices. [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

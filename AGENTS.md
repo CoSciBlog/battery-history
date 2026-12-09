@@ -28,6 +28,8 @@ Verwende klare englische C#-Bezeichner, das Präfix `BatteryHistory.` für Names
 
 ## Prüfung und Abschluss
 
+Verfasse die Haupt-README und neue GitHub-Release-Notizen auf Englisch.
+
 ```powershell
 ./scripts/Check-Environment.ps1
 ./scripts/Restore-Dependencies.ps1 -Architecture x64

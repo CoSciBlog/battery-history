@@ -38,8 +38,9 @@ public sealed partial class DashboardHeader : UserControl
             model.Format("DashboardContext", model.EnumText(frame.Power), model.EnumText(frame.Total.Charge), model.Date(frame.CapturedAt));
     }
 
-    internal void UpdateSummary(ShellViewModel model, BatterySnapshot? frame, EnergySession? session)
+    internal void UpdateSummary(ShellViewModel model, Observation? live, EnergySession? session)
     {
+        var frame = live?.Snapshot;
         UpdateLevel(model, frame);
         var charging = frame?.Total.Charge == ChargeState.Charging;
         RemainingLabel.Text = model.Text(charging ? "ChargingTime" : "TrayRemainingTime");
@@ -49,6 +50,12 @@ public sealed partial class DashboardHeader : UserControl
         FullValue.Text = model.Number(frame?.Total.PowerW, "W");
         DesignLabel.Text = model.Text("TraySessionStart");
         DesignValue.Text = model.Date(session?.StartedAt);
+        SessionDurationLabel.Text = model.Text("SessionDuration");
+        SessionDurationValue.Text = model.Duration(session?.ElapsedSeconds, hoursAndMinutesOnly: true);
+        SessionDurationLabel.Visibility = SessionDurationValue.Visibility = Visibility.Visible;
+        UptimeLabel.Text = model.Text("Uptime");
+        UptimeValue.Text = model.Duration(live?.Machine.UptimeMilliseconds / 1000d, hoursAndMinutesOnly: true);
+        UptimeLabel.Visibility = UptimeValue.Visibility = Visibility.Visible;
         Context.Text = frame is null ? "" : frame.Presence == BatteryPresence.Absent ? model.Text("NoBattery") : model.EnumText(frame.Power);
     }
 

@@ -1,5 +1,43 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.7
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Release-Build mit 0 Warnungen und 0 Fehlern. Alle 60 Tests mit Coverage bestanden. |
+| Laufzeit x64 und x86 | Beide portablen Pakete liefen unter Windows 11 x64, x86 in der 32-Bit-Kompatibilitätsschicht. Geprüft wurden Version, Akkuaufzeichnung, Übersicht und CSV-Export. |
+| Pakete x64, x86 und ARM64 | Drei portable ZIPs und drei unsignierte Installer mit vollständiger Versionsnummer gebaut. Alle SHA-256-Prüfsummen, die PE-Zielarchitektur der ZIP-Dateien und die gemeldete Projektversion der Setup-Payloads wurden geprüft. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
+
+## 09.12.2026 – Laufzeiten in der Übersicht
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 60 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 bestanden. Geprüft wurden beide Laufzeiten in der Akkukarte sowie die Formatierung für fehlende Werte, Zeiten unter einer Minute und Laufzeiten über 24 Stunden. |
+
+## 09.12.2026 – 12-Stunden-Verlauf in der Übersicht
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 60 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku bestanden. Geprüft wurden Leerzustand, Laden gespeicherter Akkustände und die Zeitachse über genau 12 Stunden. |
+
+## 09.12.2026 – Zoom im Verlaufsdiagramm
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 60 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 bestanden. Er prüft die Mausradlogik mit einem einzelnen Messpunkt, beide Zoomrichtungen und die Grenze des ausgewählten Zeitraums. Der Test ruft die Eingabelogik direkt auf. |
+
+## 09.12.2026 – Versionierte Paketnamen
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 60 Tests mit Coverage bestanden. |
+| Paketierung x64 | Installer, portables ZIP und Prüfsummendatei mit der vollständigen Version `0.1.0-alpha.6` im Namen erzeugt. Die Prüfsummeneinträge und die PE-Zielarchitektur des ZIP-Inhalts wurden geprüft. |
+| Namensprüfung x86 und ARM64 | Die versionierten Namen und Prüfsummeneinträge wurden mit den vorhandenen Binärpaketen in einem isolierten Prüfverzeichnis geprüft. |
+
 ## 09.12.2026 – 0.1.0-alpha.6
 
 | Prüfung | Ergebnis |

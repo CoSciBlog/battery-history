@@ -11,6 +11,7 @@
   <data name="SupportAndConnections" xml:space="preserve"><value>Verbindungen und Diagnose</value></data>
   <data name="CollectorUnavailable" xml:space="preserve"><value>Keine Verbindung zur Akkuaufzeichnung</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="DashboardHistoryTitle" xml:space="preserve"><value>Akkustand der letzten 12 Stunden</value></data>
   <data name="Live" xml:space="preserve"><value>Live-Monitor</value></data>
   <data name="History" xml:space="preserve"><value>Verlauf</value></data>
   <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
@@ -43,7 +44,7 @@
   <data name="NoMeasurements" xml:space="preserve"><value>Für diese Auswahl liegen keine Messwerte vor.</value></data>
   <data name="WaitingForCollector" xml:space="preserve"><value>Warte auf einen Live-Messwert vom lokalen Collector.</value></data>
   <data name="LiveWindow" xml:space="preserve"><value>Das Diagramm zeigt bis zu fünf Minuten an Live-Messwerten seit dem Start der Oberfläche.</value></data>
-  <data name="HistoryHelp" xml:space="preserve"><value>Mit dem Mausrad zoomen und den Zeitraum durch Ziehen verschieben. Schattierte Bereiche markieren Messlücken. Die Session-Energie wird dem Sessionende zugeordnet.</value></data>
+  <data name="HistoryHelp" xml:space="preserve"><value>Mit Strg + Mausrad zoomen und den Ausschnitt durch Ziehen verschieben. Schattierte Bereiche markieren Messlücken. Die Session-Energie wird dem Sessionende zugeordnet.</value></data>
   <data name="SeriesSummary" xml:space="preserve"><value>Mittelwert {0} · Minimum {1} · Maximum {2} · {3:N0} Messwerte</value></data>
   <data name="EnergySummary" xml:space="preserve"><value>Summe {0} · Je Session mindestens {1} und höchstens {2} · {3:N0} Sessions</value></data>
   <data name="EnergyInBucket" xml:space="preserve"><value>Energie je Intervall</value></data>
@@ -175,6 +176,7 @@
   <data name="TrayDischargeRate" xml:space="preserve"><value>Entladerate</value></data>
   <data name="TrayRemainingTime" xml:space="preserve"><value>Restlaufzeit</value></data>
   <data name="TraySessionStart" xml:space="preserve"><value>Sessionbeginn</value></data>
+  <data name="SessionDuration" xml:space="preserve"><value>Sessiondauer</value></data>
   <data name="TooltipDelay" xml:space="preserve"><value>Einblendverzögerung (ms)</value></data>
   <data name="SaveDesktop" xml:space="preserve"><value>Oberflächeneinstellungen speichern</value></data>
   <data name="SaveRecording" xml:space="preserve"><value>Aufzeichnungseinstellungen übernehmen</value></data>

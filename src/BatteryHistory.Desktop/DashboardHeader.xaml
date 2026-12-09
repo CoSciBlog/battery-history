@@ -14,14 +14,20 @@
                 <TextBlock x:Name="Context" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
-            <Grid x:Name="Capacity" Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
-                  ColumnSpacing="16" RowSpacing="10" VerticalAlignment="Center">
+            <Grid x:Name="Capacity" Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="16" VerticalAlignment="Center">
                 <TextBlock x:Name="RemainingLabel" TextWrapping="Wrap" />
                 <TextBlock x:Name="RemainingValue" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <TextBlock x:Name="FullLabel" Grid.Row="1" TextWrapping="Wrap" />
-                <TextBlock x:Name="FullValue" Grid.Row="1" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <TextBlock x:Name="DesignLabel" Grid.Row="2" TextWrapping="Wrap" />
-                <TextBlock x:Name="DesignValue" Grid.Row="2" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="FullLabel" Grid.Row="1" Margin="0,10,0,0" TextWrapping="Wrap" />
+                <TextBlock x:Name="FullValue" Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="DesignLabel" Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap" />
+                <TextBlock x:Name="DesignValue" Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="SessionDurationLabel" Grid.Row="3" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                <TextBlock x:Name="SessionDurationValue" Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Visibility="Collapsed"
+                           Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="UptimeLabel" Grid.Row="4" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                <TextBlock x:Name="UptimeValue" Grid.Row="4" Grid.Column="1" Margin="0,10,0,0" Visibility="Collapsed"
+                           Style="{StaticResource BodyStrongTextBlockStyle}" />
             </Grid>
         </Grid>
     </Border>

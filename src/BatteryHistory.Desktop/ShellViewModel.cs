@@ -53,11 +53,13 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public string Date(DateTimeOffset? value) => value?.ToLocalTime().ToString("g", _culture) ?? Text("Unknown");
     public string Time(DateTimeOffset value, bool includeDay) => value.ToLocalTime().ToString(includeDay ? "g" : "t", _culture);
-    public string Duration(double? seconds)
+    public string Duration(double? seconds, bool hoursAndMinutesOnly = false)
     {
         if (seconds is not double value || !double.IsFinite(value) || value < 0 || value > 315_576_000_000)
             return Text("Unknown");
         var duration = TimeSpan.FromSeconds(value);
+        if (hoursAndMinutesOnly)
+            return Format("DurationHours", (long)duration.TotalHours, duration.Minutes);
         return duration.TotalDays >= 1 ? Format("DurationDays", duration.Days, duration.Hours, duration.Minutes)
             : duration.TotalHours >= 1 ? Format("DurationHours", duration.Hours, duration.Minutes)
             : Format("DurationMinutes", duration.Minutes, duration.Seconds);

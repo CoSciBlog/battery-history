@@ -1,5 +1,21 @@
 # Projektfortschritt
 
+## 09.12.2026 – Laufzeiten in der Übersicht
+
+Die Akkukarte zeigt die Windows-Systemlaufzeit und die Dauer der aktuellen Aufzeichnungssession getrennt in Stunden und Minuten. Beide Angaben nutzen die vorhandenen Collector-Daten.
+
+## 09.12.2026 – 12-Stunden-Verlauf in der Übersicht
+
+Unter dem aktuellen Akkustand zeigt ein kompaktes Diagramm die aufgezeichneten Ladestände der letzten 12 Stunden. Die sichtbare Übersicht aktualisiert den Verlauf etwa einmal pro Minute.
+
+## 09.12.2026 – Zoom im Verlaufsdiagramm
+
+Strg + Mausrad zoomt um den Mauszeiger und bleibt innerhalb des gewählten Zeitraums. Das Hineinzoomen funktioniert auch bei einem einzelnen Messpunkt. Mit dem Mausrad allein scrollt die Seite.
+
+## 09.12.2026 – Versionierte Paketnamen
+
+Die Paketskripte übernehmen die vollständige Projektversion aus `Directory.Build.props` in die Dateinamen von Installer, portablem ZIP und Prüfsummendatei. [Paketbuild](RELEASE_REPORT.md#building-the-packages)
+
 ## 09.12.2026 – Sessions nach Betriebsphasen
 
 Seit `0.1.0-alpha.6` bietet die Session-Ansicht eine chronologische Liste mit Zeitraum- und Betriebsartfilter. Die Detailansicht enthält Zeitpunkte, Akkudaten und CSV-Export. Die Aufzeichnung nutzt stabile Ladephasen, Stromquellen und Windows-Energiezustände als Grenzen. Bei erfasstem Herunterfahren wird die Ausschaltzeit beim nächsten Start ergänzt. [Benutzeranleitung](USER_GUIDE.md#automatische-sessions) · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6)

@@ -13,6 +13,8 @@ public sealed partial class MainWindow
     private void BuildDashboard()
     {
         var summary = new DashboardHeader();
+        var history = new HistoryChart { Height = 220 };
+        var historyTitle = T("DashboardHistoryTitle");
         var details = PageButton("Live");
         var retry = Button(T("Refresh"), async (_, _) => await PollAsync());
         var diagnostics = PageButton("Diagnostics");
@@ -23,13 +25,34 @@ public sealed partial class MainWindow
         });
         PageContent.Children.Add(summary);
         PageContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { details, session, retry, diagnostics } });
+        PageContent.Children.Add(Panel(history));
+
+        void DrawHistory(HistoryWindow range, HistorySeries? series) =>
+            history.Update(ViewModel, HistoryMetric.Percent, range, series, ChartDisplay.Area,
+                minimum: false, maximum: false, markers: false, compact: true, title: historyTitle);
+
+        var openedAt = DateTimeOffset.UtcNow;
+        DrawHistory(new(openedAt.AddHours(-12), openedAt), null);
+        var lastRefresh = DateTimeOffset.MinValue;
+        async Task RefreshHistory(CancellationToken token)
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (now >= lastRefresh && now - lastRefresh < TimeSpan.FromMinutes(1))
+                return;
+            var range = new HistoryWindow(now.AddHours(-12), now);
+            var series = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
+            token.ThrowIfCancellationRequested();
+            DrawHistory(range, series);
+            lastRefresh = now;
+        }
+        _refreshVisible = RefreshHistory;
 
         _renderLive = () =>
         {
             var overview = ViewModel.Overview;
             var frame = overview?.Live?.Snapshot;
             var offline = ViewModel.ConnectionError is not null;
-            summary.UpdateSummary(ViewModel, frame, overview?.Session);
+            summary.UpdateSummary(ViewModel, overview?.Live, overview?.Session);
             summary.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
             details.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
             session.Visibility = overview?.Session is null || offline ? Visibility.Collapsed : Visibility.Visible;
@@ -37,6 +60,8 @@ public sealed partial class MainWindow
             diagnostics.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
         };
         _renderLive();
+        if (!_smokeTest && _showing && ViewModel.Overview is not null && ViewModel.ConnectionError is null)
+            _ = QueryAsync(RefreshHistory, _pageWork!.Token, showProgress: false);
     }
 
     private void BuildLivePage()

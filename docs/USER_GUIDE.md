@@ -2,7 +2,7 @@
 
 ## Installieren und starten
 
-Wähle das Paket passend zur Windows-Installation. Der Build-Status nennt die tatsächlich geprüften Kombinationen. Die lokale Alpha enthält die benötigten .NET- und Windows-App-SDK-Dateien. Die EXE-Dateien von Battery History sind unsigniert. Die Prüfsummen stehen in `SHA256SUMS.txt` neben den Paketen. [Kompatibilität](COMPATIBILITY.md) · [Build-Status](BUILD_STATUS.md)
+Wähle das Paket passend zur Windows-Installation. Der Build-Status nennt die tatsächlich geprüften Kombinationen. Die lokale Alpha enthält die benötigten .NET- und Windows-App-SDK-Dateien. Die EXE-Dateien von Battery History sind unsigniert. Die Prüfsummendatei (`SHA256SUMS-<Version>.txt`, bei früheren Releases `SHA256SUMS.txt`) steht neben den Paketen. [Kompatibilität](COMPATIBILITY.md) · [Build-Status](BUILD_STATUS.md)
 
 Starte den Installer aus dem aktuellen Quellstand im Benutzerkonto, das den Akkuverlauf aufzeichnen soll. Die Installation benötigt reguläre Benutzerrechte. Beim nächsten Anmelden erscheint Battery History im Infobereich und beginnt mit der Erfassung. Du kannst den Autostart im Setup, in den Einstellungen oder über das Tray-Menü steuern.
 
@@ -24,13 +24,15 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 | Hauptbereich | Verwendung |
 | --- | --- |
-| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Der Live-Monitor zeigt zusätzliche Messwerte. |
+| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Die Akkukarte zeigt außerdem Sessiondauer und Windows-Systemlaufzeit in Stunden und Minuten. Darunter zeigt ein Diagramm den Akkustand der letzten 12 Stunden. Der Live-Monitor zeigt zusätzliche Messwerte. |
 | Verlauf | Zeitreihen ansehen. Unter **Weitere Auswertungen** stehen Statistiken, Vergleiche, Energieanalyse und das Ereignisprotokoll. |
 | Sessions | Betriebsphasen ansehen und nach Zeitraum oder Betriebsart filtern. Wähle **Laden**, um die Ladehistorie zu sehen. |
 | Akkus | Einzelne Akkus, Akkugesundheit, Akkuvergleich und Hardware anzeigen. |
 | Einstellungen | Darstellung und Startverhalten ändern. **Weitere Einstellungen** führt zu Infobereich, Benachrichtigungen und Sicherungen. Geräteoptionen, Aufzeichnung, REST-API und Diagnose liegen unter **Erweiterte Einstellungen**. |
 
 Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Fehlende Werte erscheinen als unbekannt.
+
+Halte im Verlaufsdiagramm **Strg** gedrückt und drehe das Mausrad nach oben zum Hineinzoomen oder nach unten zum Herauszoomen. Der Zoom bleibt innerhalb des gewählten Zeitraums. Mit dem Mausrad allein scrollst du die Seite.
 
 ### Automatische Sessions
 

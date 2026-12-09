@@ -10,6 +10,17 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $env:TESTINGPLATFORM_TELEMETRY_OPTOUT = '1'
 
+function Get-ReleaseArtifactNames {
+    param([Parameter(Mandatory)][ValidateSet('x64','x86','ARM64')][string]$Architecture)
+
+    $arch = $Architecture.ToLowerInvariant()
+    return @{
+        Setup = "BatteryHistory-Setup-$script:ProjectVersion-$arch.exe"
+        Portable = "BatteryHistory-Portable-$script:ProjectVersion-$arch.zip"
+        Checksums = "SHA256SUMS-$script:ProjectVersion.txt"
+    }
+}
+
 function Get-ProjectDotnet {
     if ($env:BATTERY_HISTORY_DOTNET) {
         return (Get-Item -LiteralPath $env:BATTERY_HISTORY_DOTNET -ErrorAction Stop).FullName

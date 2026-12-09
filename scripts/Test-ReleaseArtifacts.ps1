@@ -14,10 +14,11 @@ function Read-PeMachine([byte[]]$bytes) {
 }
 foreach($architecture in @('x64','x86','arm64')) {
     $folder = Join-Path $root $architecture
-    $zip = "BatteryHistory-Portable-$architecture.zip"
-    $setup = "BatteryHistory-Setup-$architecture.exe"
+    $names = Get-ReleaseArtifactNames -Architecture $architecture
+    $zip = $names.Portable
+    $setup = $names.Setup
     $checksums = @{}
-    Get-Content -LiteralPath (Join-Path $folder 'SHA256SUMS.txt') | ForEach-Object {
+    Get-Content -LiteralPath (Join-Path $folder $names.Checksums) | ForEach-Object {
         if ($_ -notmatch '^([a-f0-9]{64})  ([a-z0-9.-]+)$') { throw 'Invalid checksum entry.' }
         $checksums[$Matches[2]] = $Matches[1]
     }

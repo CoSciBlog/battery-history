@@ -7,24 +7,28 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
+using Windows.System;
 
 namespace BatteryHistory.Desktop;
 
 public sealed partial class HistoryChart : UserControl
 {
     private Axis? _time;
+    private HistoryWindow? _wheelRange;
 
     public HistoryChart()
     {
         InitializeComponent();
         Plot.AnimationsSpeed = TimeSpan.Zero;
+        Plot.PointerWheelChanged += PlotPointerWheelChanged;
     }
 
     internal void Update(ShellViewModel model, HistoryMetric metric, HistoryWindow range, HistorySeries? series,
         ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact = false,
-        HistorySeries? comparison = null, string? comparisonName = null, bool includeMean = true)
-        => UpdateCore(model, model.EnumText(metric), ShellViewModel.Unit(metric), metric == HistoryMetric.Percent,
+        HistorySeries? comparison = null, string? comparisonName = null, bool includeMean = true, string? title = null)
+        => UpdateCore(model, title ?? model.EnumText(metric), ShellViewModel.Unit(metric), metric == HistoryMetric.Percent,
             metric is HistoryMetric.ChargedWh or HistoryMetric.DischargedWh, range, series, display, minimum, maximum, markers,
             compact, comparison, comparisonName, includeMean);
 
@@ -43,9 +47,11 @@ public sealed partial class HistoryChart : UserControl
         Empty.Visibility = hasData ? Visibility.Collapsed : Visibility.Visible;
         Empty.Text = model.Text("NoMeasurements");
         Plot.Visibility = hasData ? Visibility.Visible : Visibility.Collapsed;
+        _wheelRange = hasData && !compact ? range : null;
         Summary.Text = "";
         if (!hasData)
         {
+            _time = null;
             Plot.Series = [];
             Plot.Sections = [];
             return;
@@ -70,7 +76,7 @@ public sealed partial class HistoryChart : UserControl
                 minimum ? new SKColor(13, 135, 174) : second, ChartDisplay.Line));
 
         Plot.Series = chartSeries;
-        Plot.ZoomMode = compact ? ZoomAndPanMode.None : ZoomAndPanMode.X;
+        Plot.ZoomMode = compact ? ZoomAndPanMode.None : ZoomAndPanMode.PanX;
         Plot.LegendPosition = compact || chartSeries.Count == 1 ? LegendPosition.Hidden : LegendPosition.Bottom;
         Plot.LegendTextPaint = new SolidColorPaint(foreground);
         Plot.TooltipTextPaint = new SolidColorPaint(foreground);
@@ -151,6 +157,27 @@ public sealed partial class HistoryChart : UserControl
         }
     }
 
+    private void PlotPointerWheelChanged(object sender, PointerRoutedEventArgs args)
+    {
+        var point = args.GetCurrentPoint(Plot);
+        if (!point.Properties.IsHorizontalMouseWheel &&
+            TryZoomWheel(args.KeyModifiers, point.Properties.MouseWheelDelta, point.Position.X))
+            args.Handled = true;
+    }
+
+    internal bool TryZoomWheel(VirtualKeyModifiers modifiers, int delta, double pointerX)
+    {
+        if (_wheelRange is not { } range || (modifiers & VirtualKeyModifiers.Control) == 0 || delta == 0)
+            return false;
+
+        const double wheelDetent = 120;
+        var chart = Plot.CoreChart;
+        var width = chart.DrawMarginSize.Width;
+        var anchor = width > 0 ? Math.Clamp((pointerX - chart.DrawMarginLocation.X) / width, 0, 1) : 0.5;
+        AdjustWindow(range, Math.Pow(0.8, delta / wheelDetent), 0, anchor);
+        return true;
+    }
+
     internal void ResetZoom(HistoryWindow range)
     {
         if (_time is not null)
@@ -160,7 +187,7 @@ public sealed partial class HistoryChart : UserControl
         }
     }
 
-    internal void AdjustWindow(HistoryWindow range, double zoom, double shift)
+    internal void AdjustWindow(HistoryWindow range, double zoom, double shift, double anchor = 0.5)
     {
         if (_time is null)
             return;
@@ -170,7 +197,7 @@ public sealed partial class HistoryChart : UserControl
         var maximum = _time.MaxLimit ?? end;
         var span = maximum - minimum;
         var updated = Math.Clamp(span * zoom, Math.Min(end - start, 1000), end - start);
-        var left = Math.Clamp((minimum + maximum - updated) / 2 + span * shift, start, end - updated);
+        var left = Math.Clamp(minimum + (span - updated) * anchor + span * shift, start, end - updated);
         _time.MinLimit = left;
         _time.MaxLimit = left + updated;
     }

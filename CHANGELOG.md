@@ -1,6 +1,12 @@
 # Änderungsverlauf
 
-## Unveröffentlicht
+## 0.1.0-alpha.7 – 2026-12-09
+
+- The dashboard shows Windows uptime and current session duration in hours and minutes.
+- The dashboard includes a compact chart of battery level over the last 12 hours.
+- Hold Ctrl and scroll to zoom in or out in the history chart. Zoom stays within the selected period and works with a single measurement.
+- Installers, portable ZIPs, and SHA-256 checksum files include the full version number in their filenames.
+- The README and release notes are now in English.
 
 ## 0.1.0-alpha.6 – 09.12.2026
 

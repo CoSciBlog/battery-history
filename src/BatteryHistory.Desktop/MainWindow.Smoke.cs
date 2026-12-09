@@ -5,6 +5,7 @@ using BatteryHistory.Windows;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Serilog;
+using Windows.System;
 
 namespace BatteryHistory.Desktop;
 
@@ -46,6 +47,7 @@ public sealed partial class MainWindow
                 var history = await ViewModel.SeriesAsync(new(now.AddHours(-1), now.AddSeconds(1)), HistoryMetric.Percent, null, _lifetime.Token);
                 if (ViewModel.Overview!.Live!.Snapshot.Total.Percent.HasValue)
                     Require(history.Points.Length > 0, "Battery series from collector");
+                await VerifyDashboardAsync(history.Points.Length > 0);
                 var sessions = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage),
                     _lifetime.Token);
                 Require(sessions.Items.Length > 0, "Session page from collector");
@@ -81,6 +83,8 @@ public sealed partial class MainWindow
             }
             if (Environment.GetCommandLineArgs().Contains("--verify-notification"))
                 Require(_tray?.Notify(T("AppTitle"), T("NotificationTestMessage"), warning: false) == true, "Native notification accepted");
+
+            VerifyHistoryZoom();
 
             var sections = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().ToArray();
             Require(sections.Select(item => item.Tag).SequenceEqual(new object[] { "Dashboard", "History", "Sessions", "Batteries", "Settings" }),
@@ -155,6 +159,67 @@ public sealed partial class MainWindow
             Log.Error("Desktop smoke test failed ({Check})", exception.Message);
         }
         finally { Quit(); }
+    }
+
+    private async Task VerifyDashboardAsync(bool hasMeasurements)
+    {
+        GoTo("Dashboard", force: true);
+        var overview = ViewModel.Overview!;
+        var summary = PageContent.Children.OfType<DashboardHeader>().Single();
+        var uptime = (TextBlock)summary.FindName("UptimeValue");
+        var sessionDuration = (TextBlock)summary.FindName("SessionDurationValue");
+        Require(uptime.Visibility == Visibility.Visible &&
+            uptime.Text == ViewModel.Duration(overview.Live?.Machine.UptimeMilliseconds / 1000d, hoursAndMinutesOnly: true) &&
+            sessionDuration.Visibility == Visibility.Visible &&
+            sessionDuration.Text == ViewModel.Duration(overview.Session?.ElapsedSeconds, hoursAndMinutesOnly: true),
+            "The dashboard displays Windows uptime and session duration");
+        Require(ViewModel.Duration(42, hoursAndMinutesOnly: true) == ViewModel.Format("DurationHours", 0, 0) &&
+            ViewModel.Duration(26 * 3600 + 17 * 60, hoursAndMinutesOnly: true) == ViewModel.Format("DurationHours", 26, 17) &&
+            ViewModel.Duration(null, hoursAndMinutesOnly: true) == T("Unknown"),
+            "Dashboard durations show total hours and minutes, or unknown for a missing value");
+
+        var chart = PageContent.Children.OfType<Border>().Select(panel => panel.Child).OfType<HistoryChart>().Single();
+        var title = (TextBlock)chart.FindName("TitleText");
+        var empty = (TextBlock)chart.FindName("Empty");
+        Require(title.Text == T("DashboardHistoryTitle") && empty.Visibility == Visibility.Visible,
+            "The dashboard includes a 12-hour battery history card with an empty state");
+
+        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await _refreshVisible!(_pageWork!.Token);
+        if (!hasMeasurements)
+            return;
+
+        var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+        var axis = plot.XAxes.Single();
+        Require(plot.Visibility == Visibility.Visible && plot.Series.Any() && empty.Visibility == Visibility.Collapsed &&
+            axis.MaxLimit >= before && axis.MaxLimit <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() &&
+            axis.MaxLimit - axis.MinLimit == TimeSpan.FromHours(12).TotalMilliseconds &&
+            plot.YAxes.Single().MaxLimit == 100, "The dashboard displays battery percentage over the last 12 hours");
+    }
+
+    private void VerifyHistoryZoom()
+    {
+        var chart = new HistoryChart();
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddDays(1);
+        var scope = new HistoryWindow(start, end);
+        var at = start.AddHours(12);
+        chart.Update(ViewModel, HistoryMetric.Percent, scope, new([new(at, at, 38, 38, 38, 1, false)], []),
+            ChartDisplay.Line, false, false, false);
+        var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+        var axis = plot.XAxes.Single();
+        var initialMin = start.ToUnixTimeMilliseconds();
+        var initialMax = end.ToUnixTimeMilliseconds();
+
+        Require(!chart.TryZoomWheel(VirtualKeyModifiers.None, 120, 0) &&
+            !chart.TryZoomWheel(VirtualKeyModifiers.None, -120, 0) &&
+            axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Plain wheel leaves the history axis unchanged");
+        Require(chart.TryZoomWheel(VirtualKeyModifiers.Control, 120, 0) &&
+            axis.MinLimit > initialMin && axis.MaxLimit < initialMax, "Ctrl+wheel zooms in with a single history point");
+        Require(chart.TryZoomWheel(VirtualKeyModifiers.Control, -120, 0) &&
+            axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel zooms out to the selected period");
+        Require(chart.TryZoomWheel(VirtualKeyModifiers.Control, -120, 0) &&
+            axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel cannot zoom out beyond the selected period");
     }
 
     private async Task VerifyHistoryExportAsync(BatteryHistory.Domain.EnergySession session, CancellationToken token)
