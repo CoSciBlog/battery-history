@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.8 – 2026-12-09
+
+- The Dashboard and History battery level charts include a dashed line for estimated remaining runtime on a separate hours axis. History also offers runtime as its own metric.
+- Chart legends explain data series and the markers for charging, discharging, measurement gaps, and session or system events.
+- Remaining runtime is calculated from available battery readings and preserved when new history is compacted. It is also available in CSV exports.
+
 ## 0.1.0-alpha.7 – 2026-12-09
 
 - The dashboard shows Windows uptime and current session duration in hours and minutes.

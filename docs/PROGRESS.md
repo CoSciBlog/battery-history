@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 09.12.2026 – Restlaufzeit und Farblegende
+
+Übersicht und Verlauf zeigen die geschätzte Restlaufzeit neben dem Akkustand auf einer eigenen Achse. Der Verlauf bietet sie auch als einzelne Messgröße an. Die Legende erklärt die Messreihen, Phasen und Ereignisse. Verfügbare Rohmesswerte und künftig verdichtete Zeiträume liefern Schätzwerte ohne neue SQLite-Migration.
+
 ## 09.12.2026 – Laufzeiten in der Übersicht
 
 Die Akkukarte zeigt die Windows-Systemlaufzeit und die Dauer der aktuellen Aufzeichnungssession getrennt in Stunden und Minuten. Beide Angaben nutzen die vorhandenen Collector-Daten.

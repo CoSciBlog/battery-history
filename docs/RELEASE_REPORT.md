@@ -1,8 +1,8 @@
-# Battery History 0.1.0-alpha.7
+# Battery History 0.1.0-alpha.8
 
-The December 9, 2026 alpha adds a 12-hour battery level chart, Windows uptime, and current session duration to the dashboard. The history chart now uses Ctrl + mouse wheel to zoom around the pointer and stays within the selected period. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.7) · [Changelog](../CHANGELOG.md)
+The December 9, 2026 alpha adds estimated remaining runtime to the Dashboard and History charts. A dashed line uses a separate hours axis, and the chart legend identifies the data series and any visible markers. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.8) · [Changelog](../CHANGELOG.md)
 
-The release includes an installer and a portable ZIP for x64, x86, and ARM64, along with a combined `SHA256SUMS-0.1.0-alpha.7.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
+The release includes an installer and a portable ZIP for x64, x86, and ARM64, along with a combined `SHA256SUMS-0.1.0-alpha.8.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
 
 The packages were built with .NET SDK 10.0.405 and Inno Setup 7.1.1. They bundle .NET and ASP.NET Core 10.0.16 and Windows App SDK 2.7.0.
 

@@ -27,9 +27,9 @@ public sealed partial class MainWindow
         PageContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { details, session, retry, diagnostics } });
         PageContent.Children.Add(Panel(history));
 
-        void DrawHistory(HistoryWindow range, HistorySeries? series) =>
+        void DrawHistory(HistoryWindow range, HistorySeries? series, HistorySeries? runtime = null) =>
             history.Update(ViewModel, HistoryMetric.Percent, range, series, ChartDisplay.Area,
-                minimum: false, maximum: false, markers: false, compact: true, title: historyTitle);
+                minimum: false, maximum: false, markers: false, compact: true, title: historyTitle, runtime: runtime);
 
         var openedAt = DateTimeOffset.UtcNow;
         DrawHistory(new(openedAt.AddHours(-12), openedAt), null);
@@ -41,8 +41,9 @@ public sealed partial class MainWindow
                 return;
             var range = new HistoryWindow(now.AddHours(-12), now);
             var series = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
+            var runtime = await ViewModel.RuntimeOverlayAsync(range, null, token);
             token.ThrowIfCancellationRequested();
-            DrawHistory(range, series);
+            DrawHistory(range, series, runtime);
             lastRefresh = now;
         }
         _refreshVisible = RefreshHistory;

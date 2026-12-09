@@ -139,6 +139,19 @@ public sealed partial class ShellViewModel : ObservableObject
         RequestAsync<HistorySeries>(new(CollectorProtocol.Version, CollectorOperation.Series, range.Start, range.End,
             CollectorProtocol.MaximumPageSize, metric, battery), token);
 
+    internal async Task<HistorySeries?> RuntimeOverlayAsync(HistoryWindow range, string? battery, CancellationToken token)
+    {
+        try
+        {
+            return await SeriesAsync(range, HistoryMetric.EstimatedRuntimeHours, battery, token);
+        }
+        catch (CollectorUnavailableException exception) when (exception.Code == "invalid-request")
+        {
+            // Older collectors can still provide the battery level series.
+            return null;
+        }
+    }
+
     internal async Task<long> CopyHistoryExportAsync(HistoryExportRequest request, TextWriter destination, CancellationToken token)
     {
         var (rows, error) = await _client.CopyHistoryExportAsync(request, destination, token).ConfigureAwait(false);
@@ -164,7 +177,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         HistoryMetric.Percent or HistoryMetric.Health or HistoryMetric.Wear => "%",
         HistoryMetric.PowerW => "W", HistoryMetric.VoltageV => "V", HistoryMetric.CurrentA => "A",
-        HistoryMetric.TemperatureC => "°C", _ => "Wh"
+        HistoryMetric.TemperatureC => "°C", HistoryMetric.EstimatedRuntimeHours => "h", _ => "Wh"
     };
 }
 

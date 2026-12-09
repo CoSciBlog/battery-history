@@ -34,6 +34,8 @@ Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansic
 
 Halte im Verlaufsdiagramm **Strg** gedrückt und drehe das Mausrad nach oben zum Hineinzoomen oder nach unten zum Herauszoomen. Der Zoom bleibt innerhalb des gewählten Zeitraums. Mit dem Mausrad allein scrollst du die Seite.
 
+Im Akkustandsdiagramm der Übersicht und im Verlauf zeigt die gestrichelte Linie die geschätzte Restlaufzeit in Stunden. Lies sie an der rechten Achse ab. Im Verlauf kannst du **Geschätzte Restlaufzeit** auch als einzelne Messgröße wählen. Die Schätzung basiert auf verfügbarer Restenergie und Entladeleistung oder auf einer von Windows beziehungsweise vom Akkutreiber gemeldeten Restlaufzeit. Werte liegen nur für den Akkubetrieb vor. Für bereits verdichtete ältere Zeiträume kann die Schätzung fehlen. Die Legende ordnet den Farben Messreihen und eingeblendete Ereignisse zu.
+
 ### Automatische Sessions
 
 Im laufenden Betrieb trennt Battery History **Akkubetrieb**, **Laden** und **Netzbetrieb**. Windows meldet den Wechsel in den **Energiesparmodus**, in **Modern Standby**, in den **Ruhezustand** und das Aufwecken. Diese Wechsel schließen die bisherige Phase ab. Im Filter **Energiesparmodus** findest du auch Modern Standby.

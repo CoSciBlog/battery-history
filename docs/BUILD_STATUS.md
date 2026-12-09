@@ -1,5 +1,15 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.8
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 61 Tests mit Coverage bestanden. Die neue Messreihe wurde mit vorhandenen Rohdaten, Datenlücken und verdichteten Werten geprüft. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku bestanden. Rechte Stundenachse, gestrichelte Prognose und Farblegende in beiden Ansichten mit isolierten Testdaten gesichtet. Die Übersicht wurde auch mit dem Collector aus `0.1.0-alpha.7` geprüft. |
+| Portable Laufzeit x64 und x86 | Beide Pakete liefen unter Windows 11 x64, x86 in der 32-Bit-Kompatibilitätsschicht. Geprüft wurden Version, Akkuaufzeichnung, Diagramme und CSV-Export. |
+| Pakete x64, x86 und ARM64 | Drei Installer und drei portable ZIPs gebaut. Geprüft wurden SHA-256, PE-Zielarchitektur der portablen Programme und Version der Setup-Payloads. Die Installer sind unsigniert. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
+
 ## 09.12.2026 – 0.1.0-alpha.7
 
 | Prüfung | Ergebnis |

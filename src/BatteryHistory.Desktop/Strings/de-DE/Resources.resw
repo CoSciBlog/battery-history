@@ -44,11 +44,13 @@
   <data name="NoMeasurements" xml:space="preserve"><value>Für diese Auswahl liegen keine Messwerte vor.</value></data>
   <data name="WaitingForCollector" xml:space="preserve"><value>Warte auf einen Live-Messwert vom lokalen Collector.</value></data>
   <data name="LiveWindow" xml:space="preserve"><value>Das Diagramm zeigt bis zu fünf Minuten an Live-Messwerten seit dem Start der Oberfläche.</value></data>
-  <data name="HistoryHelp" xml:space="preserve"><value>Mit Strg + Mausrad zoomen und den Ausschnitt durch Ziehen verschieben. Schattierte Bereiche markieren Messlücken. Die Session-Energie wird dem Sessionende zugeordnet.</value></data>
+  <data name="HistoryHelp" xml:space="preserve"><value>Mit Strg + Mausrad zoomen und den Ausschnitt durch Ziehen verschieben. Die Legende erklärt die farbigen Markierungen. Die Session-Energie wird dem Sessionende zugeordnet.</value></data>
   <data name="SeriesSummary" xml:space="preserve"><value>Mittelwert {0} · Minimum {1} · Maximum {2} · {3:N0} Messwerte</value></data>
   <data name="EnergySummary" xml:space="preserve"><value>Summe {0} · Je Session mindestens {1} und höchstens {2} · {3:N0} Sessions</value></data>
   <data name="EnergyInBucket" xml:space="preserve"><value>Energie je Intervall</value></data>
   <data name="ChartMarkers" xml:space="preserve"><value>Die Markierungen enthalten {0} Messlücken und {1} Session-Grenzen.</value></data>
+  <data name="ChartGap" xml:space="preserve"><value>Messlücke</value></data>
+  <data name="ChartEvents" xml:space="preserve"><value>Session-Grenzen und Systemereignisse</value></data>
   <data name="SelectBattery" xml:space="preserve"><value>Wähle für diese Messgröße einen einzelnen Akku aus.</value></data>
   <data name="Period" xml:space="preserve"><value>Zeitraum</value></data>
   <data name="Metric" xml:space="preserve"><value>Messgröße</value></data>
@@ -201,6 +203,7 @@
   <data name="TrayDisplayRemaining" xml:space="preserve"><value>Restlaufzeit</value></data>
   <data name="TrayDisplayCharging" xml:space="preserve"><value>Ladezeit</value></data>
   <data name="HistoryMetricPercent" xml:space="preserve"><value>Akkustand</value></data>
+  <data name="HistoryMetricEstimatedRuntimeHours" xml:space="preserve"><value>Geschätzte Restlaufzeit</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
   <data name="HistoryMetricPowerW" xml:space="preserve"><value>Akkuleistung</value></data>
   <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Spannung</value></data>

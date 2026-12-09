@@ -6,6 +6,8 @@ namespace BatteryHistory.Persistence;
 
 public sealed partial class SqliteHistoryStore
 {
+    private const long MaximumRuntimeHours = 87_660_000;
+
     public HistoryCatalog ReadCatalog()
     {
         using var connection = database.Open(readOnly: true);
@@ -39,30 +41,33 @@ public sealed partial class SqliteHistoryStore
         var width = Math.Max(1L, (long)Math.Ceiling((until - from).TotalMilliseconds / limit));
         var sessions = metric is HistoryMetric.ChargedWh or HistoryMetric.DischargedWh;
         var source = sessions ? SessionEnergy(metric, batteryId) : SampleValues(metric, batteryId);
+        var unavailable = metric == HistoryMetric.EstimatedRuntimeHours
+            ? "max(CASE WHEN value IS NULL THEN utc END) OVER (ORDER BY utc ROWS UNBOUNDED PRECEDING)" : "NULL";
         using var connection = database.Open(readOnly: true);
         using var interrupt = cancellationToken.Register(() => SQLitePCL.raw.sqlite3_interrupt(connection.Handle!));
         cancellationToken.ThrowIfCancellationRequested();
         using var command = Command(connection, null, $"""
             WITH values_in_range(utc, value) AS ({source}),
-            ordered_raw AS (SELECT *,lag(utc) OVER(ORDER BY utc) AS prev FROM values_in_range),
+            ordered_raw AS (SELECT *,lag(utc) OVER(ORDER BY utc) AS prev, {unavailable} AS last_missing FROM values_in_range),
             measured AS (
-                SELECT utc,value,
-                    CASE WHEN utc-prev BETWEEN 1 AND 120000 AND NOT $isEnergy AND NOT EXISTS(
+                SELECT utc,value,last_missing,
+                    CASE WHEN utc-prev BETWEEN 1 AND 120000 AND NOT $isEnergy
+                        AND coalesce(last_missing < prev,1) AND NOT EXISTS(
                         SELECT 1 FROM measurement_gaps g WHERE g.start_utc < ordered_raw.utc AND g.end_utc > ordered_raw.prev)
                         THEN (utc-prev)/1000.0 ELSE 0 END AS seconds
                 FROM ordered_raw
             ),
             input AS (
-                SELECT utc,value AS v,value*seconds AS weight,seconds,value AS lo,value AS hi,1 AS n
+                SELECT utc,value AS v,value*seconds AS weight,seconds,value AS lo,value AS hi,1 AS n,last_missing
                 FROM measured WHERE value IS NOT NULL
                 UNION ALL
-                SELECT max(utc,$from),sum_value,weighted_value,seconds,minimum,maximum,count FROM battery_rollups
+                SELECT max(utc,$from),sum_value,weighted_value,seconds,minimum,maximum,count,NULL FROM battery_rollups
                 WHERE NOT $isEnergy AND metric=$metric AND device=coalesce($battery,'') AND utc+width_ms > $from AND utc < $until
             ),
             bins AS (
                 SELECT (utc-$from)/$width AS bucket, min(utc) AS first, max(utc) AS last,
                     {(sessions ? "sum(v)" : "coalesce(sum(weight)/nullif(sum(seconds),0),sum(v)/sum(n))")} AS mean,
-                    min(lo) AS lo, max(hi) AS hi, sum(n) AS count, sum(seconds) AS seconds
+                    min(lo) AS lo, max(hi) AS hi, sum(n) AS count, sum(seconds) AS seconds, max(last_missing) AS last_missing
                 FROM input GROUP BY bucket
             ),
             ordered AS (
@@ -70,7 +75,8 @@ public sealed partial class SqliteHistoryStore
             )
             SELECT first, last, mean, lo, hi, count,
                 NOT $isEnergy AND (
-                    EXISTS (SELECT 1 FROM measurement_gaps g
+                    coalesce(ordered.last_missing > ordered.prev,0)
+                    OR EXISTS (SELECT 1 FROM measurement_gaps g
                         WHERE g.start_utc < ordered.last AND g.end_utc > coalesce(ordered.prev, ordered.first))
                     OR EXISTS (SELECT 1 FROM system_events e WHERE e.utc > ordered.prev
                         AND e.utc <= ordered.last AND e.kind IN ('Suspend','ModernStandby','Hibernate','Shutdown','RecordingPaused'))
@@ -127,9 +133,19 @@ public sealed partial class SqliteHistoryStore
             HistoryMetric.VoltageV when battery is not null => "r.voltage_v",
             HistoryMetric.CurrentA when battery is not null => "CASE WHEN r.voltage_v > 0 THEN r.power_w/r.voltage_v END",
             HistoryMetric.TemperatureC when battery is not null => "r.temperature_c",
+            HistoryMetric.EstimatedRuntimeHours => RuntimeHoursSql("s.power_source", remaining, power,
+                battery is null ? "s.system_remaining_seconds" : "r.driver_seconds", preferReported: battery is not null),
             _ => "NULL"
         };
         return $"SELECT s.utc, {value} FROM {source} WHERE s.utc >= $from AND s.utc < $until";
+    }
+
+    private static string RuntimeHoursSql(string source, string remaining, string power, string reported, bool preferReported)
+    {
+        var calculatedHours = $"CASE WHEN {remaining} >= 0 AND {power} < 0 THEN 1.0 * {remaining} / -{power} END";
+        var reportedHours = $"CASE WHEN {reported} >= 0 THEN {reported} / 3600.0 END";
+        var hours = preferReported ? $"coalesce({reportedHours},{calculatedHours})" : $"coalesce({calculatedHours},{reportedHours})";
+        return $"CASE WHEN {source} = {(int)PowerSource.Battery} AND {hours} BETWEEN 0 AND {MaximumRuntimeHours} THEN {hours} END";
     }
 
     private static string SessionEnergy(HistoryMetric metric, string? battery)

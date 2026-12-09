@@ -77,15 +77,16 @@ public sealed partial class SqliteHistoryStore
             count=count+excluded.count,confidence=max(confidence,excluded.confidence);
         """;
 
-    private const string InsertBattery = """
-        WITH metrics(metric) AS (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8)),
-        frames(utc,device,percent,remaining,power,voltage,temperature,full,design,quality) AS (
+    private static readonly string InsertBattery = $"""
+        WITH metrics(metric) AS (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),({(int)HistoryMetric.EstimatedRuntimeHours})),
+        frames(utc,device,percent,remaining,power,voltage,temperature,full,design,quality,power_source,reported_seconds) AS (
             SELECT utc,'',json_extract(total_json,'$.Percent'),json_extract(total_json,'$.RemainingWh'),
                 json_extract(total_json,'$.PowerW'),NULL,NULL,json_extract(total_json,'$.FullWh'),
-                json_extract(total_json,'$.DesignWh'),coalesce(json_extract(total_json,'$.Quality'),0)
+                json_extract(total_json,'$.DesignWh'),coalesce(json_extract(total_json,'$.Quality'),0),power_source,system_remaining_seconds
             FROM samples WHERE $source=0 AND utc >= $start AND utc < $following
             UNION ALL
-            SELECT s.utc,r.battery_id,r.percent,r.remaining_wh,r.power_w,r.voltage_v,r.temperature_c,r.full_wh,r.design_wh,r.quality
+            SELECT s.utc,r.battery_id,r.percent,r.remaining_wh,r.power_w,r.voltage_v,r.temperature_c,r.full_wh,r.design_wh,r.quality,
+                s.power_source,r.driver_seconds
             FROM samples s JOIN battery_samples r ON s.id=r.sample_id WHERE $source=0 AND s.utc >= $start AND s.utc < $following
         ),
         preceding AS (
@@ -97,6 +98,9 @@ public sealed partial class SqliteHistoryStore
                 WHEN 4 THEN CASE WHEN voltage>0 THEN power/voltage END WHEN 5 THEN temperature WHEN 6 THEN full
                 WHEN 7 THEN CASE WHEN full>0 AND design>0 THEN 100.0*full/design END
                 WHEN 8 THEN CASE WHEN full>0 AND design>0 THEN max(0,100-100.0*full/design) END
+                WHEN {(int)HistoryMetric.EstimatedRuntimeHours} THEN CASE WHEN device='' THEN
+                    {RuntimeHoursSql("power_source", "remaining", "power", "reported_seconds", preferReported: false)}
+                    ELSE {RuntimeHoursSql("power_source", "remaining", "power", "reported_seconds", preferReported: true)} END
                 END AS value,
                 CASE WHEN next-utc BETWEEN 1 AND $gap AND NOT EXISTS
                     (SELECT 1 FROM measurement_gaps g WHERE g.start_utc < preceding.next AND g.end_utc > preceding.utc)

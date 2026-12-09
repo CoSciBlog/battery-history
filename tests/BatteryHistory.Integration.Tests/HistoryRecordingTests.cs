@@ -111,6 +111,34 @@ public sealed class HistoryRecordingTests : IDisposable
     }
 
     [Fact]
+    public void EstimatedRuntimeUsesBatteryReadingsAndBreaksAcrossAcPower()
+    {
+        var history = new SqliteHistoryStore(new SqliteDatabase(Path.Combine(_root.FullName, "runtime.sqlite")));
+        history.Initialize();
+        var first = Sample(0);
+        var ac = Sample(5);
+        ac = ac with { Snapshot = ac.Snapshot with { Power = PowerSource.External, SystemRemainingSeconds = 10800 } };
+        var fallback = Sample(10);
+        fallback = fallback with { Snapshot = fallback.Snapshot with
+        {
+            Total = fallback.Snapshot.Total with { PowerW = null },
+            Batteries = [fallback.Snapshot.Batteries[0] with { PowerW = null, DriverRemainingSeconds = 5400 }],
+            SystemRemainingSeconds = 7200
+        } };
+        var engine = new SessionEngine(new RecordingOptions());
+        history.WriteBatch([engine.Record(first), engine.Record(ac), engine.Record(fallback)], fallback.Utc);
+        var token = TestContext.Current.CancellationToken;
+        var end = fallback.Utc.AddSeconds(1);
+        var total = history.ReadSeries(first.Utc, end, HistoryMetric.EstimatedRuntimeHours, null, 50, token).Points;
+        Assert.Equal([2.5, 2], total.Select(point => point.Mean));
+        Assert.True(total[1].BreakBefore);
+        var pack = history.ReadSeries(first.Utc, end, HistoryMetric.EstimatedRuntimeHours, "test", 50, token).Points;
+        Assert.Equal([2.5, 1.5], pack.Select(point => point.Mean));
+        Assert.True(pack[1].BreakBefore);
+        Assert.Empty(history.ReadSeries(ac.Utc, fallback.Utc, HistoryMetric.EstimatedRuntimeHours, null, 50, token).Points);
+    }
+
+    [Fact]
     public void SessionNotesRoundTripAndRespectPagingFilters()
     {
         var db = new SqliteDatabase(Path.Combine(_root.FullName, "annotations.sqlite"));

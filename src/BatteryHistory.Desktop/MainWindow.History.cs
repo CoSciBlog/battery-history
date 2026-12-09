@@ -10,6 +10,7 @@ public sealed partial class MainWindow
 
     private void BuildHistoryPage(HistoryMetric initialMetric, bool compare = false, bool statistics = false)
     {
+        var isHistory = _page == "History";
         var metric = Picker(T("Metric"), Enum.GetValues<HistoryMetric>().Select(value => ViewModel.EnumText(value)), (int)initialMetric);
         var period = PeriodPicker(initialMetric == HistoryMetric.Health ? 14 : 7);
         var batteries = Picker(T("Battery"), [T("Aggregate")]);
@@ -27,6 +28,7 @@ public sealed partial class MainWindow
         var scope = HistoryWindow.Resolve(7, DateTimeOffset.UtcNow, ViewModel.Catalog);
         HistorySeries? series = null;
         HistorySeries? other = null;
+        HistorySeries? runtime = null;
         var shownMetric = initialMetric;
         var syncing = false;
         string? pendingBattery = null;
@@ -35,7 +37,7 @@ public sealed partial class MainWindow
         {
             chart.Update(ViewModel, shownMetric, scope, series, (ChartDisplay)Math.Max(0, display.SelectedIndex),
                 minimum.IsChecked == true, maximum.IsChecked == true, markers.IsChecked == true, comparison: other,
-                comparisonName: comparison.SelectedItem as string, includeMean: mean.IsChecked == true);
+                comparisonName: comparison.SelectedItem as string, includeMean: mean.IsChecked == true, runtime: runtime);
             var events = series?.Markers ?? [];
             details.Text = events.Length == 0 ? "" : ViewModel.Format("ChartMarkers",
                 events.Count(item => item.Kind == "Gap"), events.Count(item => item.Kind == "Session"));
@@ -79,6 +81,7 @@ public sealed partial class MainWindow
             {
                 series = null;
                 other = null;
+                runtime = null;
                 shownMetric = selectedMetric;
                 Draw();
                 Notice(InfoBarSeverity.Informational, T("SelectBattery"));
@@ -87,10 +90,13 @@ public sealed partial class MainWindow
             var result = await ViewModel.SeriesAsync(range, selectedMetric, battery, token);
             var compared = secondBattery is null || secondBattery == battery ? null
                 : await ViewModel.SeriesAsync(range, selectedMetric, secondBattery, token);
+            var estimated = isHistory && selectedMetric == HistoryMetric.Percent
+                ? await ViewModel.RuntimeOverlayAsync(range, battery, token) : null;
             token.ThrowIfCancellationRequested();
             scope = range;
             series = result;
             other = compared;
+            runtime = estimated;
             shownMetric = selectedMetric;
             Draw();
         }
@@ -115,7 +121,7 @@ public sealed partial class MainWindow
         };
         PageContent.Children.Add(Wrap(compare ? [metric, period, batteries, comparison] : [metric, period, batteries]));
         PageContent.Children.Add(custom);
-        if (_page == "History")
+        if (isHistory)
             PageContent.Children.Add(HistoryExportMenu(period, fromText, toText, pageToken));
         PageContent.Children.Add(Panel(chart));
         PageContent.Children.Add(details);

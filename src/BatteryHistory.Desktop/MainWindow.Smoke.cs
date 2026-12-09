@@ -194,7 +194,7 @@ public sealed partial class MainWindow
         Require(plot.Visibility == Visibility.Visible && plot.Series.Any() && empty.Visibility == Visibility.Collapsed &&
             axis.MaxLimit >= before && axis.MaxLimit <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() &&
             axis.MaxLimit - axis.MinLimit == TimeSpan.FromHours(12).TotalMilliseconds &&
-            plot.YAxes.Single().MaxLimit == 100, "The dashboard displays battery percentage over the last 12 hours");
+            plot.YAxes.First().MaxLimit == 100, "The dashboard displays battery percentage over the last 12 hours");
     }
 
     private void VerifyHistoryZoom()
@@ -204,10 +204,15 @@ public sealed partial class MainWindow
         var end = start.AddDays(1);
         var scope = new HistoryWindow(start, end);
         var at = start.AddHours(12);
-        chart.Update(ViewModel, HistoryMetric.Percent, scope, new([new(at, at, 38, 38, 38, 1, false)], []),
-            ChartDisplay.Line, false, false, false);
+        chart.Update(ViewModel, HistoryMetric.Percent, scope, new([new(at, at, 38, 38, 38, 1, false)],
+            [new(start, at, "DischargingPhase"), new(at, end, "Gap"), new(at, null, "Session")]),
+            ChartDisplay.Line, false, false, true, runtime: new([new(at, at, 2, 2, 2, 1, false)], []));
         var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
         var axis = plot.XAxes.Single();
+        var legend = (RichTextBlock)chart.FindName("Legend");
+        Require(plot.YAxes.Count() == 2 && plot.Series.Any(series => series.Name == T("RemainingTime")) &&
+            legend.Blocks.Single() is Microsoft.UI.Xaml.Documents.Paragraph { Inlines.Count: 5 } &&
+            plot.Sections.Count() == 3, "Battery and runtime series have separate axes and legend entries for series and markers");
         var initialMin = start.ToUnixTimeMilliseconds();
         var initialMax = end.ToUnixTimeMilliseconds();
 

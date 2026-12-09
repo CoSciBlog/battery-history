@@ -49,15 +49,17 @@ public sealed partial class SqliteHistoryStore
         foreach (var frame in ReadBatteryFrames(frames, token))
         {
             var total = frame.Total;
+            var onBattery = frame.Power == PowerSource.Battery;
             foreach (var row in ExportMeasurements(frame.CapturedAt, "", total.Quality, total.Percent, total.RemainingWh,
-                total.FullWh, total.DesignWh, total.PowerW, seconds: frame.SystemRemainingSeconds))
+                total.FullWh, total.DesignWh, total.PowerW, seconds: frame.SystemRemainingSeconds,
+                runtimeSeconds: onBattery ? total.RemainingSeconds ?? frame.SystemRemainingSeconds : null))
                 yield return row;
 
             foreach (var pack in frame.Batteries)
             {
                 foreach (var row in ExportMeasurements(frame.CapturedAt, pack.Id, pack.Quality, pack.Percent, pack.RemainingWh,
                     pack.FullWh, pack.DesignWh, pack.PowerW, pack.VoltageV, pack.CurrentA, pack.TemperatureC,
-                    pack.CycleCount, pack.DriverRemainingSeconds))
+                    pack.CycleCount, pack.DriverRemainingSeconds, onBattery ? pack.RemainingSeconds : null))
                     yield return row;
             }
         }
@@ -83,9 +85,11 @@ public sealed partial class SqliteHistoryStore
 
     private static IEnumerable<HistoryExportRow> ExportMeasurements(DateTimeOffset timestamp, string batteryId, DataQuality quality,
         double? percent, double? remaining, double? full, double? design, double? power,
-        double? voltage = null, double? current = null, double? temperature = null, int? cycles = null, double? seconds = null)
+        double? voltage = null, double? current = null, double? temperature = null, int? cycles = null, double? seconds = null,
+        double? runtimeSeconds = null)
     {
         var health = BatteryMath.Health(full, design);
+        var runtimeHours = runtimeSeconds / 3600;
         (string Metric, double? Value)[] measurements =
         [
             (nameof(HistoryMetric.Percent), percent), (nameof(HistoryMetric.RemainingWh), remaining),
@@ -93,7 +97,8 @@ public sealed partial class SqliteHistoryStore
             (nameof(HistoryMetric.VoltageV), voltage), (nameof(HistoryMetric.CurrentA), current),
             (nameof(HistoryMetric.TemperatureC), temperature), ("CycleCount", cycles),
             (nameof(HistoryMetric.Health), health), (nameof(HistoryMetric.Wear), health is { } level ? Math.Max(0, 100 - level) : null),
-            (batteryId.Length == 0 ? "SystemRemainingSeconds" : "DriverRemainingSeconds", seconds)
+            (batteryId.Length == 0 ? "SystemRemainingSeconds" : "DriverRemainingSeconds", seconds),
+            (nameof(HistoryMetric.EstimatedRuntimeHours), runtimeHours is >= 0 and <= MaximumRuntimeHours ? runtimeHours : null)
         ];
         foreach (var (metric, value) in measurements)
         {

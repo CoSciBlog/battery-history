@@ -44,7 +44,7 @@
   <data name="NoMeasurements" xml:space="preserve"><value>No measurements for this selection.</value></data>
   <data name="WaitingForCollector" xml:space="preserve"><value>Waiting for a live sample from the local Collector.</value></data>
   <data name="LiveWindow" xml:space="preserve"><value>This chart shows up to five minutes of live readings received while the desktop is open.</value></data>
-  <data name="HistoryHelp" xml:space="preserve"><value>Hold Ctrl and scroll to zoom, or drag to pan. Shaded intervals mark measurement gaps. Session energy is assigned to the session end time.</value></data>
+  <data name="HistoryHelp" xml:space="preserve"><value>Hold Ctrl and scroll to zoom, or drag to pan. The legend explains the colored markers. Session energy is assigned to the session end time.</value></data>
   <data name="SeriesSummary" xml:space="preserve"><value>Average {0} · Minimum {1} · Maximum {2} · {3:N0} readings</value></data>
   <data name="EnergySummary" xml:space="preserve"><value>Total {0} · Per-session minimum {1} · maximum {2} · {3:N0} sessions</value></data>
   <data name="EnergyInBucket" xml:space="preserve"><value>Energy per interval</value></data>
@@ -201,6 +201,9 @@
   <data name="TrayDisplayRemaining" xml:space="preserve"><value>Remaining runtime</value></data>
   <data name="TrayDisplayCharging" xml:space="preserve"><value>Remaining charging time</value></data>
   <data name="HistoryMetricPercent" xml:space="preserve"><value>Battery level</value></data>
+  <data name="HistoryMetricEstimatedRuntimeHours" xml:space="preserve"><value>Estimated remaining runtime</value></data>
+  <data name="ChartGap" xml:space="preserve"><value>Measurement gap</value></data>
+  <data name="ChartEvents" xml:space="preserve"><value>Session boundaries and system events</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Remaining capacity</value></data>
   <data name="HistoryMetricPowerW" xml:space="preserve"><value>Battery power</value></data>
   <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Voltage</value></data>

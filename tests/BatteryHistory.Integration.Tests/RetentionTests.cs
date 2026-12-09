@@ -44,6 +44,9 @@ public sealed class RetentionTests : IDisposable
         Assert.Equal(3, charge.Count);
         Assert.Equal(60, charge.Mean);
         Assert.Equal(10, charge.CoveredSeconds);
+        var runtime = Assert.Single(store.ReadSeries(start, now, HistoryMetric.EstimatedRuntimeHours, "pack", 4, token).Points);
+        Assert.Equal(3, runtime.Count);
+        Assert.Equal(3, runtime.Mean);
         var exported = Assert.Single(store.ReadExport(new(CollectorProtocol.Version, start.AddSeconds(6), start.AddSeconds(20)), now, token),
             row => row.BatteryId == "pack" && row.Metric == nameof(HistoryMetric.Percent));
         var dayStart = new DateTimeOffset(start.UtcDateTime.Date, TimeSpan.Zero);

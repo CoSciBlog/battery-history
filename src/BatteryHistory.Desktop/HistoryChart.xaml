@@ -3,10 +3,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:LiveChartsCore.SkiaSharpView.WinUI">
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" MinHeight="90">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8" MinHeight="90">
         <TextBlock x:Name="TitleText" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
         <charts:CartesianChart x:Name="Plot" Grid.Row="1" />
-        <TextBlock x:Name="Summary" Grid.Row="2" TextWrapping="Wrap" />
+        <RichTextBlock x:Name="Legend" Grid.Row="2" IsTextSelectionEnabled="False" />
+        <TextBlock x:Name="Summary" Grid.Row="3" TextWrapping="Wrap" />
         <TextBlock x:Name="Empty" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                    MaxWidth="300" TextAlignment="Center" TextWrapping="Wrap" Margin="12" />
     </Grid>
