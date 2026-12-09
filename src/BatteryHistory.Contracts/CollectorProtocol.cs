@@ -9,10 +9,8 @@ public enum CollectorOperation
     Status = 1, Current, Batteries, History, CurrentSession, Sessions, SystemSessions, Settings, Capabilities, EndSession,
     Overview, Catalog, Series, SessionPage, SessionDetails, SaveAnnotation, SetRecording,
     Hardware, HardwareSeries, HardwareEvents, TelemetryPreferences, SaveTelemetryPreferences, SubmitInteractive,
-    Applications, ApplicationDetails, ClassifyApplication, DeleteApplicationHistory,
-    HistoricalStatistics, Forecasts, SessionAnalysis, EnergyInsights, ApplicationEvents,
-    Benchmarks, BenchmarkDetails, ActiveBenchmark, ControlBenchmark, SubmitBenchmarkFrames,
-    BeginReportImport, AppendReportImport, CommitReportImport, ImportedReports, ImportedReportRows, CreateBackup, ListBackups, RestoreBackup
+    HistoricalStatistics = 28, Forecasts, SessionAnalysis, EnergyInsights,
+    BeginReportImport = 38, AppendReportImport, CommitReportImport, ImportedReports, ImportedReportRows, CreateBackup, ListBackups, RestoreBackup
 }
 
 public sealed record CollectorRequest(int Version, CollectorOperation Operation,
@@ -20,8 +18,7 @@ public sealed record CollectorRequest(int Version, CollectorOperation Operation,
     HistoryMetric Metric = HistoryMetric.Percent, string? BatteryId = null, SessionFilter? Filter = null,
     Guid? SessionId = null, SessionAnnotation? Annotation = null, RecordingPreference? Recording = null,
     HardwareSeriesQuery? HardwareSeries = null, TelemetryPreferences? Telemetry = null,
-    InteractiveTelemetry? Interactive = null, ApplicationFilter? Applications = null, long? ApplicationId = null,
-    ApplicationClassification? Classification = null, BenchmarkCommand? Benchmark = null, FrameBatch? Frames = null,
+    InteractiveTelemetry? Interactive = null,
     BatteryReportHeader? ReportHeader = null, ImportChunk? Import = null, int Offset = 0, string? Backup = null);
 
 public sealed record CollectorReply(int Version, string? Error, JsonElement? Data)
@@ -31,7 +28,7 @@ public sealed record CollectorReply(int Version, string? Error, JsonElement? Dat
 
 public static class CollectorProtocol
 {
-    public const int Version = 1;
+    public const int Version = 3;
     public const int MaximumMessageBytes = 262144;
     public const int MaximumPageSize = 128;
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)

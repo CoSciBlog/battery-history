@@ -2,6 +2,15 @@
 
 ## Unveröffentlicht
 
+## 0.1.0-alpha.4 – 09.12.2026
+
+- Die installierte App zeichnet im Benutzerkonto auf. Setup aktiviert standardmäßig den Start bei der Anmeldung. Ein erneuter Start öffnet das bereits laufende Fenster.
+- Übersicht, Verlauf, Sessions, Akkus und Einstellungen bilden die fünf Hauptbereiche. Weiterführende Ansichten liegen beim jeweiligen Thema. Das Tray-Menü bietet vier Aktionen.
+- Der Hinweis im Infobereich zeigt Akkustand, Entladerate, Restlaufzeit und Sessionbeginn.
+- Anwendungsüberwachung, Spiele-Benchmarks, Desktop-Widget, Gaming-Overlay und FPS-Erfassung wurden entfernt. Frühere Anwendungs- und Benchmarkdaten bleiben in SQLite und lassen sich gezielt offline löschen.
+- Collector und Clients verwenden Protokollversion 3. Der Info-Dialog zeigt die vollständige Alpha-Version.
+- Der portable Collector beendet sich sauber, wenn die Desktop-App geschlossen wird.
+
 ## 0.1.0-alpha.3 – 08.12.2026
 
 - Setup ermittelt das Konto der Windows-Sitzung automatisch. Bei erfolgreicher Erkennung entfällt die manuelle SID-Eingabe.

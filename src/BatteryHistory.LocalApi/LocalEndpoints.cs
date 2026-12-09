@@ -12,7 +12,7 @@ internal static class LocalEndpoints
 {
     private static readonly string[] Capabilities =
     [
-        "status", "batteries", "sessions", "history", "statistics", "system", "applications", "benchmarks", "capabilities"
+        "status", "batteries", "sessions", "history", "statistics", "system", "capabilities"
     ];
 
     internal static void Map(WebApplication api, CollectorPipeClient collector, LocalApiConfiguration config, SemaphoreSlim concurrent)
@@ -46,7 +46,7 @@ internal static class LocalEndpoints
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
                 timeout.CancelAfter(TimeSpan.FromSeconds(4));
-                return await ReadAsync(context.Request, collector, config, timeout.Token).ConfigureAwait(false);
+                return await ReadAsync(context.Request, collector, timeout.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
             {
@@ -60,7 +60,7 @@ internal static class LocalEndpoints
         });
     }
 
-    private static async Task<IResult> ReadAsync(HttpRequest request, CollectorPipeClient client, LocalApiConfiguration settings,
+    private static async Task<IResult> ReadAsync(HttpRequest request, CollectorPipeClient client,
         CancellationToken token)
     {
         var path = request.Path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -69,8 +69,6 @@ internal static class LocalEndpoints
         var kind = path[2];
         if (path.Length == 4 && kind is not ("batteries" or "sessions"))
             return Error(404, "not-found");
-        if (kind == "applications" && !settings.AllowApplications)
-            return Error(403, "applications-disabled");
         if (!TryRange(request.Query, out var from, out var until, out var limit))
             return Error(400, "invalid-range-or-limit");
 
@@ -120,16 +118,10 @@ internal static class LocalEndpoints
             case "system":
                 query = Operation(CollectorOperation.Hardware);
                 break;
-            case "applications":
-                query = Operation(CollectorOperation.Applications);
-                break;
-            case "benchmarks":
-                query = Operation(CollectorOperation.Benchmarks);
-                break;
             default:
                 return Success(new
                 {
-                    operations = Capabilities, readOnly = true, loopback = true, applications = settings.AllowApplications,
+                    operations = Capabilities, readOnly = true, loopback = true,
                     maximumItems = CollectorProtocol.MaximumPageSize, pipeVersion = CollectorProtocol.Version,
                     batteryUnits = new { percent = "%", capacity = "Wh", power = "W", voltage = "V", current = "A", temperature = "°C" },
                     hardwareUnits = Enum.GetValues<HardwareMetric>().ToDictionary(value => value.ToString(), HardwareMetrics.Unit)
@@ -152,13 +144,7 @@ internal static class LocalEndpoints
             return pack is null ? Error(404, "not-found")
                 : Success(pack, null, pack.Quality.ToString(), snapshot.CapturedAt, pack.Source.ToString());
         }
-        if (kind == "benchmarks" && !settings.AllowApplications)
-        {
-            var rows = reply.ReadData<BenchmarkRun[]>() ?? [];
-            return Success(rows.Select(run => run with { Setup = run.Setup with
-            { Application = null, FpsExecutable = null, Description = null, Notes = null, Graphics = null, Tags = null } }), null, "derived");
-        }
-        return Success(data, unit, kind is "history" or "statistics" or "benchmarks" ? "derived" : "reported");
+        return Success(data, unit, kind is "history" or "statistics" ? "derived" : "reported");
 
         CollectorRequest Operation(CollectorOperation operation) => new(CollectorProtocol.Version, operation, from, until, limit);
     }

@@ -1,6 +1,6 @@
 # Performance
 
-Der Collector verarbeitet Akku-Ereignisse und Messintervalle. Die Aufzeichnungs-, IPC- und Benchmark-Puffer sind begrenzt. Logs rotieren nach Dateigröße und Anzahl. Schema 10 vermeidet einen Tabellenscan für die häufig abgefragte Anzahl von Rohmessungen. Die Benchmark-Auswertung wartet bei fehlender Arbeit auf ein Signal.
+Der Collector verarbeitet Akku-Ereignisse und Messintervalle. Die Aufzeichnungs- und IPC-Puffer sind begrenzt. Logs rotieren nach Dateigröße und Anzahl. Schema 10 vermeidet einen Tabellenscan für die häufig abgefragte Anzahl von Rohmessungen.
 
 ## Messaufbau Teil 5
 
@@ -21,8 +21,8 @@ Jede Messung dauerte rund zwölf Sekunden. Collector und Desktop hatten acht Sek
 | Widget | 0,339 % | 89,3 MiB | 0,498 % | 201,7 MiB |
 | Overlay ohne FPS | 0,340 % | 92,2 MiB | 0,435 % | 206,1 MiB |
 
-Der Collector allein nutzte 5,532 % eines logischen Kerns, hatte 23 Threads und zeigte im Fenster rund 2,65 MB lesende und 0,53 MB schreibende Prozess-I/O. Im übrigen Lauf hatte er 22 Threads. Commit, Cache und Gerätezugriffe können dieselben Zähler beeinflussen. Der Tray-Wert liegt in dieser Serie höher als der Wert der geöffneten Hauptanwendung. Die wechselnde Hintergrundlast und der kurze Vorlauf erlauben keine kausale Zuordnung. Wiederholte Lastprofile für Hardware-Opt-in, Prozess-Opt-in, FPS bei realen Spielen, GC, GPU-Leerlauf und Suspend stehen aus.
+Der Collector allein nutzte 5,532 % eines logischen Kerns, hatte 23 Threads und zeigte im Fenster rund 2,65 MB lesende und 0,53 MB schreibende Prozess-I/O. Im übrigen Lauf hatte er 22 Threads. Commit, Cache und Gerätezugriffe können dieselben Zähler beeinflussen. Der Tray-Wert liegt in dieser Serie höher als der Wert der geöffneten Hauptanwendung. Die wechselnde Hintergrundlast und der kurze Vorlauf erlauben keine kausale Zuordnung. Wiederholte Lastprofile für Hardware-Opt-in, GC, GPU-Leerlauf und Suspend stehen aus.
 
 Das synthetische Vier-Jahres-Profil umfasste 210.240 Akkuaufnahmen, 8.760 Sessions und 186.880 Anwendungsressourcen-Zeilen. Die große Zeitreihe, eine kleine Kontrollreihe und der Session-Filter benötigten zusammen 431 ms. Minima, Maxima, Mittelwert, Zählwerte und SQLite-Integrität wurden geprüft. Die Zahlen sind Einzelmessungen. Die Rohprotokolle stehen in `artifacts/performance/c500102b37/profiles.json` und `artifacts/part05-database-load.jsonl`.
 
-Widget und Overlay lesen vorhandene Samples. Mini-Diagramme werden nur beim Anzeigen und frühestens nach zehn Sekunden nachgeladen. FPS laufen bei aktiviertem Adapter und geöffneter Overlay-Ansicht oder aktivem Benchmark. Die lokale API startet nur bei Aktivierung. PresentMon verbrauchte in einer einzelnen sechssekündigen Animationsmessung ungefähr 0,48 CPU-Sekunden. Aussagefähige Grenzwerte für Spieleleistung und Akkuverbrauch benötigen eine eigene Messreihe. [Teil-4-Bericht](reports/PART_04_REPORT.md)
+Der Hinweis im Infobereich verwendet die ohnehin abgefragten vier Werte und löst keine eigenen Collector-Abfragen aus. Die lokale API startet bei Aktivierung.

@@ -1,3 +1,4 @@
+using System.Reflection;
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
 using Microsoft.UI.Xaml;
@@ -9,7 +10,36 @@ public sealed partial class MainWindow
 {
     private readonly Queue<BatterySnapshot> _liveFrames = new();
 
-    private void BuildLivePage(bool dashboard)
+    private void BuildDashboard()
+    {
+        var summary = new DashboardHeader();
+        var details = PageButton("Live");
+        var retry = Button(T("Refresh"), async (_, _) => await PollAsync());
+        var diagnostics = PageButton("Diagnostics");
+        var session = Button(T("OpenSession"), (_, _) =>
+        {
+            if (ViewModel.Overview?.Session is { } current)
+                OpenSession(current.Id);
+        });
+        PageContent.Children.Add(summary);
+        PageContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { details, session, retry, diagnostics } });
+
+        _renderLive = () =>
+        {
+            var overview = ViewModel.Overview;
+            var frame = overview?.Live?.Snapshot;
+            var offline = ViewModel.ConnectionError is not null;
+            summary.UpdateSummary(ViewModel, frame, overview?.Session);
+            summary.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
+            details.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
+            session.Visibility = overview?.Session is null || offline ? Visibility.Collapsed : Visibility.Visible;
+            retry.Visibility = frame is null || offline ? Visibility.Visible : Visibility.Collapsed;
+            diagnostics.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
+        };
+        _renderLive();
+    }
+
+    private void BuildLivePage()
     {
         var header = new DashboardHeader();
         var telemetry = new StackPanel { Spacing = 14 };
@@ -19,42 +49,13 @@ public sealed partial class MainWindow
         PageContent.Children.Add(Panel(chart));
         PageContent.Children.Add(hardware);
         PageContent.Children.Add(telemetry);
-        var chartMetric = dashboard ? HistoryMetric.Percent : HistoryMetric.PowerW;
-        var lastChart = (DateTimeOffset?)null;
-        var chartUsesHistory = false;
+        const HistoryMetric chartMetric = HistoryMetric.PowerW;
         var work = _pageWork!.Token;
+        PageContent.Children.Insert(1, Text(T("LiveWindow"), secondary: true));
 
-        if (dashboard)
-        {
-            _refreshVisible = async token =>
-            {
-                if (ViewModel.Overview?.Live?.Utc == lastChart)
-                    return;
-                var now = DateTimeOffset.UtcNow;
-                var range = HistoryWindow.Resolve(3, now, ViewModel.Catalog);
-                var series = await ViewModel.SeriesAsync(range, chartMetric, null, token);
-                token.ThrowIfCancellationRequested();
-                lastChart = ViewModel.Overview?.Live?.Utc;
-                chartUsesHistory = series.Points.Length > 0;
-                if (chartUsesHistory)
-                {
-                    if (series.Points[0].Start > range.Start.AddMinutes(2))
-                        range = range with { Start = DateTimeOffset.Compare(series.Points[0].Start, now.AddMinutes(-5)) < 0
-                            ? series.Points[0].Start : now.AddMinutes(-5) };
-                    chart.Update(ViewModel, chartMetric, range, series, ViewModel.Preferences.ChartDisplay, false, false, true);
-                }
-            };
-        }
-        else
-        {
-            PageContent.Children.Insert(1, Text(T("LiveWindow"), secondary: true));
-        }
-        var loadHistory = _refreshVisible;
         var lastHardware = DateTimeOffset.MinValue;
         _refreshVisible = async token =>
         {
-            if (loadHistory is not null)
-                await loadHistory(token);
             var now = DateTimeOffset.UtcNow;
             if (now - lastHardware < TimeSpan.FromSeconds(15))
                 return;
@@ -81,20 +82,12 @@ public sealed partial class MainWindow
             var health = BatteryMath.Health(total?.FullWh, total?.DesignWh);
             var machine = overview?.Live?.Machine;
             var power = total?.PowerW;
-            if (!chartUsesHistory || !dashboard)
-            {
-                var since = DateTimeOffset.UtcNow.AddMinutes(-5);
-                var range = new HistoryWindow(since, DateTimeOffset.UtcNow.AddSeconds(1));
-                var points = _liveFrames.Select(sample =>
-                    {
-                        var value = dashboard ? sample.Total.Percent : sample.Total.PowerW;
-                        return value is double number ? new HistoryPoint(sample.CapturedAt, sample.CapturedAt,
-                            number, number, number, 1, false) : null;
-                    }).OfType<HistoryPoint>().ToArray();
-                var series = new HistorySeries(points, []);
-                chart.Update(ViewModel, chartMetric, range, series, ViewModel.Preferences.ChartDisplay,
-                    minimum: false, maximum: false, markers: false);
-            }
+            var range = new HistoryWindow(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddSeconds(1));
+            var points = _liveFrames.Select(sample => sample.Total.PowerW is double watts
+                ? new HistoryPoint(sample.CapturedAt, sample.CapturedAt, watts, watts, watts, 1, false) : null)
+                .OfType<HistoryPoint>().ToArray();
+            chart.Update(ViewModel, chartMetric, range, new(points, []), ViewModel.Preferences.ChartDisplay,
+                minimum: false, maximum: false, markers: false);
 
             telemetry.Children.Clear();
             if (frame is null)
@@ -230,7 +223,10 @@ public sealed partial class MainWindow
     private void BuildAbout()
     {
         PageContent.Children.Add(Section(T("AppTitle"), Text(T("AboutBody")), Text(T("PrivacyBody"), secondary: true)));
-        PageContent.Children.Add(Text(ViewModel.Format("Version", typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.1.0")));
+        var assembly = typeof(MainWindow).Assembly;
+        var buildVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var version = buildVersion?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3) ?? T("Unknown");
+        PageContent.Children.Add(Text(ViewModel.Format("Version", version)));
     }
 
     private string SessionType(EnergySession item) => item.Machine != MachinePowerState.Awake

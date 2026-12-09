@@ -65,14 +65,14 @@ public sealed class StoragePathsTests
         var portable = StoragePaths.Resolve(["--portable"], applicationDirectory: Path.Combine(root, "portable"));
 
         Assert.Contains(Path.Combine("Development", "data"), development.DatabaseFile, StringComparison.Ordinal);
-        Assert.Equal(Path.Combine(root, "common", "BatteryHistory", "data", "battery-history.sqlite"), installed.DatabaseFile);
+        Assert.Equal(Path.Combine(root, "local", "BatteryHistory", "data", "battery-history.sqlite"), installed.DatabaseFile);
         Assert.Equal(Path.Combine(root, "portable", "data", "battery-history.sqlite"), portable.DatabaseFile);
     }
 
     [Fact]
-    public void PortableModeRejectsServiceHosting()
+    public void PortableModeRejectsInstalledMode()
     {
-        Assert.Throws<ArgumentException>(() => StoragePaths.Resolve(["--portable"], isService: true));
+        Assert.Throws<ArgumentException>(() => StoragePaths.Resolve(["--portable", "--installed"]));
     }
 
     [Fact]

@@ -2,11 +2,19 @@
 
 ## Installieren und starten
 
-Wähle das Paket für x64, x86 oder ARM64 passend zur Windows-Installation. Die Kompatibilitätstabelle nennt die tatsächlich geprüften Kombinationen. Die lokale Alpha enthält die benötigten .NET- und Windows-App-SDK-Dateien. Die EXE-Dateien von Battery History sind unsigniert. Prüfe Paketname und SHA-256 anhand des Release-Berichts. [Kompatibilität](COMPATIBILITY.md) · [Release](RELEASE_REPORT.md)
+Wähle das Paket passend zur Windows-Installation. Der Build-Status nennt die tatsächlich geprüften Kombinationen. Die lokale Alpha enthält die benötigten .NET- und Windows-App-SDK-Dateien. Die EXE-Dateien von Battery History sind unsigniert. Die Prüfsummen stehen in `SHA256SUMS.txt` neben den Paketen. [Kompatibilität](COMPATIBILITY.md) · [Build-Status](BUILD_STATUS.md)
 
-Starte Setup in der Windows-Sitzung, die Battery History verwenden soll. Das Programm wird systemweit installiert. Der Collector-Dienst gibt den Verlauf für das Konto dieser Sitzung frei. Setup ermittelt das Konto auch dann aus der Sitzung, wenn du für die Windows-Sicherheitsabfrage ein anderes Administratorkonto angibst. Bei einem Update übernimmt Setup die vorhandene Freigabe. Die Installation benötigt Administratorrechte, da sie den Windows-Dienst als LocalService anlegt. Öffne Battery History danach als normaler Benutzer über das Startmenü.
+Starte den Installer aus dem aktuellen Quellstand im Benutzerkonto, das den Akkuverlauf aufzeichnen soll. Die Installation benötigt reguläre Benutzerrechte. Beim nächsten Anmelden erscheint Battery History im Infobereich und beginnt mit der Erfassung. Du kannst den Autostart im Setup, in den Einstellungen oder über das Tray-Menü steuern.
 
-Falls die automatische Erkennung scheitert, fragt Setup nach der SID. Führe in diesem Fall `whoami /user` im vorgesehenen Konto aus und kopiere den Wert aus der Spalte SID. Für eine verwaltete Installation kann die Freigabe mit `/OPERATOR_SID=<SID>` vorgegeben werden. Die SCM-Laufzeitabnahme des Alpha-Installers ist ausstehend.
+Beim Schließen des Fensters läuft die Aufzeichnung standardmäßig im Infobereich weiter. Starte Battery History über das Startmenü erneut, um das bestehende Fenster zu öffnen. **Beenden** im Tray-Menü stoppt die Aufzeichnung bis zum nächsten App-Start. Bei der Windows-Abmeldung endet die Aufzeichnung ebenfalls.
+
+### Von der Dienstversion wechseln
+
+1. Erstelle in der alten Version unter **Einstellungen → Berichte und Sicherungen** eine SQLite-Sicherung des Verlaufs. Die Sicherung liegt unter `%ProgramData%\BatteryHistory\data\backups`. Wenn die alte Oberfläche den Collector nicht erreicht, kannst du die SQLite-Datei nach dem nächsten Schritt direkt kopieren. Für den Zugriff auf diesen Ordner können Administratorrechte nötig sein.
+2. Deinstalliere die alte Version über **Installierte Apps**, damit Windows den alten Dienst entfernt. Die Daten dieser Version bleiben unter `%ProgramData%\BatteryHistory` erhalten.
+3. Installiere die neue Version im gewünschten Benutzerkonto und lasse die App am Ende des Setups geschlossen. Erstelle bei Bedarf den Ordner `%LocalAppData%\BatteryHistory\data`. Wenn dort noch keine Datenbank liegt, kopiere die SQLite-Sicherung als `battery-history.sqlite` dorthin. Falls du keine Sicherung erstellen konntest, kopiere nach der Deinstallation die Datei `%ProgramData%\BatteryHistory\data\battery-history.sqlite` und die zugehörige Datei `battery-history.sqlite-wal`, sofern vorhanden. Starte anschließend Battery History.
+
+## Portabler Betrieb
 
 Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbaren Ordner und starte `BatteryHistory.Desktop.exe`. Die portable App startet den Collector selbst. Beim Schließen in den Infobereich läuft die Messung weiter. Beim Beenden über das Tray-Menü endet sie. [Portabler Betrieb](PORTABLE.md)
 
@@ -14,36 +22,30 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 ![WinUI-Übersicht aus dem Laufzeittest von Teil 2](reports/screenshots/part-02-dashboard.jpg)
 
-| Ansicht | Verwendung |
+| Hauptbereich | Verwendung |
 | --- | --- |
-| Übersicht | Akkustand, aktuelle Leistung, laufende Session und Zustand des Collectors prüfen |
-| Live-Monitor | Akkus, Spannungen, Kapazitäten und aktuelle Messwerte anzeigen |
-| Verlauf und Ladehistorie | Zeitraum, Akku und Metrik einstellen. Messlücken als Unterbrechung lesen. |
-| Sessions | Nach Art, Datum und Kennzahlen filtern. Eine Session öffnen und Notizen oder Tags ergänzen. |
-| Akkus und Akkugesundheit | Voll- und Auslegungskapazität sowie gemeldete Zyklen ablesen. |
-| Hardware | Abtastquellen und verfügbare CPU-, GPU-, RAM-, Datenträger-, Anzeige- und Netzwerkdaten prüfen. |
-| Anwendungen | Unter Geräteeinstellungen bei Bedarf aktivieren und Kategorien oder Zeitbereiche wählen. |
-| Statistiken, Vergleiche und Energieanalyse | Abdeckung, Prognoseintervalle und vergleichbare Zeiträume prüfen. |
-| Ereignisse und Diagnose | Unterbrechungen, Quellenstatus und Collector-Zugriff prüfen. |
+| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Der Live-Monitor zeigt zusätzliche Messwerte. |
+| Verlauf | Zeitreihen ansehen. Unter **Weitere Auswertungen** stehen Statistiken, Vergleiche, Energieanalyse und das Ereignisprotokoll. |
+| Sessions | Lade- und Entladephasen ansehen, filtern und kommentieren. **Ladehistorie** zeigt nur Ladephasen. |
+| Akkus | Einzelne Akkus, Akkugesundheit, Akkuvergleich und Hardware anzeigen. |
+| Einstellungen | Darstellung und Startverhalten ändern. **Weitere Einstellungen** führt zu Infobereich, Benachrichtigungen und Sicherungen. Geräteoptionen, Aufzeichnung, REST-API und Diagnose liegen unter **Erweiterte Einstellungen**. |
 
-Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Die Benchmark-Ansicht gibt Verbrauch aus dem Akku positiv an. Fehlende Werte erscheinen als unbekannt.
+Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Fehlende Werte erscheinen als unbekannt.
 
-## Tray, Widget, Overlay und Benchmarks
+## Infobereich und Benachrichtigungen
 
-Das Symbol im Infobereich öffnet die kompakte Ansicht oder das Hauptfenster. Im Tray-Kontextmenü stehen Pause, Fortsetzen, Widget, Gaming-Overlay und Beenden zur Verfügung. Passe Symbol, Schrift, Felder, Reihenfolge und Rich Tooltip unter Einstellungen an.
-
-Widget und Overlay können beim Start erscheinen, auf einem Monitor positioniert und auf Klick-durch gestellt werden. Deaktiviere Klick-durch zum Ziehen oder ändere Position und Größe unter Einstellungen. Das externe Overlay benötigt einen kompatiblen Fenstermodus. Die FPS-Option hat eine eigene Einstellung für die offizielle PresentMon-Konsole und Ziel-EXE. Im Benchmark-Bereich kannst du einen Test benennen, pausieren, beenden und mit früheren Läufen vergleichen. Stelle TDP, FPS-Limit und Grafikeinstellungen als manuelle Angaben ein. [Messmethodik und Grenzen](reports/PART_04_REPORT.md)
+Das Symbol im Infobereich öffnet die kompakte Ansicht oder das Hauptfenster. Im Tray-Kontextmenü stehen Übersicht, Aufzeichnung pausieren oder fortsetzen, Einstellungen und Beenden zur Verfügung. Beim Überfahren zeigt der Hinweis Akkustand, Entladerate in Watt, geschätzte Restlaufzeit und Beginn der aktuellen Session. Fehlende Werte erscheinen als Strich. In den Einstellungen kannst du die Darstellungsart und die Einblendverzögerung wählen.
 
 Benachrichtigungen werden unter Einstellungen je Regel aktiviert. Schwellen und Sperrzeiten sind einstellbar. Windows berücksichtigt Fokus- und Ruhemodi.
 
 ## Import, API und Sicherungen
 
-Erzeuge einen Akkubericht mit `powercfg /batteryreport /xml /output battery-report.xml`. Wähle die Datei unter **Einstellungen → Berichte und Sicherungen**. Die Vorschau zeigt normalisierte Einträge, die erst nach Bestätigung im separaten Archiv gespeichert werden. Über dieselbe Seite erstellst du eine SQLite-Sicherung oder stellst eine geprüfte Kopie aus dem Sicherungsordner her.
+Erzeuge einen Akkubericht mit `powercfg /batteryreport /xml /output battery-report.xml`. Wähle die Datei unter **Einstellungen → Weitere Einstellungen → Berichte und Sicherungen**. Die Vorschau zeigt normalisierte Einträge, die erst nach Bestätigung im separaten Archiv gespeichert werden. Über dieselbe Seite erstellst du eine SQLite-Sicherung oder stellst eine geprüfte Kopie aus dem Sicherungsordner her.
 
-Unter **Einstellungen → Lokale REST-API** kannst du die API aktivieren, den Port wählen, ein Token erzeugen und es kopieren. Anwendungsdaten erfordern eine eigene Freigabe. Die API arbeitet auf dem eigenen Gerät. [Anfragen und Fehler](API.md)
+Unter **Einstellungen → Weitere Einstellungen → Erweiterte Einstellungen → Lokale REST-API** kannst du die API aktivieren, den Port wählen, ein Token erzeugen und es kopieren. Die API arbeitet auf dem eigenen Gerät. [Anfragen und Fehler](API.md)
 
 ## Speicherorte, Fehler und Deinstallation
 
-Im portablen Paket befinden sich die Dateien in `data/`, `config/`, `logs/` und `backups/`. Bei der Installation speichert der Collector unter `%ProgramData%\BatteryHistory`, der Desktop unter `%LocalAppData%\BatteryHistory`. Der Deinstallationsassistent entfernt die Anwendung und den Dienst. Daten und Einstellungen bleiben erhalten.
+Im portablen Paket befinden sich die Dateien in `data/`, `config/`, `logs/` und `backups/`. Die installierte App speichert Daten, Einstellungen und Logs unter `%LocalAppData%\BatteryHistory`. Die Deinstallation entfernt das Programm und dessen Autostart-Eintrag. Daten und Einstellungen bleiben erhalten.
 
-Bei fehlenden Livewerten prüfe **Diagnose**, den Status des Collectors, die ausgewählte Aufzeichnungsart und bei installierter Ausführung die Operator-SID. Ein Portkonflikt erscheint in den API-Einstellungen. Wenn Widget und Overlay nicht reagieren, prüfe zuerst die Klick-durch-Einstellung und die Sichtbarkeit im Tray. Ein schreibgeschützter portabler Ordner muss an einen beschreibbaren Ort verschoben werden. Für Löschung und Weitergabe von Diagnosedaten gilt die Datenschutzanleitung. [Datenschutz](PRIVACY.md) · [Bekannte Einschränkungen](KNOWN_ISSUES.md)
+Bei fehlenden Livewerten öffne **Diagnose** in den erweiterten Einstellungen. Ein Portkonflikt erscheint in den API-Einstellungen. Ein schreibgeschützter portabler Ordner muss an einen beschreibbaren Ort verschoben werden. Für Löschung und Weitergabe von Diagnosedaten gilt die Datenschutzanleitung. [Datenschutz](PRIVACY.md) · [Bekannte Einschränkungen](KNOWN_ISSUES.md)

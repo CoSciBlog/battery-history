@@ -18,7 +18,7 @@ $collectorFile = Join-Path $root 'Collector/BatteryHistory.Collector.exe'
 $window = $null
 $duplicate = $null
 try {
-    $window = Start-Process -FilePath $desktop -WorkingDirectory $root -ArgumentList @('--smoke-test','--verify-portable','--verify-collector','--verify-tray','--verify-surfaces') -PassThru
+    $window = Start-Process -FilePath $desktop -WorkingDirectory $root -ArgumentList @('--smoke-test','--verify-portable','--verify-collector','--verify-tray','--verify-version',$script:ProjectVersion) -PassThru
     $lease = Join-Path $config 'desktop.lock'
     $deadline = (Get-Date).AddSeconds(40)
     while (-not $window.HasExited -and -not (Test-Path -LiteralPath $lease) -and (Get-Date) -lt $deadline) {
@@ -31,7 +31,7 @@ try {
     }
     if (-not $window.WaitForExit(45000) -or $window.ExitCode -ne 0) { throw "Portable desktop failed. Evidence: $root" }
     $log = Get-ChildItem -LiteralPath (Join-Path $root 'logs') -Filter 'desktop-*.jsonl' | Select-Object -First 1
-    foreach ($event in @('Portable tray recording verification passed', 'Floating display verification passed', 'Desktop smoke test passed')) {
+    foreach ($event in @('Portable tray recording verification passed', 'Desktop smoke test passed')) {
         if (-not $log -or -not (Select-String -LiteralPath $log.FullName -SimpleMatch $event)) {
             throw "Could not verify '$event'. Evidence: $root"
         }
@@ -46,6 +46,10 @@ try {
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $deadline)
     if ($child) { throw "Portable Collector stayed active after its Desktop exited. Evidence: $root" }
+    $collectorLog = Get-ChildItem -LiteralPath (Join-Path $root 'logs') -Filter 'collector-*.jsonl' | Select-Object -First 1
+    if (!$collectorLog -or (Select-String -LiteralPath $collectorLog.FullName -SimpleMatch 'Collector stopped unexpectedly')) {
+        throw "Portable Collector did not shut down cleanly. Evidence: $root"
+    }
     [pscustomobject]@{ PortableTray = $true; RecordingWhileHidden = $true; DuplicateExited = $true;
         DirectoryLayout = $true; CollectorStoppedOnQuit = $true; Evidence = $root } | ConvertTo-Json
 } finally {

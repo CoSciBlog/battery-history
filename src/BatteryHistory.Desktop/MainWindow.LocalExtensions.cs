@@ -22,7 +22,6 @@ public sealed partial class MainWindow
 
         var work = _pageWork!.Token;
         var enabled = new CheckBox { Content = T("ApiEnable"), IsChecked = config.Enabled };
-        var apps = new CheckBox { Content = T("ApiApplications"), IsChecked = config.AllowApplications };
         var port = Numeric("ApiPort", config.Port, 1024, 65535);
         var status = Text(T(_companions.ApiStatus), secondary: true);
         var credential = new TextBox { Header = T("ApiNewCredential"), IsReadOnly = true, Visibility = Visibility.Collapsed };
@@ -43,7 +42,7 @@ public sealed partial class MainWindow
             }
             var issue = rotate || enabled.IsChecked == true && config.TokenHash is null;
             var (secret, hash) = issue ? LocalApiConfiguration.NewCredential() : ("", config.TokenHash);
-            var update = new LocalApiConfiguration(enabled.IsChecked == true, Integer(port), apps.IsChecked == true, hash);
+            var update = new LocalApiConfiguration(enabled.IsChecked == true, Integer(port), hash);
             update.Save(_companions.ApiConfigPath);
             config = update;
             _companions.ApplyApi(config);
@@ -61,9 +60,8 @@ public sealed partial class MainWindow
                 T(_companions.ApiStatus == "ApiUnavailable" ? "ApiUnavailable" : "Saved"));
         }, work);
 
-        PageContent.Children.Add(Button(T("Back"), (_, _) => BuildPage("Settings")));
         PageContent.Children.Add(Text(T("ApiHelp"), secondary: true));
-        PageContent.Children.Add(Panel(Section(T("LocalApiSettings"), enabled, port, apps, status,
+        PageContent.Children.Add(Panel(Section(T("LocalApiSettings"), enabled, port, status,
             Wrap(Button(T("Save"), async (_, _) => await SaveAsync(false)), Button(T("ApiRotate"), async (_, _) => await SaveAsync(true))),
             credential, copy)));
         _refreshVisible = _ =>
@@ -134,7 +132,6 @@ public sealed partial class MainWindow
             else
                 savedRows.ItemsSource = null;
         };
-        PageContent.Children.Add(Button(T("Back"), (_, _) => BuildPage("Settings")));
         PageContent.Children.Add(Panel(Section(T("ReportSection"), reportStatus,
             Wrap(Button(T("ReportSelect"), async (_, _) => await QueryAsync(async token =>
             {

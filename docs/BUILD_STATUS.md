@@ -1,5 +1,81 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.4
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Umgebung, Restore und Build x64 | Windows 11 x64, SDK 10.0.405. Restore und Debug-Build erfolgreich, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | Alle 57 Tests mit Coverage bestanden. |
+| Hintergrundbetrieb x64 | Der gepackte Desktop im installierten Modus legte im isolierten Profil 14 echte Akkumessungen in SQLite ab. Hintergrundstart, fortlaufende Messung, Öffnen beim zweiten Start, Tray, Energieanalyse, Versionsanzeige und Freigabe der Schreibsperre geprüft. SQLite-Integritätsprüfung erfolgreich. |
+| Portabler Betrieb x64 | Das fertige ZIP entpackt und getestet. Messung bei ausgeblendetem Fenster, Infobereich, Versionsanzeige, Verhalten beim zweiten Start und sauberes Beenden des Collectors bestätigt. |
+| Pakete x64 | Portables ZIP und unsigniertes Setup lokal mit .NET-Runtime-Paketen 10.0.15 gebaut. Beide SHA-256-Prüfsummen verifiziert. |
+| Weitere Abnahme | Setup-Installation, Datenübernahme aus der Dienstversion, Windows-Anmeldung, Windows 10, x86 und ARM64 stehen aus. Die vorhandene Dienstinstallation wurde für die Diagnose unverändert gelassen. |
+
+## 09.12.2026 – Navigation und Übersicht vereinfacht
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Debug-Build der Solution, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | Alle 57 Tests mit Coverage bestanden. |
+| Laufzeit x64 | Fünf Hauptbereiche, Detailseiten und Rücksprung zum übergeordneten Bereich geprüft. Übersicht, Verlauf und Einstellungen mit echtem Akku in WinUI visuell geprüft. Hintergrundstart, erneutes Öffnen, Tray und Energieanalyse mit gepackter App bestanden. |
+| Installer x64 | Unsigniertes Setup mit lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und SHA-256 berechnet. |
+| Weitere Abnahme | Setup-Installation, x86 und ARM64 stehen für diesen Stand aus. |
+
+## 09.12.2026 – Kompakter Hinweis im Infobereich
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Debug-Build der Solution, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | 57 x64-Tests mit Coverage bestanden. |
+| Laufzeit x64 | Überfahren zeigt vier Zeilen. Die Klickansicht zeigt dieselben Werte und die Schaltfläche für die Übersicht. Echtakku und Aufzeichnung beim Ausblenden geprüft. Auch die gepackte App zeigte mit einer älteren Profilkonfiguration die vier Werte. |
+| Installer x64 | Unsigniertes Setup mit lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und SHA-256 berechnet. |
+| Weitere Abnahme | Setup-Installation, x86 und ARM64 stehen für diesen Stand aus. |
+
+## 09.12.2026 – Desktop-Widget entfernt
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Debug-Build der Solution, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | 57 x64-Tests mit Coverage bestanden. |
+| Laufzeit x64 | Tray, Windows-Benachrichtigung, Akku- und Hardwareerfassung und Geräteanalyse geprüft. Die gepackte App hat mit zuvor aktivierten Widget- und Overlay-Optionen im Hintergrund gestartet und das Hauptfenster beim zweiten Start geöffnet. |
+| Installer x64 | Unsigniertes Setup mit lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und SHA-256 berechnet. |
+| Weitere Abnahme | Setup-Installation, x86 und ARM64 stehen für diesen Stand aus. |
+
+## 09.12.2026 – Spielfunktionen entfernt
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Debug-Build der Solution, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | 58 Tests mit Coverage bestanden. Der neue SQLite-Regressionstest prüft Erhalt und gezielte Offline-Löschung früherer Benchmarkläufe und Framezeiten. |
+| Laufzeit x64 | WinUI mit Tray, echter Akku- und Hardwareerfassung, Geräteanalyse und Desktop-Widget geprüft. Die gepackte App hat mit älteren Overlay- und FPS-Einstellungen im Hintergrund gestartet und das Desktop-Widget angezeigt. |
+| Lokale REST-API x64 | Die früheren Endpunkte für Anwendungen und Benchmarks liefern HTTP 404. Die übrigen Endpunkte und die Zugriffskontrollen wurden geprüft. |
+| Installer x64 | Unsigniertes Setup mit lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und SHA-256 berechnet. |
+| Weitere Abnahme | Setup-Installation, x86 und ARM64 stehen für diesen Stand aus. |
+
+## 09.12.2026 – Anwendungsüberwachung entfernt
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Debug-Build der Solution, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | 62 x64-Tests mit Coverage bestanden. Der neue SQLite-Regressionstest prüft Erhalt und gezielte Offline-Löschung früherer Anwendungsdaten. |
+| Laufzeit x64 | WinUI mit Tray, echter Akku- und Hardwareerfassung, Geräteanalyse und interaktivem Agent geprüft. Die gepackte App hat im Hintergrund gemessen und sich bei erneutem Start geöffnet. |
+| Lokale REST-API x64 | Der frühere Anwendungsendpunkt liefert mit und ohne Freigabe von Benchmark-Metadaten HTTP 404. Die übrigen Endpunkte und die Zugriffskontrollen wurden geprüft. |
+| Installer x64 | Unsigniertes Setup mit lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und SHA-256 berechnet. |
+| Weitere Abnahme | Setup-Installation, x86 und ARM64 stehen für diesen Stand aus. |
+
+## 09.12.2026 – Autostart im Benutzerkonto
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Umgebung | Windows 11 x64, SDK 10.0.405, Visual Studio mit WinUI-Komponenten erkannt. |
+| Build x64 | Debug-Build der Solution mit der installierten Laufzeit, 0 Warnungen und 0 Fehler. Unsigniertes x64-Setup mit den lokal verfügbaren .NET-Runtime-Paketen 10.0.15 gebaut und per SHA-256 geprüft. |
+| Automatisierte Tests | 62 x64-Tests mit Coverage bestanden. |
+| NuGet-Audit | Keine bekannten Schwachstellen für direkte oder transitive Pakete in den 15 Projekten gemeldet. |
+| Laufzeit x64 | Debug und self-contained Release-Payload im installierten Modus geprüft. Start im Tray, neue Messwerte bei verborgenem Fenster, erneute Aktivierung und Freigabe der SQLite-Schreibsperre beim Beenden bestätigt. |
+| Weitere Abnahme | Setup-Installation, Wechsel von einer vorhandenen Dienstinstallation, Windows-An- und Abmeldung sowie die Builds und Laufzeitprüfung für x86 und ARM64 stehen für diesen Stand aus. |
+
+## Frühere Builds
+
 Stand 07.12.2026 auf Windows 11 Pro x64 mit SDK 10.0.404.
 
 ## Automatische Kontoerkennung im Installer

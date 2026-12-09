@@ -22,9 +22,11 @@ public sealed partial class MainWindow : Window, IDisposable
     private CancellationTokenSource? _pageWork;
     private CancellationTokenSource? _query;
     private TrayController? _tray;
-    private DesktopExtras? _extras;
+    private DesktopNotifications? _notifications;
     private string _page = "Dashboard";
+    private string? _backPage;
     private bool _ready;
+    private bool _syncingNavigation;
     private bool _quitting;
     private bool _disposed;
     private bool _polling;
@@ -78,27 +80,23 @@ public sealed partial class MainWindow : Window, IDisposable
         _pageWork?.Cancel();
         _pageWork?.Dispose();
         _tray?.Dispose();
-        _extras?.Dispose();
+        _notifications?.Dispose();
         _lifetime.Dispose();
     }
 
-    internal void Start()
+    internal void Start(bool background, bool activate, Action? endSession)
     {
         _ready = true;
         if (!_smokeTest || Environment.GetCommandLineArgs().Contains("--verify-tray"))
         {
-            _tray = new(this, ViewModel, _autostart);
+            _tray = new(this, ViewModel, endSession);
             if (!_smokeTest)
                 _timer.Start();
         }
-        if (!_smokeTest || Environment.GetCommandLineArgs().Contains("--verify-surfaces"))
-        {
-            _extras = new(this, ViewModel);
-            if (!_smokeTest)
-                _extras.Start();
-        }
+        if (!_smokeTest)
+            _notifications = new(this, ViewModel);
         GoTo("Dashboard");
-        if (!_smokeTest && ViewModel.Preferences.StartHidden && _tray?.IsRegistered == true)
+        if (!activate && (background || !_smokeTest && ViewModel.Preferences.StartHidden && _tray?.IsRegistered == true))
             HideMain();
         else
             Activate();
@@ -112,11 +110,7 @@ public sealed partial class MainWindow : Window, IDisposable
         Navigation.FooterMenuItems.Clear();
         foreach (var (key, glyph) in new (string, string)[]
         {
-            ("Dashboard", "\uE80F"), ("Live", "\uE9D9"), ("History", "\uE81C"), ("Sessions", "\uEA37"), ("Batteries", "\uEBA0"),
-            ("ChargingHistory", "\uE945"), ("Health", "\uEB52"), ("Compare", "\uE9E9"), ("Statistics", "\uE9D2"),
-            ("Hardware", "\uE950"), ("DeviceSettings", "\uE713"), ("Applications", "\uE71D"), ("EnergyAnalysis", "\uE9D9"),
-            ("Benchmarks", "\uE9D2"),
-            ("Events", "\uE7F4"), ("Diagnostics", "\uE956"), ("About", "\uE946")
+            ("Dashboard", "\uE80F"), ("History", "\uE81C"), ("Sessions", "\uEA37"), ("Batteries", "\uEBA0")
         })
             Navigation.MenuItems.Add(NavItem(key, glyph));
         Navigation.FooterMenuItems.Add(NavItem("Settings", "\uE713"));
@@ -163,20 +157,53 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void GoTo(string key, bool force = false)
     {
+        var (section, parent) = key switch
+        {
+            "Live" => ("Dashboard", "Dashboard"),
+            "Statistics" or "Compare" or "EnergyAnalysis" or "Events" => ("History", "History"),
+            "ChargingHistory" => ("Sessions", "Sessions"),
+            "Health" or "PackComparison" or "Hardware" => ("Batteries", "Batteries"),
+            "TraySettings" or "NotificationSettings" or "ReportsAndBackups" or "AdvancedSettings" => ("Settings", "Settings"),
+            "DeviceSettings" or "LocalApiSettings" or "RecordingSettings" or "Diagnostics" or "About" => ("Settings", "AdvancedSettings"),
+            _ => (key, (string?)null)
+        };
         var item = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>()
-            .FirstOrDefault(candidate => Equals(candidate.Tag, key));
+            .FirstOrDefault(candidate => Equals(candidate.Tag, section));
         if (item is null)
             return;
-        if (force || ReferenceEquals(item, Navigation.SelectedItem))
+        if (force || _page != key || !ReferenceEquals(item, Navigation.SelectedItem))
+        {
+            _syncingNavigation = true;
+            try { Navigation.SelectedItem = item; }
+            finally { _syncingNavigation = false; }
+            SetBackPage(parent);
             BuildPage(key);
-        if (!ReferenceEquals(item, Navigation.SelectedItem))
-            Navigation.SelectedItem = item;
+        }
+    }
+
+    private void NavigationInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (_ready && args.InvokedItemContainer is NavigationViewItem { Tag: string key })
+            GoTo(key);
     }
 
     private void NavigationChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (_ready && args.SelectedItem is NavigationViewItem { Tag: string key })
-            BuildPage(key);
+        if (_ready && !_syncingNavigation && args.SelectedItem is NavigationViewItem { Tag: string key })
+            GoTo(key);
+    }
+
+    private void NavigationBackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args)
+    {
+        if (_backPage is { } page)
+            GoTo(page);
+    }
+
+    private void SetBackPage(string? page)
+    {
+        _backPage = page;
+        Navigation.IsBackEnabled = page is not null;
+        Navigation.IsBackButtonVisible = page is null ? NavigationViewBackButtonVisible.Collapsed : NavigationViewBackButtonVisible.Visible;
     }
 
     private void BuildPage(string page)
@@ -196,32 +223,53 @@ public sealed partial class MainWindow : Window, IDisposable
         PageScroll.ChangeView(null, 0, null, disableAnimation: true);
         switch (page)
         {
-            case "Dashboard": BuildLivePage(dashboard: true); break;
-            case "Live": BuildLivePage(dashboard: false); break;
-            case "History": BuildHistoryPage(HistoryMetric.Percent); break;
+            case "Dashboard": BuildDashboard(); break;
+            case "Live": BuildLivePage(); break;
+            case "History":
+                PageContent.Children.Add(PageMenu("HistoryViews", "Statistics", "Compare", "EnergyAnalysis", "Events"));
+                BuildHistoryPage(HistoryMetric.Percent);
+                break;
             case "Compare": BuildSessionComparisons(); break;
             case "PackComparison": BuildHistoryPage(HistoryMetric.Percent, compare: true); break;
             case "Statistics": BuildAnalysisPage(statistics: true); break;
             case "EnergyAnalysis": BuildAnalysisPage(statistics: false); break;
             case "Health": BuildHistoryPage(HistoryMetric.Health); break;
             case "ChargingHistory": BuildSessions(SessionKind.Charging); break;
-            case "Sessions": BuildSessions(SessionKind.All); break;
+            case "Sessions":
+                PageContent.Children.Add(PageButton("ChargingHistory"));
+                BuildSessions(SessionKind.All);
+                break;
             case "Events": BuildEvents(); break;
-            case "Batteries": BuildBatteries(); break;
+            case "Batteries":
+                PageContent.Children.Add(Wrap(PageButton("Health"), PageButton("PackComparison"), PageButton("Hardware")));
+                BuildBatteries();
+                break;
             case "Hardware": BuildHardware(settingsOnly: false); break;
             case "DeviceSettings": BuildHardware(settingsOnly: true); break;
-            case "Applications": BuildApplications(); break;
             case "Settings": BuildSettings(); break;
-            case "WidgetSettings": BuildSurfaceSettings(false); break;
-            case "OverlaySettings": BuildSurfaceSettings(true); break;
+            case "TraySettings": BuildTraySettings(); break;
+            case "AdvancedSettings": BuildAdvancedSettings(); break;
+            case "RecordingSettings": BuildRecordingSettings(); break;
             case "NotificationSettings": BuildNotificationSettings(); break;
-            case "FpsSettings": BuildFpsSettings(); break;
             case "LocalApiSettings": BuildLocalApiSettings(); break;
             case "ReportsAndBackups": BuildReportsAndBackups(); break;
-            case "Benchmarks": BuildBenchmarks(); break;
             case "Diagnostics": BuildDiagnostics(); break;
             case "About": BuildAbout(); break;
         }
+    }
+
+    private Button PageButton(string page) => Button(T(page), (_, _) => GoTo(page));
+
+    private DropDownButton PageMenu(string label, params string[] pages)
+    {
+        var menu = new MenuFlyout();
+        foreach (var page in pages)
+        {
+            var item = new MenuFlyoutItem { Text = T(page) };
+            item.Click += (_, _) => GoTo(page);
+            menu.Items.Add(item);
+        }
+        return new() { Content = T(label), Flyout = menu };
     }
 
     private async Task PollAsync()
@@ -233,15 +281,17 @@ public sealed partial class MainWindow : Window, IDisposable
         try
         {
             var wasConnected = ViewModel.ConnectionError is null && ViewModel.Overview is not null;
+            var oldError = ViewModel.ConnectionError;
             var oldFrame = ViewModel.Overview?.Live?.Utc;
             await ViewModel.RefreshAsync(token);
             token.ThrowIfCancellationRequested();
+            StoreLiveFrame(ViewModel.Overview?.Live?.Snapshot);
             var isConnected = ViewModel.ConnectionError is null && ViewModel.Overview is not null;
             _tray?.Update();
-            if (_extras is { } extras)
-                _ = extras.UpdateAsync(token);
+            if (_notifications is { } notifications)
+                _ = notifications.UpdateAsync(token);
             if (_showing && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }
-                && (oldFrame != ViewModel.Overview?.Live?.Utc || wasConnected != isConnected))
+                && (oldFrame != ViewModel.Overview?.Live?.Utc || wasConnected != isConnected || oldError != ViewModel.ConnectionError))
             {
                 _renderLive?.Invoke();
                 if (_refreshVisible is { } refresh && _pageWork is { } work && isConnected && _query is null)

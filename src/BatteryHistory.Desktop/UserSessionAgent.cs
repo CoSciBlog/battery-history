@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using BatteryHistory.Contracts;
 using BatteryHistory.Windows;
-using Microsoft.UI.Dispatching;
 using Serilog;
 
 namespace BatteryHistory.Desktop;
@@ -10,14 +9,12 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private readonly Dictionary<HardwareProvider, DateTimeOffset> _due = [];
-    private readonly ForegroundActivity _foreground = new();
     private DisplayStateNotifications? _display;
     private int _displayDirty;
     private Mutex? _instance;
-    private int _foregroundReady;
     private bool _disposed;
 
-    internal bool Start(DispatcherQueue dispatcher, string instance, nint window = 0)
+    internal bool Start(string instance, nint window = 0)
     {
         _instance = new Mutex(true, "Local\\BatteryHistory.SessionAgent." + instance.ToUpperInvariant(), out var created);
         if (!created)
@@ -28,11 +25,11 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
         }
         if (window != 0)
             _display = new(window, () => Interlocked.Exchange(ref _displayDirty, 1));
-        _ = RunAsync(dispatcher, _stop.Token);
+        _ = RunAsync(_stop.Token);
         return true;
     }
 
-    private async Task RunAsync(DispatcherQueue dispatcher, CancellationToken token)
+    private async Task RunAsync(CancellationToken token)
     {
         if (!Environment.UserInteractive)
             return;
@@ -40,10 +37,6 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
         var session = host.SessionId;
         if (session < 1)
             return;
-        WindowsProcessProvider? processes = null;
-        var nextProcesses = DateTimeOffset.MinValue;
-        var tracking = false;
-        var generation = (Guid?)null;
         try
         {
             while (!token.IsCancellationRequested)
@@ -51,18 +44,6 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
                 var response = await client.RequestAsync(new(CollectorProtocol.Version, CollectorOperation.TelemetryPreferences),
                     token).ConfigureAwait(false);
                 var settings = response.ReadData<TelemetryPreferences>();
-                var wantTracking = settings is { TrackApplications: true, ApplicationGeneration: not null };
-                var requestedGeneration = settings?.ApplicationGeneration;
-                if (wantTracking != tracking || wantTracking && requestedGeneration != generation)
-                {
-                    tracking = wantTracking;
-                    generation = requestedGeneration;
-                    Volatile.Write(ref _foregroundReady, 0);
-                    dispatcher.TryEnqueue(() => ChangeForeground(wantTracking));
-                    processes?.Dispose();
-                    processes = null;
-                    nextProcesses = default;
-                }
                 if (settings is not null)
                 {
                     var current = DateTimeOffset.UtcNow;
@@ -89,22 +70,10 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
                         catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
                     }
 
-                    ProcessObservation[]? activity = null;
-                    var observed = DateTimeOffset.UtcNow;
-                    if (tracking && current >= nextProcesses)
-                    {
-                        processes ??= new();
-                        var timed = Volatile.Read(ref _foregroundReady) != 0 ? _foreground.Take() : [];
-                        var sampler = processes;
-                        nextProcesses = observed.AddSeconds(settings.ProcessSeconds);
-                        activity = await Task.Run(() => sampler.Read(observed, session, settings.ProcessSeconds * 2,
-                            settings.For(HardwareProvider.Gpu).Enabled, settings.For(HardwareProvider.Vram).Enabled, timed, token),
-                            token).ConfigureAwait(false);
-                    }
-                    if (frames.Count > 0 || activity is { Length: > 0 })
+                    if (frames.Count > 0)
                     {
                         var request = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.SubmitInteractive,
-                            Interactive: new(new(session, true, observed), [.. frames], activity, settings.ApplicationGeneration));
+                            Interactive: new(new(session, true, DateTimeOffset.UtcNow), [.. frames]));
                         await client.RequestAsync(request, token).ConfigureAwait(false);
                     }
                 }
@@ -117,15 +86,6 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
         {
             Log.Warning("Interactive telemetry unavailable ({Type})", exception.GetType().Name);
         }
-        finally { processes?.Dispose(); }
-    }
-
-    private void ChangeForeground(bool enabled)
-    {
-        if (_disposed)
-            return;
-        _foreground.Dispose();
-        Volatile.Write(ref _foregroundReady, enabled && _foreground.Start() ? 1 : 0);
     }
 
     private bool Due(TelemetryPreferences settings, HardwareProvider provider, DateTimeOffset now)
@@ -149,7 +109,6 @@ internal sealed class UserSessionAgent(CollectorPipeClient client) : IDisposable
         _disposed = true;
         _stop.Cancel();
         _stop.Dispose();
-        _foreground.Dispose();
         _display?.Dispose();
         _instance?.ReleaseMutex();
         _instance?.Dispose();

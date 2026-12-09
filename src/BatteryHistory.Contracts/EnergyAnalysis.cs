@@ -1,13 +1,12 @@
 namespace BatteryHistory.Contracts;
 
-public enum ForecastBasis { Instant, Minute1, Minutes5, Minutes15, Minutes30, Minutes60, CurrentSession, ComparableHistory, Scenario, Charging }
+public enum ForecastBasis { Instant, Minute1, Minutes5, Minutes15, Minutes30, Minutes60, CurrentSession, ComparableHistory, Charging }
 public enum EstimateConfidence { Low, Moderate, High }
 
 public sealed record RuntimeEstimate(ForecastBasis Basis, double TypicalSeconds, double MinimumSeconds, double MaximumSeconds,
     double? PowerW, double CoveragePercent, EstimateConfidence Confidence, int Observations);
 
-public sealed record ForecastReport(int ReservePercent, RuntimeEstimate[] Estimates, RuntimeEstimate? Charging,
-    string? ScenarioCategory = null);
+public sealed record ForecastReport(int ReservePercent, RuntimeEstimate[] Estimates, RuntimeEstimate? Charging);
 
 public sealed record PeriodStatistics(double ActiveSeconds, double BatterySeconds, double ExternalSeconds, double ChargeSeconds,
     double StandbySeconds, double? DischargedWh, double? ChargedWh, double? AverageDischargeW, double? PeakDischargeW,
@@ -22,11 +21,11 @@ public sealed record SessionAnalysisData(Guid SessionId, DateTimeOffset Started,
     double? AveragePowerW, double? PeakPowerW, double? CoveragePercent, string[] BatteryIds, string? Tags,
     MetricStatistics? Cpu, MetricStatistics? Gpu, MetricStatistics? Ram, MetricStatistics? Vram, MetricStatistics? Brightness,
     MetricStatistics? Refresh, string? PowerProfile, bool? Wifi, bool? Bluetooth, bool? Wwan, double? Health,
-    ApplicationSummary[] Applications, HardwareEvent[] Events, ApplicationEvent[]? ApplicationEvents = null);
+    HardwareEvent[] Events);
 
 public enum InsightKind
 {
-    HighDrain, StandbyDrain, FrequentSpikes, BusyApplications, BackgroundActivity, CapacityChange, SessionDifference,
+    HighDrain, StandbyDrain, FrequentSpikes, CapacityChange, SessionDifference,
     BrightnessAssociation, RefreshAssociation, ProfileAssociation
 }
 

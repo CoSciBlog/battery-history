@@ -38,9 +38,6 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public DesktopPreferences Preferences { get; set; }
     public HistoryCatalog? Catalog { get; private set; }
-    internal FrameStatistics? LiveFrames { get; set; }
-    internal double? CurrentFps { get; set; }
-    internal double? CurrentFrameTime { get; set; }
     public HardwareOverview? Hardware { get; private set; }
     public string? ConnectionError { get; private set; }
     public string Text(string key) => _strings.GetValue(key, _context).ValueAsString;
@@ -64,6 +61,21 @@ public sealed partial class ShellViewModel : ObservableObject
         return duration.TotalDays >= 1 ? Format("DurationDays", duration.Days, duration.Hours, duration.Minutes)
             : duration.TotalHours >= 1 ? Format("DurationHours", duration.Hours, duration.Minutes)
             : Format("DurationMinutes", duration.Minutes, duration.Seconds);
+    }
+
+    internal string[] TraySummaryRows()
+    {
+        var overview = ConnectionError is null ? Overview : null;
+        var snapshot = overview?.Live?.Snapshot;
+        var total = snapshot?.Total;
+        var watts = total?.PowerW is double power && double.IsFinite(power) ? Math.Max(0, -power) : (double?)null;
+        return
+        [
+            Format("TooltipRow", Text("TrayBatteryLevel"), Number(total?.Percent, "%")),
+            Format("TooltipRow", Text("TrayDischargeRate"), Number(watts, "W")),
+            Format("TooltipRow", Text("TrayRemainingTime"), Duration(total?.RemainingSeconds ?? snapshot?.SystemRemainingSeconds)),
+            Format("TooltipRow", Text("TraySessionStart"), Date(overview?.Session?.StartedAt))
+        ];
     }
 
     public string Quality(DataQuality quality) => quality == DataQuality.Unavailable ? EnumText(quality)
@@ -103,7 +115,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public void UpdateStatus()
     {
         var overview = Overview;
-        StatusText = Text(ConnectionError is not null ? "Disconnected"
+        StatusText = Text(ConnectionError is not null ? overview?.Live is null ? "CollectorUnavailable" : "Disconnected"
             : overview?.WriteError is not null ? "StorageError"
             : overview?.Recording.Paused == true ? "Paused"
             : overview?.Database.LastHeartbeat is DateTimeOffset heartbeat &&

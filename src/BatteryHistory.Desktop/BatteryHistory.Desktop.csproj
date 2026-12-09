@@ -16,6 +16,7 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../BatteryHistory.Collector/BatteryHistory.Collector.csproj" />
     <ProjectReference Include="../BatteryHistory.Application/BatteryHistory.Application.csproj" />
     <ProjectReference Include="../BatteryHistory.Windows/BatteryHistory.Windows.csproj" />
     <ProjectReference Include="../BatteryHistory.Contracts/BatteryHistory.Contracts.csproj" />

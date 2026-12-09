@@ -11,7 +11,7 @@ public sealed class RetentionTests : IDisposable
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("BatteryHistory-retention-");
 
     [Fact]
-    public void PromotesRawBatteryHardwareAndApplicationDataWithoutLosingCountsOrDuplicating()
+    public void PromotesRawBatteryAndHardwareDataWithoutLosingCountsOrDuplicating()
     {
         var db = new SqliteDatabase(Path.Combine(_root.FullName, "retention.sqlite"));
         var store = new SqliteHistoryStore(db);
@@ -34,8 +34,6 @@ public sealed class RetentionTests : IDisposable
             [new(HardwareMetric.CpuUsage, "", 10)]), 5);
         store.WriteHardware(new(HardwareProvider.Cpu, start.AddSeconds(15), ProviderAvailability.Available,
             [new(HardwareMetric.CpuUsage, "", 40)]), 10);
-        store.WriteProcesses("operator", "boot", 1, start.AddSeconds(5), [new(4, start, "alpha.exe", 5, 2, 10, null, 100, null, 8, 3)]);
-        store.WriteProcesses("operator", "boot", 1, start.AddSeconds(15), [new(4, start, "alpha.exe", 10, 7, 40, null, 150, null, 12, 2)]);
         var filter = new RetentionPreference(1, 2, 3, 4);
         store.CompactTelemetry(now, filter, 20, token);
         store.CompactTelemetry(now, filter, 20, token);
@@ -51,13 +49,6 @@ public sealed class RetentionTests : IDisposable
         Assert.Equal(30, cpu.Mean);
         Assert.Equal(2, cpu.Count);
         Assert.Equal(15, cpu.CoveredSeconds);
-        var application = Assert.Single(store.ReadApplications("operator", start, now, new(), 10, token).Items);
-        Assert.Equal(30, application.MeanCpu);
-        Assert.Equal(9, application.ForegroundSeconds);
-        Assert.Equal(150, application.MaximumRamMiB);
-        Assert.NotEmpty(store.ReadApplication("operator", application.Id, start, now, token).Activity);
-        store.DeleteApplications("operator", store.ReadPreferences() with { TrackApplications = false });
-        Assert.Empty(store.ReadApplications("operator", start, now, new(), 10, token).Items);
         Assert.Equal(["ok"], db.CheckIntegrity());
     }
 

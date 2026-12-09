@@ -9,7 +9,7 @@ Direkt verwendete Versionen stehen in [Directory.Packages.props](../Directory.Pa
 | [LiveChartsCore.SkiaSharpView.WinUI](https://www.nuget.org/packages/LiveChartsCore.SkiaSharpView.WinUI/2.2.0) | 2.2.0 | MIT. Stabiles Community-Paket für Zeitachsen, Linien, Flächen und Balken. Windows-Assets für .NET 6/8 sind mit .NET 10 und WinUI 2.7 gebaut und unter x64 aufgerufen. |
 | [Microsoft.Data.Sqlite](https://www.nuget.org/packages/Microsoft.Data.Sqlite/10.0.15) | 10.0.15 | MIT. Verwalteter Provider mit transitiver nativer SQLite-Bibliothek über SQLitePCLRaw. Die SQLite-Integration ist auf x64 ausgeführt. |
 | Microsoft.Extensions.DependencyInjection und Abstractions | 10.0.15 | MIT. DI für Desktop und Repository-Registrierung. |
-| Microsoft.Extensions.Hosting.WindowsServices | 10.0.15 | MIT. Windows-Lebenszyklus und Generic Host, einschließlich Konfiguration, Optionen und DI als transitive Abhängigkeiten. |
+| Microsoft.Extensions.Hosting | 10.0.15 | MIT. Generic Host für die Collector-Worker, einschließlich Konfiguration, Optionen und DI als transitive Abhängigkeiten. |
 | Serilog, Serilog.Extensions.Hosting, Serilog.Sinks.File | 4.4.2, 10.0.0, 8.0.0 | Apache-2.0. Strukturierte lokale Logs, Host-Einbindung, Dateirotation. |
 | [xunit.v3](https://www.nuget.org/packages/xunit.v3/4.0.4) | 4.0.4 | Apache-2.0. Tests über Microsoft Testing Platform 2 im .NET-10-SDK. |
 | [Microsoft.Testing.Extensions.TrxReport](https://www.nuget.org/packages/Microsoft.Testing.Extensions.TrxReport/2.5.3) | 2.5.3 | MIT. TRX-Report für Microsoft Testing Platform. |
@@ -36,4 +36,4 @@ Die stabilen Veröffentlichungen und Ziel-Frameworks wurden am 07.12.2026 über 
 
 LiveCharts bringt SkiaSharp 3.119.2 und HarfBuzzSharp 8.3.1.3 mit. Die Release-Ausgaben enthalten die nativen Win32-Bibliotheken für x86, x64 und ARM64. Der Infobereich verwendet Windows-APIs. Der NuGet-Audit meldete für Teil 2 keine direkten oder transitiven Advisories. [LiveCharts-Installation](https://livecharts.dev/docs/winui/2.2.0/overview.installation)
 
-Teil 4 verwendet ASP.NET Core aus dem .NET-10-Shared-Framework für das separate API-Programm. Portable Pakete enthalten die jeweilige selbstenthaltene Laufzeit. PresentMon 2.6.1 ist ein optionaler externer MIT-Konsolenadapter für x64-Windows. Nutzer geben den Pfad zur offiziellen Binärdatei an. [Teil-4-Bericht](reports/PART_04_REPORT.md)
+Teil 4 verwendet ASP.NET Core aus dem .NET-10-Shared-Framework für das separate API-Programm. Portable Pakete enthalten die jeweilige selbstenthaltene Laufzeit. [Teil-4-Bericht](reports/PART_04_REPORT.md)

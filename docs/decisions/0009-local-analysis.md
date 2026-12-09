@@ -1,5 +1,7 @@
 # Lokale Hardware- und Energieanalyse
 
+Die Anwendungsüberwachung in dieser Entscheidung wurde später entfernt. Gerätebezogene Energieanalyse und Hardwaremessung gelten weiterhin. [Aktueller Stand](../PROGRESS.md)
+
 Teil 3 setzt die Etappen 8 bis 10 um.
 
 1. Hardwarequellen einzeln erfassen und abschaltbar machen. Der Collector sammelt Systemzähler, trennt Zustandsänderungen von Messreihen und ergänzt die lokale Pipe und SQLite. Interaktive Gerätewerte kommen aus der angemeldeten Sitzung.

@@ -6,11 +6,8 @@ param(
     [ValidateSet('x64', 'x86', 'ARM64')][string]$Architecture = 'x64',
     [switch]$VerifyTray,
     [switch]$VerifyHardware,
-    [switch]$VerifyApplications,
     [switch]$VerifyAnalysis,
     [switch]$VerifyAgent,
-    [switch]$VerifySurfaces,
-    [switch]$VerifyBenchmarks,
     [switch]$VerifyNotification,
     [string]$ReportFile
 )
@@ -47,10 +44,7 @@ try {
     $arguments = @('--smoke-test', '--verify-collector', '--verify-recording', '--german', '--instance', $instance, '--storage-root', ('"{0}"' -f $root))
     if ($VerifyTray) { $arguments += '--verify-tray' }
     if ($VerifyHardware) { $arguments += '--verify-hardware' }
-    if ($VerifyApplications) { $arguments += '--verify-applications' }
     if ($VerifyAnalysis) { $arguments += '--verify-analysis' }
-    if ($VerifySurfaces) { $arguments += '--verify-surfaces' }
-    if ($VerifyBenchmarks) { $arguments += '--verify-benchmarks' }
     if ($VerifyNotification) { $arguments += '--verify-notification' }
     if ($ReportFile) { $arguments += @('--verify-report', ('"{0}"' -f (Get-Item -LiteralPath $ReportFile).FullName)) }
     if ($VerifyAgent) {
@@ -82,11 +76,8 @@ try {
         CollectorContinuedAfterDesktopExit = $true
         VerifiedNotificationArea = [bool]$VerifyTray
         VerifiedHardware = [bool]($VerifyHardware -or $VerifyAgent)
-        VerifiedApplications = [bool]$VerifyApplications
         VerifiedAnalysis = [bool]$VerifyAnalysis
         VerifiedAgent = [bool]$VerifyAgent
-        VerifiedSurfaces = [bool]$VerifySurfaces
-        VerifiedBenchmarks = [bool]$VerifyBenchmarks
         VerifiedNotification = [bool]$VerifyNotification
         VerifiedReportAndBackups = [bool]$ReportFile
     }

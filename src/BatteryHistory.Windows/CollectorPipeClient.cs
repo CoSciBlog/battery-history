@@ -8,18 +8,16 @@ using Microsoft.Win32.SafeHandles;
 
 namespace BatteryHistory.Windows;
 
-public sealed class CollectorPipeClient(string instance = "development", bool installed = false)
+public sealed class CollectorPipeClient(string instance = "development")
 {
     public async Task<CollectorReply> RequestAsync(CollectorRequest request, CancellationToken cancellationToken = default)
     {
         using var identity = WindowsIdentity.GetCurrent();
         var user = identity.User ?? throw new InvalidOperationException("Windows user SID unavailable.");
         var name = CollectorPipe.Name(user, instance);
-        var expectedOwner = installed ? new SecurityIdentifier(WellKnownSidType.LocalServiceSid, null) : user;
         var attempts = request.Operation is CollectorOperation.EndSession or CollectorOperation.SetRecording
             or CollectorOperation.SaveAnnotation or CollectorOperation.SubmitInteractive or CollectorOperation.SaveTelemetryPreferences
-            or CollectorOperation.ClassifyApplication or CollectorOperation.DeleteApplicationHistory or CollectorOperation.ControlBenchmark
-            or CollectorOperation.SubmitBenchmarkFrames or CollectorOperation.BeginReportImport or CollectorOperation.AppendReportImport
+            or CollectorOperation.BeginReportImport or CollectorOperation.AppendReportImport
             or CollectorOperation.CommitReportImport or CollectorOperation.CreateBackup or CollectorOperation.RestoreBackup ? 1 : 2;
         for (var attempt = 0; attempt < attempts; attempt++)
         {
@@ -29,7 +27,7 @@ public sealed class CollectorPipeClient(string instance = "development", bool in
             {
                 await using var pipe = await ConnectAsync(name, timeout.Token).ConfigureAwait(false);
                 var actualOwner = pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
-                if (!expectedOwner.Equals(actualOwner))
+                if (!user.Equals(actualOwner))
                     return CollectorProtocol.Failure("untrusted-server");
 
                 await CollectorProtocol.WriteAsync(pipe, request, timeout.Token).ConfigureAwait(false);

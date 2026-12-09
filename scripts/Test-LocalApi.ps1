@@ -37,8 +37,8 @@ function Start-LocalApi([string]$run) {
         -Environment @{ ASPNETCORE_URLS = "http://0.0.0.0:$port" }
 }
 
-function Set-LocalApi([bool]$enabled, [bool]$applications) {
-    @{ enabled = $enabled; port = $port; allowApplications = $applications; tokenHash = $hash } |
+function Set-LocalApi([bool]$enabled) {
+    @{ enabled = $enabled; port = $port; tokenHash = $hash } |
         ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
 }
 
@@ -76,7 +76,7 @@ function Wait-ApiReady($process, [string]$run) {
 }
 
 try {
-    Set-LocalApi $false $false
+    Set-LocalApi $false
     $server = Start-LocalApi 'disabled'
     if (-not $server.WaitForExit(35000) -or $server.ExitCode -ne 0) { throw "Disabled API did not exit. Evidence: $root" }
     Stop-OwnedProcess $server
@@ -84,7 +84,7 @@ try {
     $startArguments = @(('"{0}"' -f "--StorageRoot=$root"), "--Pipe:Instance=$instance",
         '--Recording:SampleSeconds=1', '--RunSeconds=100')
     $sampler = Start-Process -FilePath $collector -WorkingDirectory (Split-Path -Parent $collector) -ArgumentList $startArguments -WindowStyle Hidden -PassThru
-    Set-LocalApi $true $false
+    Set-LocalApi $true
     $server = Start-LocalApi 'enabled'
     Wait-ApiReady $server 'enabled'
     try {
@@ -105,8 +105,9 @@ try {
         $null = Get-Response 'history?metric=bogus' 400
         $null = Get-Response 'sessions/bad-id' 400
         $null = Get-Response 'batteries/missing' 404
-        $null = Get-Response 'applications' 403
-        foreach ($route in @('batteries','sessions','history?limit=5','statistics','system','benchmarks','capabilities')) {
+        $null = Get-Response 'applications' 404
+        $null = Get-Response 'benchmarks' 404
+        foreach ($route in @('batteries','sessions','history?limit=5','statistics','system','capabilities')) {
             $result = Get-Response $route 200
             if ($result.version -ne 1 -or -not $result.quality) { throw "Missing metadata at $route." }
         }
@@ -119,12 +120,8 @@ try {
             throw "Unexpected API listener. Evidence: $root"
         }
     } finally { Stop-OwnedProcess $server; $server = $null }
-    Set-LocalApi $true $true
-    $server = Start-LocalApi 'application-opt-in'
-    Wait-ApiReady $server 'application-opt-in'
-    $null = Get-Response 'applications?limit=2' 200
     [pscustomobject]@{ Architecture = $Architecture; LoopbackOnly = $true; Authentication = $true; ReadOnly = $true;
-        TimeAndPageLimits = $true; AppPrivacyOptIn = $true; EndpointsVerified = $true; Evidence = $root } | ConvertTo-Json
+        TimeAndPageLimits = $true; RemovedApplicationEndpoint = $true; RemovedBenchmarkEndpoint = $true; EndpointsVerified = $true; Evidence = $root } | ConvertTo-Json
 } finally {
     $client.Dispose()
     Stop-OwnedProcess $server

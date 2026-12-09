@@ -1,9 +1,13 @@
 using System.Text.Json;
 using BatteryHistory.Application;
+using BatteryHistory.Collector;
 using BatteryHistory.Contracts;
 using BatteryHistory.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 using Serilog;
 
 namespace BatteryHistory.Desktop;
@@ -12,8 +16,12 @@ namespace BatteryHistory.Desktop;
 public partial class App : Microsoft.UI.Xaml.Application
 {
     private ServiceProvider? _services;
-    private Window? _window;
+    private MainWindow? _window;
     private LocalCompanions? _companions;
+    private DispatcherQueue? _dispatcher;
+    private AppInstance? _instance;
+    private IHost? _collector;
+    private bool _showOnLaunch;
 
     public App()
     {
@@ -22,21 +30,40 @@ public partial class App : Microsoft.UI.Xaml.Application
         InitializeComponent();
     }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         var arguments = Environment.GetCommandLineArgs().Skip(1).ToArray();
         if (File.Exists(Path.Combine(AppContext.BaseDirectory, "BatteryHistory.portable")) && !arguments.Contains("--portable"))
             arguments = [.. arguments, "--portable"];
+        else if (File.Exists(Path.Combine(AppContext.BaseDirectory, "BatteryHistory.installed")) && !arguments.Contains("--installed"))
+            arguments = [.. arguments, "--installed"];
         try
         {
             var paths = StoragePaths.Resolve(arguments);
-            if (Value(arguments, "--storage-root") is { } storage && !arguments.Contains("--installed") && paths.PortableRoot is null)
+            var installed = arguments.Contains("--installed", StringComparer.OrdinalIgnoreCase);
+            var smokeTest = arguments.Contains("--smoke-test");
+            var background = arguments.Contains("--background");
+            if (Value(arguments, "--storage-root") is { } storage && (!installed || smokeTest) && paths.PortableRoot is null)
             {
                 var root = Path.GetFullPath(storage);
                 paths = new(Path.Combine(root, "data"), Path.Combine(root, "config"), Path.Combine(root, "logs"));
             }
             var instance = Value(arguments, "--instance") ?? CollectorPipe.DefaultInstance(arguments);
-            var installed = arguments.Contains("--installed", StringComparer.OrdinalIgnoreCase);
+            if (installed)
+            {
+                _dispatcher = DispatcherQueue.GetForCurrentThread();
+                var current = AppInstance.GetCurrent();
+                current.Activated += OnRedirectedActivation;
+                var primary = AppInstance.FindOrRegisterForKey("BatteryHistory-" + instance);
+                if (!primary.IsCurrent)
+                {
+                    if (!background)
+                        await primary.RedirectActivationToAsync(current.GetActivatedEventArgs());
+                    Exit();
+                    return;
+                }
+                _instance = current;
+            }
             _companions = new LocalCompanions(paths, instance, installed);
             bool claimed;
             try { claimed = _companions.ClaimPortable(); }
@@ -68,8 +95,8 @@ public partial class App : Microsoft.UI.Xaml.Application
             _services = new ServiceCollection()
                 .AddSingleton(settings)
                 .AddSingleton(preferenceStore)
-                .AddSingleton(new DesktopAutostart(arguments))
-                .AddSingleton(new CollectorPipeClient(instance, installed))
+                .AddSingleton(new DesktopAutostart(installed))
+                .AddSingleton(new CollectorPipeClient(instance))
                 .AddSingleton(_companions)
                 .AddSingleton<ShellViewModel>()
                 .AddSingleton<UserSessionAgent>()
@@ -78,13 +105,19 @@ public partial class App : Microsoft.UI.Xaml.Application
 
             if (arguments.Contains("--session-agent", StringComparer.Ordinal))
             {
-                if (!_services.GetRequiredService<UserSessionAgent>().Start(
-                    Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread(), instance))
+                if (installed || !_services.GetRequiredService<UserSessionAgent>().Start(instance))
                 {
                     ShutDown();
                     Exit();
                 }
                 return;
+            }
+
+            if (installed)
+            {
+                var collector = CollectorHost.Build(paths, instance);
+                _collector = collector;
+                await Task.Run(() => collector.StartAsync());
             }
 
             var window = _services.GetRequiredService<MainWindow>();
@@ -96,12 +129,12 @@ public partial class App : Microsoft.UI.Xaml.Application
             {
                 Log.Warning("Local API configuration could not be read ({ErrorType})", exception.GetType().Name);
             }
-            window.Start();
-            if (!arguments.Contains("--smoke-test", StringComparer.Ordinal))
-                _services.GetRequiredService<UserSessionAgent>().Start(window.DispatcherQueue, instance,
+            window.Start(background, _showOnLaunch, installed ? StopCollector : null);
+            if (!smokeTest)
+                _services.GetRequiredService<UserSessionAgent>().Start(instance,
                     WinRT.Interop.WindowNative.GetWindowHandle(window));
 
-            if (arguments.Contains("--smoke-test", StringComparer.Ordinal))
+            if (smokeTest)
             {
                 window.DispatcherQueue.TryEnqueue(() => _ = window.RunSmokeTestAsync(arguments.Contains("--verify-collector")));
             }
@@ -112,6 +145,15 @@ public partial class App : Microsoft.UI.Xaml.Application
             ShutDown();
             throw;
         }
+    }
+
+    private void OnRedirectedActivation(object? sender, AppActivationArguments args)
+    {
+        _dispatcher?.TryEnqueue(() =>
+        {
+            _showOnLaunch = true;
+            _window?.ShowMain();
+        });
     }
 
     private static DesktopPreferences LoadSettings(StoragePaths paths, DesktopPreferenceStore preferences)
@@ -133,8 +175,28 @@ public partial class App : Microsoft.UI.Xaml.Application
         _services = null;
         _companions?.Dispose();
         _companions = null;
+        StopCollector();
+        if (_instance is { } instance)
+        {
+            instance.Activated -= OnRedirectedActivation;
+            _instance = null;
+        }
         _window = null;
         Log.CloseAndFlush();
+    }
+
+    private void StopCollector()
+    {
+        if (_collector is { } collector)
+        {
+            _collector = null;
+            try { Task.Run(() => collector.StopAsync()).GetAwaiter().GetResult(); }
+            catch (Exception exception)
+            {
+                Log.Error("Could not stop the collector cleanly ({ErrorType})", exception.GetType().Name);
+            }
+            finally { collector.Dispose(); }
+        }
     }
 
     private static string? Value(string[] arguments, string option) =>

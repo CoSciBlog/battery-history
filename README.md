@@ -2,19 +2,20 @@
 
 Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal in SQLite auf. Du kannst nachsehen, wie schnell sich der Akku entlädt, wie sich seine Kapazität entwickelt und welche Messwerte während einer Session vorlagen. Die Oberfläche verwendet WinUI 3 und ist auf Deutsch und Englisch verfügbar.
 
-**Aktuelle Version `0.1.0-alpha.3`** · [Downloads und Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.3) · [Kompatibilität](docs/COMPATIBILITY.md)
+**Aktueller Quellstand `0.1.0-alpha.4`** · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
 
 ## Funktionen
 
 - Live-Messwerte und historischer Verlauf für einen oder mehrere Akkus. Dazu gehören Ladezustand, Leistung, Kapazität, Akkugesundheit und verfügbare Schätzungen zur Restlaufzeit.
 - Automatische Lade- und Entladesessions mit Statistiken, Notizen und Vergleichen.
-- Tray mit Rich Tooltip, konfigurierbares Desktop-Widget, Windows-Benachrichtigungen und Gaming-Overlay.
-- Benchmarks mit optionaler FPS-Erfassung über PresentMon. Die Hardware- und Prozessüberwachung hängt von der verfügbaren Messquelle und den gewählten Einstellungen ab.
+- Übersicht, Verlauf, Sessions, Akkus und Einstellungen. Statistiken, Vergleiche und Energieanalyse findest du unter **Verlauf → Weitere Auswertungen**.
+- Der Hinweis im Infobereich zeigt Akkustand, Entladerate, Restlaufzeit und Sessionbeginn. Windows-Benachrichtigungen lassen sich je Regel einstellen.
+- Die Hardwareüberwachung hängt von der verfügbaren Messquelle und den gewählten Einstellungen ab.
 - Sicherung und Wiederherstellung lokaler SQLite-Dateien, Import von Windows-Akkuberichten als XML und optionale lesende REST-API mit Token auf Loopback.
 
 ## Screenshots
 
-**Übersicht**
+**Übersicht aus einer früheren Benutzeroberfläche**
 
 ![Übersicht mit Akkustand, Kapazität und aktuellem Verlauf](docs/screenshots/dashboard.jpg)
 
@@ -22,16 +23,22 @@ Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal
 
 ![Historischer Verlauf der Akkuleistung in der WinUI-Anwendung](docs/screenshots/verlauf.jpg)
 
-## Starten
+## Starten und aktualisieren
 
 | Variante | Verwendung |
 | --- | --- |
 | Portable ZIP | Das vollständige Archiv in einen beschreibbaren Ordner entpacken und `BatteryHistory.Desktop.exe` starten. Die Aufzeichnung läuft weiter, solange Battery History im Infobereich aktiv ist. |
-| Setup | Die passende Setup-EXE im vorgesehenen Windows-Konto starten. Setup erkennt dieses Konto automatisch und übernimmt bei Updates die bestehende Freigabe. Für den Windows-Dienst sind Administratorrechte erforderlich. |
+| Setup | Installiert für das angemeldete Windows-Konto. Standardmäßig startet Battery History bei der Anmeldung im Infobereich. Die App startet ihre Akkuaufzeichnung selbst. |
 
-Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Die Anwendung wurde unter Windows 11 x64 und als x86-Prozess unter WoW64 getestet. ARM64 wurde gebaut. Die native ARM64-Laufzeit, Windows 10 22H2 und der vollständige Installationszyklus des Dienstes stehen zur Abnahme aus. Die Pakete sind unsigniert. [Benutzeranleitung](docs/USER_GUIDE.md) · [Release-Bericht](docs/RELEASE_REPORT.md)
+Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Der lokale x64-Build liegt unter `artifacts/release/0.1.0-alpha.4/x64/` und wurde unter Windows 11 geprüft. Setup-Installation, Windows 10 und die Laufzeitprüfung für x86 und ARM64 stehen für diesen Stand aus. Die Pakete sind unsigniert. [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
 
-Die Anwendung benötigt keine Registrierung und sendet keine externe Telemetrie. Prozessüberwachung und REST-API sind beim ersten Start deaktiviert. [Datenschutz](docs/PRIVACY.md)
+### Anzeige bleibt leer
+
+Prüfe unter **Einstellungen → Weitere Einstellungen → Erweiterte Einstellungen → Über Battery History** die vollständige Version. Die ältere Dienstversion `0.1.0-alpha.3` kann bei getrennter oder verweigerter Collector-Verbindung keine Messwerte anzeigen. Für einen Test der Erfassung kannst du das aktuelle portable Paket in einen eigenen Ordner entpacken und starten. Für den Wechsel zur neuen Benutzerinstallation deinstalliere zuerst die Dienstversion. Sichere bei Bedarf den bisherigen Verlauf. [Wechsel von der Dienstversion](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
+
+Das GitHub-Release `0.1.0-alpha.3` enthält die frühere Dienstversion. [Früheres GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.3)
+
+Die Anwendung benötigt keine Registrierung und sendet keine externe Telemetrie. Die REST-API ist beim ersten Start deaktiviert. [Datenschutz](docs/PRIVACY.md)
 
 ## Entwicklung
 

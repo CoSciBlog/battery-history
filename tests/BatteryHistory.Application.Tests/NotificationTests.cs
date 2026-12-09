@@ -37,13 +37,4 @@ public sealed class NotificationTests
         Assert.Equal(BatteryNotification.CollectorOffline, detector.Evaluate(start.AddSeconds(21), null, false, rules)?.Event);
         Assert.Null(detector.Evaluate(start.AddMinutes(6), null, false, rules));
     }
-
-    [Fact]
-    public void FloatingWindowRemainsOnAvailableWorkArea()
-    {
-        var lostMonitor = new WindowBounds(3100, -1800, 1120, 790);
-        Assert.Equal(new WindowBounds(0, 40, 1000, 760), lostMonitor.Within(new(0, 40, 1000, 760)));
-        Assert.Equal(new WindowBounds(-1600, 50, 280, 290),
-            new WindowBounds(-1600, 50, 280, 290).Within(new(-1920, 0, 1920, 1040)));
-    }
 }

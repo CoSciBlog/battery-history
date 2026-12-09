@@ -10,7 +10,7 @@
     <ProjectReference Include="../BatteryHistory.Windows/BatteryHistory.Windows.csproj" />
     <ProjectReference Include="../BatteryHistory.Persistence/BatteryHistory.Persistence.csproj" />
     <ProjectReference Include="../BatteryHistory.Contracts/BatteryHistory.Contracts.csproj" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Serilog.Extensions.Hosting" />
   </ItemGroup>
 </Project>

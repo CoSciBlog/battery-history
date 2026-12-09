@@ -9,11 +9,7 @@ public sealed partial class MainWindow
 {
     private void BuildSettings()
     {
-        PageContent.Children.Add(Wrap(Button(T("DesktopWidget"), (_, _) => BuildPage("WidgetSettings")),
-            Button(T("GamingOverlay"), (_, _) => BuildPage("OverlaySettings")),
-            Button(T("NotificationSettings"), (_, _) => BuildPage("NotificationSettings")),
-            Button(T("LocalApiSettings"), (_, _) => BuildPage("LocalApiSettings")),
-            Button(T("ReportsAndBackups"), (_, _) => BuildPage("ReportsAndBackups"))));
+        PageContent.Children.Add(PageMenu("MoreSettings", "TraySettings", "NotificationSettings", "ReportsAndBackups", "AdvancedSettings"));
         var preferences = ViewModel.Preferences;
         var theme = Picker(T("ThemeLabel"), Enum.GetValues<AppTheme>().Select(value => ViewModel.EnumText(value)), (int)preferences.Theme);
         var language = Picker(T("Language"), [T("UseWindows"), "Deutsch", "English"],
@@ -21,10 +17,39 @@ public sealed partial class MainWindow
         var chart = Picker(T("ChartType"), Enum.GetValues<ChartDisplay>().Select(value => ViewModel.EnumText(value)), (int)preferences.ChartDisplay);
         var close = new CheckBox { Content = T("CloseToTray"), IsChecked = preferences.CloseToTray };
         var hidden = new CheckBox { Content = T("StartHidden"), IsChecked = preferences.StartHidden };
-        var startup = new CheckBox { Content = T("Autostart"), IsEnabled = _companions.Paths.PortableRoot is null };
-        try { startup.IsChecked = startup.IsEnabled && DesktopAutostart.Enabled; }
+        var startup = new CheckBox { Content = T("Autostart"), IsEnabled = _autostart.Available };
+        try { startup.IsChecked = startup.IsEnabled && _autostart.Enabled; }
         catch (UnauthorizedAccessException) { startup.IsEnabled = false; }
         var initialStartup = startup.IsChecked == true;
+        var work = _pageWork!.Token;
+
+        PageContent.Children.Add(Panel(Section(T("Appearance"), Wrap(language, theme, chart))));
+        PageContent.Children.Add(Panel(Section(T("WindowBehavior"), hidden, close, startup)));
+        PageContent.Children.Add(Button(T("Save"), async (_, _) => await QueryAsync(_ =>
+        {
+            var next = preferences with
+            {
+                Theme = (AppTheme)theme.SelectedIndex,
+                Language = language.SelectedIndex switch { 1 => "de-DE", 2 => "en-US", _ => "" },
+                CloseToTray = close.IsChecked == true,
+                StartHidden = hidden.IsChecked == true,
+                ChartDisplay = (ChartDisplay)chart.SelectedIndex
+            };
+            if (SaveDesktopPreferences(next))
+            {
+                var enableStartup = startup.IsChecked == true;
+                if (startup.IsEnabled && initialStartup != enableStartup)
+                    _autostart.Set(enableStartup);
+                GoTo("Settings", force: true);
+                Notice(InfoBarSeverity.Success, T("Saved"));
+            }
+            return Task.CompletedTask;
+        }, work)));
+    }
+
+    private void BuildTraySettings()
+    {
+        var preferences = ViewModel.Preferences;
         var display = Picker(T("TrayDisplay"), Enum.GetValues<TrayDisplay>().Select(value => ViewModel.EnumText(value)),
             (int)preferences.TrayDisplay);
         var warning = Numeric("WarningPercent", preferences.WarningPercent, 0, 100);
@@ -33,106 +58,68 @@ public sealed partial class MainWindow
         var warningColor = ColorEntry("WarningColor", preferences.WarningColor);
         var criticalColor = ColorEntry("CriticalColor", preferences.CriticalColor);
         var rich = new CheckBox { Content = T("RichTooltip"), IsChecked = preferences.RichTooltip };
-        var groups = new CheckBox { Content = T("GroupTooltip"), IsChecked = preferences.GroupTooltip };
-        var profile = Picker(T("TooltipProfile"), Enum.GetValues<TooltipProfile>().Select(value => ViewModel.EnumText(value)), (int)preferences.Profile);
-        var font = Numeric("TooltipFont", preferences.TooltipFont, 11, 22);
-        var width = Numeric("TooltipWidth", preferences.TooltipWidth, 250, 550);
-        var height = Numeric("TooltipHeight", preferences.TooltipHeight, 240, 850);
         var hover = Numeric("TooltipDelay", preferences.TooltipDelay, 150, 1500);
-        var refresh = Numeric("TooltipRefresh", preferences.TooltipRefresh, 5, 120);
-        var minutes = Numeric("TooltipMinutes", preferences.TooltipMinutes, 5, 1440);
-        var opacity = Numeric("TooltipOpacity", preferences.TooltipOpacity, 75, 100);
-        var fields = new ListView { MaxHeight = 260, SelectionMode = ListViewSelectionMode.Single };
-        var fieldChoices = preferences.CustomFields.Concat(Enum.GetValues<TooltipField>().Except(preferences.CustomFields)).ToList();
-        var checkedFields = preferences.CustomFields.ToHashSet();
-        var fieldsArea = new StackPanel { Spacing = 8 };
         var work = _pageWork!.Token;
 
-        void DrawFields(int index = -1)
-        {
-            fields.Items.Clear();
-            foreach (var field in fieldChoices)
-            {
-                var toggle = new CheckBox { Content = ViewModel.EnumText(field), IsChecked = checkedFields.Contains(field) };
-                toggle.Click += (_, _) =>
-                {
-                    if (toggle.IsChecked == true)
-                        checkedFields.Add(field);
-                    else
-                        checkedFields.Remove(field);
-                };
-                fields.Items.Add(new ListViewItem { Content = toggle });
-            }
-            fields.SelectedIndex = index;
-        }
-
-        void MoveField(int delta)
-        {
-            var index = fields.SelectedIndex;
-            var at = index + delta;
-            if (index < 0 || at < 0 || at >= fieldChoices.Count)
-                return;
-            (fieldChoices[index], fieldChoices[at]) = (fieldChoices[at], fieldChoices[index]);
-            DrawFields(at);
-        }
-
-        fieldsArea.Children.Add(Text(T("TooltipFieldHelp"), secondary: true));
-        fieldsArea.Children.Add(fields);
-        fieldsArea.Children.Add(Wrap(Button(T("MoveUp"), (_, _) => MoveField(-1)), Button(T("MoveDown"), (_, _) => MoveField(1))));
-        fieldsArea.Visibility = preferences.Profile == TooltipProfile.Custom ? Visibility.Visible : Visibility.Collapsed;
-        profile.SelectionChanged += (_, _) => fieldsArea.Visibility = profile.SelectedIndex == (int)TooltipProfile.Custom
-            ? Visibility.Visible : Visibility.Collapsed;
-        DrawFields();
-
-        var sample = Numeric("SampleSeconds", ViewModel.Overview?.Recording.SampleSeconds ?? 5, 1, 300);
-        var paused = new CheckBox { Content = T("PauseRecording"), IsChecked = ViewModel.Overview?.Recording.Paused ?? false };
-        var recordingHelp = Text(T("RecordingHelp"), secondary: true);
-
-        PageContent.Children.Add(Panel(Section(T("Appearance"), Wrap(language, theme, chart))));
-        PageContent.Children.Add(Panel(Section(T("WindowBehavior"), hidden, close, startup)));
         PageContent.Children.Add(Panel(Section(T("TrayDisplay"), Wrap(display, warning, critical),
             Wrap(normalColor, warningColor, criticalColor))));
-        PageContent.Children.Add(Panel(Section(T("RichTooltip"), rich, groups, Wrap(profile, font, width, height, hover, refresh, minutes, opacity),
-            fieldsArea)));
-        PageContent.Children.Add(Button(T("SaveDesktop"), async (_, _) => await QueryAsync(token =>
+        PageContent.Children.Add(Panel(Section(T("TrayTooltip"), rich, hover)));
+        PageContent.Children.Add(Button(T("Save"), async (_, _) => await QueryAsync(_ =>
         {
             var next = preferences with
             {
-                Theme = (AppTheme)theme.SelectedIndex, Language = language.SelectedIndex switch { 1 => "de-DE", 2 => "en-US", _ => "" },
-                CloseToTray = close.IsChecked == true, StartHidden = hidden.IsChecked == true, TrayDisplay = (TrayDisplay)display.SelectedIndex,
-                ChartDisplay = (ChartDisplay)chart.SelectedIndex, WarningPercent = Integer(warning), CriticalPercent = Integer(critical),
-                NormalColor = normalColor.Text, WarningColor = warningColor.Text, CriticalColor = criticalColor.Text,
-                RichTooltip = rich.IsChecked == true, GroupTooltip = groups.IsChecked == true,
-                Profile = (TooltipProfile)profile.SelectedIndex, CustomFields = fieldChoices.Where(checkedFields.Contains).ToArray(),
-                TooltipFont = Integer(font), TooltipWidth = Integer(width), TooltipHeight = Integer(height),
-                TooltipDelay = Integer(hover), TooltipRefresh = Integer(refresh), TooltipMinutes = Integer(minutes), TooltipOpacity = Integer(opacity)
+                TrayDisplay = (TrayDisplay)display.SelectedIndex,
+                WarningPercent = Integer(warning),
+                CriticalPercent = Integer(critical),
+                NormalColor = normalColor.Text,
+                WarningColor = warningColor.Text,
+                CriticalColor = criticalColor.Text,
+                RichTooltip = rich.IsChecked == true,
+                TooltipDelay = Integer(hover)
             };
-            if (!next.IsValid())
+            if (SaveDesktopPreferences(next))
             {
-                Notice(InfoBarSeverity.Warning, T("InvalidSettings"));
-                return Task.CompletedTask;
+                GoTo("TraySettings", force: true);
+                Notice(InfoBarSeverity.Success, T("Saved"));
             }
-            _preferences.Save(next);
-            if (startup.IsEnabled && initialStartup != (startup.IsChecked == true))
-                if (startup.IsEnabled)
-                    _autostart.Set(startup.IsChecked == true);
-            var relocalize = next.Language != ViewModel.Preferences.Language && !_cultureOverridden;
-            ViewModel.Preferences = next;
-            ApplyTheme();
-            _tray?.PreferencesChanged();
-            if (relocalize)
-            {
-                ViewModel.UpdateLanguage();
-                ViewModel.UpdateStatus();
-                _ready = false;
-                BuildNavigation();
-                _ready = true;
-            }
-            GoTo("Settings", force: true);
-            Notice(InfoBarSeverity.Success, T("Saved"));
             return Task.CompletedTask;
         }, work)));
-        PageContent.Children.Add(Panel(Section(T("Collector"), recordingHelp, Wrap(sample, paused),
+    }
+
+    private bool SaveDesktopPreferences(DesktopPreferences next)
+    {
+        if (!next.IsValid())
+        {
+            Notice(InfoBarSeverity.Warning, T("InvalidSettings"));
+            return false;
+        }
+        _preferences.Save(next);
+        var relocalize = next.Language != ViewModel.Preferences.Language && !_cultureOverridden;
+        ViewModel.Preferences = next;
+        ApplyTheme();
+        if (relocalize)
+        {
+            ViewModel.UpdateLanguage();
+            ViewModel.UpdateStatus();
+            BuildNavigation();
+        }
+        _tray?.PreferencesChanged();
+        return true;
+    }
+
+    private void BuildAdvancedSettings()
+    {
+        PageContent.Children.Add(Panel(Section(T("RecordingSettings"), Wrap(PageButton("RecordingSettings"), PageButton("DeviceSettings")))));
+        PageContent.Children.Add(Panel(Section(T("SupportAndConnections"),
+            Wrap(PageButton("LocalApiSettings"), PageButton("Diagnostics"), PageButton("About")))));
+    }
+
+    private void BuildRecordingSettings()
+    {
+        var sample = Numeric("SampleSeconds", ViewModel.Overview?.Recording.SampleSeconds ?? 5, 1, 300);
+        var paused = new CheckBox { Content = T("PauseRecording"), IsChecked = ViewModel.Overview?.Recording.Paused ?? false };
+        var work = _pageWork!.Token;
+        PageContent.Children.Add(Panel(Section(T("RecordingSettings"), Text(T("RecordingHelp"), secondary: true), Wrap(sample, paused),
             Button(T("SaveRecording"), async (_, _) => await QueryAsync(async token =>
             {
                 if (Integer(sample) is < 1 or > 300)
@@ -144,13 +131,10 @@ public sealed partial class MainWindow
                 await PollAsync();
                 Notice(InfoBarSeverity.Success, T("Saved"));
             }, work)))));
-        PageContent.Children.Add(Section(T("Privacy"), Text(T("PrivacyBody")), Text(T("DiagnosticsBody"), secondary: true),
-            Button(T("Diagnostics"), (_, _) => GoTo("Diagnostics")),
-            Button(T("ManageTelemetry"), (_, _) => GoTo("DeviceSettings"))));
     }
 
     private TextBox ColorEntry(string label, string value) =>
-        new() { Header = T(label), Text = value, PlaceholderText = "#2D9B87", MaxLength = 7 };
+        new() { Header = T(label), Text = value, PlaceholderText = "#2D9B6F", MaxLength = 7 };
 
     private static int Integer(NumberBox box) => double.IsFinite(box.Value) ? (int)box.Value : -1;
 }

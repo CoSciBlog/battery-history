@@ -12,10 +12,10 @@
 
 ## Öffentliche Freigabe und stabile Version
 
-- [ ] Dienstinstallation, Update, Reparatur und Deinstallation in einer freigegebenen VM durchführen.
-- [ ] Realen Zwei-Konten-Zugriff, Recovery nach Dienstfehler und ACLs des installierten Programms abnehmen.
+- [ ] Benutzerinstallation, Anmeldung, Update und Deinstallation in einer freigegebenen VM durchführen.
+- [ ] Getrennte Benutzerprofile, Abmeldung und Pipe-ACLs der installierten App abnehmen.
 - [ ] Laufzeit auf den Ziel-Windows-Versionen und auf ARM64-Hardware prüfen.
-- [ ] Mehrakku, Stromzustände, gemischte DPI, Touch, Screenreader und reale Spiele nach Testplan prüfen.
+- [ ] Mehrakku, Stromzustände, gemischte DPI, Touch und Screenreader nach Testplan prüfen.
 - [ ] Reproduzierbaren Energieverbrauch mit einem geeigneten Messverfahren bestimmen.
 - [ ] Abschließende Prüfung der Lizenzpflichten aller im Archiv enthaltenen nativen Komponenten durchführen.
 - [ ] Signatur und Zeitstempel mit einem bereitgestellten Zertifikat prüfen, sobald eines verfügbar ist.

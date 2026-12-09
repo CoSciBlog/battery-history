@@ -27,29 +27,30 @@ public sealed class DatabaseLifecycleTests
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void PendingBenchmarksOutliveAnyInMemoryNotificationLimit()
+    public void KeepsLegacyBenchmarkAndFramesUntilExplicitOfflineDeletion()
     {
-        var directory = Directory.CreateTempSubdirectory("BatteryHistory-finalizing-");
+        var directory = Directory.CreateTempSubdirectory("BatteryHistory-legacy-benchmark-");
         try
         {
-            var file = Path.Combine(directory.FullName, "history.sqlite");
-            var database = new SqliteDatabase(file);
+            var database = new SqliteDatabase(Path.Combine(directory.FullName, "history.sqlite"));
             database.Initialize();
-            var store = new SqliteHistoryStore(database);
-            var now = DateTimeOffset.UtcNow;
-            var runs = Enumerable.Range(0, 40).Select(index => new BenchmarkRun(Guid.NewGuid(),
-                new("Fixture", null, null, null, null, null, null, null), BenchmarkState.Finalizing,
-                now.AddSeconds(index), now.AddMinutes(2), null, null, [])).ToArray();
-            foreach (var run in runs)
-                store.SaveBenchmark(run);
-            store = new SqliteHistoryStore(new SqliteDatabase(file));
-            foreach (var expected in runs)
-            {
-                var next = Assert.IsType<BenchmarkRun>(store.NextBenchmarkToFinalize());
-                Assert.Equal(expected.Id, next.Id);
-                store.SaveBenchmark(next with { State = BenchmarkState.Completed });
-            }
-            Assert.Null(store.NextBenchmarkToFinalize());
+            using var connection = database.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO benchmark_runs VALUES('legacy-benchmark', 1000, 3, '{}');
+                INSERT INTO benchmark_frames VALUES('legacy-benchmark', 1000, 17.0);
+                """;
+            command.ExecuteNonQuery();
+
+            database.Initialize();
+            command.CommandText = "SELECT count(*) FROM benchmark_frames;";
+            Assert.Equal(1L, command.ExecuteScalar());
+
+            database.PurgeHistory("benchmarks");
+            Assert.Equal(0L, command.ExecuteScalar());
+            command.CommandText = "SELECT count(*) FROM benchmark_runs;";
+            Assert.Equal(0L, command.ExecuteScalar());
+            Assert.Equal(["ok"], database.CheckIntegrity());
         }
         finally { directory.Delete(recursive: true); }
     }

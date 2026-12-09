@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
@@ -14,8 +12,8 @@ using Microsoft.Extensions.Logging;
 namespace BatteryHistory.Collector;
 
 internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> providers, IHardwareHistory store,
-    IApplicationHistory applications, CollectorRuntime runtime, RecordingControl recording, TimeProvider clock,
-    PipeEndpoint endpoint, ILogger<HardwareCollector> logger) : BackgroundService
+    CollectorRuntime runtime, RecordingControl recording, TimeProvider clock,
+    ILogger<HardwareCollector> logger) : BackgroundService
 {
     private readonly object _gate = new();
     private readonly ConcurrentDictionary<HardwareProvider, HardwareFrame> _live = new();
@@ -25,12 +23,10 @@ internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> p
     private TelemetryPreferences _preferences = TelemetryPreferences.Default();
 
     internal TelemetryPreferences Preferences => Volatile.Read(ref _preferences);
-    internal string OperatorKey { get; } = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint.Client.Value)));
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
-        var saved = store.ReadPreferences();
-        Volatile.Write(ref _preferences, saved with { ApplicationGeneration = Guid.NewGuid() });
+        Volatile.Write(ref _preferences, store.ReadPreferences());
         return base.StartAsync(cancellationToken);
     }
 
@@ -64,8 +60,6 @@ internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> p
     {
         lock (_gate)
         {
-            settings = settings with { ApplicationGeneration = settings.TrackApplications != _preferences.TrackApplications
-                ? Guid.NewGuid() : _preferences.ApplicationGeneration };
             store.SavePreferences(settings);
             foreach (var old in _preferences.Providers)
             {
@@ -80,23 +74,11 @@ internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> p
         }
     }
 
-    internal bool DeleteApplicationHistory()
-    {
-        lock (_gate)
-        {
-            var settings = Preferences with { TrackApplications = false, ApplicationGeneration = Guid.NewGuid() };
-            applications.DeleteApplications(OperatorKey, settings);
-            Volatile.Write(ref _preferences, settings);
-            return true;
-        }
-    }
-
     internal void RecordingBoundary()
     {
         lock (_gate)
         {
             _stored.Clear();
-            Volatile.Write(ref _preferences, Preferences with { ApplicationGeneration = Guid.NewGuid() });
         }
     }
 
@@ -108,8 +90,7 @@ internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> p
             context.ObservedAt < now.AddMinutes(-2) || context.ObservedAt > now.AddSeconds(5) ||
             submitted.Hardware is not { Length: <= 3 } ||
             submitted.Hardware.Select(frame => frame?.Provider).Distinct().Count() != submitted.Hardware.Length ||
-            submitted.Hardware.Any(frame => !ValidInteractiveFrame(frame, context.ObservedAt)) ||
-            submitted.Processes is { Length: > 256 } || submitted.Processes?.Any(process => !ValidProcess(process, context.ObservedAt)) == true)
+            submitted.Hardware.Any(frame => !ValidInteractiveFrame(frame, context.ObservedAt)))
             return false;
         lock (_gate)
         {
@@ -127,28 +108,9 @@ internal sealed partial class HardwareCollector(IEnumerable<IHardwareProvider> p
                 }
                 Publish(trusted, Preferences.For(frame.Provider).Seconds);
             }
-            if (submitted.Processes is { Length: > 0 } processes && Preferences.TrackApplications &&
-                submitted.ApplicationGeneration == Preferences.ApplicationGeneration && !recording.Value.Paused &&
-                runtime.Live?.Machine is { State: MachinePowerState.Awake } machine)
-            {
-                var boot = machine.BootId ?? machine.BootAt?.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-                applications.WriteProcesses(OperatorKey, boot, clientSession, context.ObservedAt, processes);
-            }
         }
         return true;
     }
-
-    private static bool ValidProcess(ProcessObservation? process, DateTimeOffset observed) =>
-        process is not null && process.Pid > 0 && process.StartedAt >= DateTimeOffset.UnixEpoch &&
-        process.StartedAt <= observed.AddSeconds(1) && (process.EndedAt is null ||
-            process.EndedAt >= process.StartedAt && process.EndedAt <= observed.AddSeconds(1)) &&
-        ApplicationTelemetryValidation.IsExecutable(process.Executable) && process.ObservedSeconds is >= 0 and <= 240 &&
-        process.ForegroundSeconds >= 0 && process.ForegroundSeconds <= process.ObservedSeconds &&
-        Bounded(process.CpuPercent, 100) && Bounded(process.GpuPercent, 100) &&
-        Bounded(process.MemoryMiB, 16_777_216) && Bounded(process.DedicatedGpuMiB, 16_777_216) &&
-        Bounded(process.ReadKiB, 1_000_000_000_000) && Bounded(process.WrittenKiB, 1_000_000_000_000);
-
-    private static bool Bounded(double? value, double max) => value is null || value >= 0 && value <= max;
 
     private async Task CollectAsync(IHardwareProvider provider, CancellationToken token)
     {

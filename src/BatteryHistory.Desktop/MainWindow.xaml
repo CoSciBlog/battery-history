@@ -6,9 +6,13 @@
         <NavigationView
             x:Name="Navigation"
             IsBackButtonVisible="Collapsed"
+            IsBackEnabled="False"
             IsSettingsVisible="False"
             CompactModeThresholdWidth="540"
             ExpandedModeThresholdWidth="960"
+            OpenPaneLength="208"
+            BackRequested="NavigationBackRequested"
+            ItemInvoked="NavigationInvoked"
             SelectionChanged="NavigationChanged">
             <Grid RowDefinitions="Auto,*">
                 <StackPanel Margin="22,16,22,10" Spacing="6">

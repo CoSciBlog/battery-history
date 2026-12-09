@@ -3,6 +3,8 @@ using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
 using BatteryHistory.Windows;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.Win32;
 using Serilog;
 using SkiaSharp;
@@ -13,7 +15,6 @@ internal sealed class TrayController : IDisposable
 {
     private readonly MainWindow _window;
     private readonly ShellViewModel _model;
-    private readonly DesktopAutostart _autostart;
     private readonly NotificationArea? _tray;
     private readonly DispatcherQueueTimer _hover;
     private readonly DispatcherQueueTimer _click;
@@ -22,11 +23,10 @@ internal sealed class TrayController : IDisposable
     private bool _disposed;
     private bool _richUnavailable;
 
-    internal TrayController(MainWindow window, ShellViewModel model, DesktopAutostart autostart)
+    internal TrayController(MainWindow window, ShellViewModel model, Action? endSession)
     {
         _window = window;
         _model = model;
-        _autostart = autostart;
         _hover = window.DispatcherQueue.CreateTimer();
         _hover.IsRepeating = false;
         _hover.Tick += (_, _) => ShowPopup(passive: true);
@@ -37,7 +37,7 @@ internal sealed class TrayController : IDisposable
         try
         {
             _tray = new(WinRT.Interop.WindowNative.GetWindowHandle(window), action =>
-                window.DispatcherQueue.TryEnqueue(() => Receive(action)));
+                window.DispatcherQueue.TryEnqueue(() => Receive(action)), endSession);
             Update();
         }
         catch (InvalidOperationException exception)
@@ -53,9 +53,13 @@ internal sealed class TrayController : IDisposable
     internal bool VerifyPopup(bool passive)
     {
         ShowPopup(passive);
-        var open = _popup?.IsOpen == true && _popup.AppWindow.IsVisible;
+        var correct = _popup?.IsOpen == true && _popup.AppWindow.IsVisible &&
+            _popup.Content is ScrollViewer { Content: StackPanel content } &&
+            content.Children.OfType<TextBlock>().Select(row => row.Text).SequenceEqual(_model.TraySummaryRows()) &&
+            content.Children.Count == 5 && content.Children[4] is Button button &&
+            button.Visibility == (passive ? Visibility.Collapsed : Visibility.Visible);
         _popup?.Hide();
-        return open;
+        return correct;
     }
 
     internal void Update()
@@ -76,7 +80,8 @@ internal sealed class TrayController : IDisposable
             _ => percent?.ToString(CultureInfo.InvariantCulture) ?? "–"
         };
         var passive = preferences.RichTooltip && !_richUnavailable;
-        var hint = _model.Format("NativeTooltip", _model.Number(total?.Percent, "%"), _model.Number(total?.PowerW, "W"), _model.StatusText);
+        var rows = _model.TraySummaryRows();
+        var hint = string.Join('\n', rows);
         var state = new IconState(preferences, percent, number, dark, dpi, passive, hint, _model.ConnectionError is not null);
         if (!Equals(_displayed, state) || !IsRegistered)
         {
@@ -84,7 +89,7 @@ internal sealed class TrayController : IDisposable
             _tray.Update(bytes, hint, passive);
             _displayed = state;
         }
-        _popup?.RequestUpdate();
+        _popup?.UpdateRows(rows);
     }
 
     internal void PreferencesChanged()
@@ -163,28 +168,17 @@ internal sealed class TrayController : IDisposable
             var canRecord = _model.ConnectionError is null && _model.Overview is not null;
             var paused = _model.Overview?.Recording.Paused == true;
             var selection = _tray.ShowMenu([
-                new(1, _model.Text("Dashboard")), new(2, _model.Text("Live")), new(3, _model.Text("CurrentSession")),
-                new(4, _model.Text("Statistics")), new(5, _model.Text("Batteries")), new(6, _model.Text("Settings")),
-                new(11, _model.Text("DesktopWidget"), Checked: _window.SurfaceRequested(false)),
-                new(12, _model.Text("GamingOverlay"), Checked: _window.SurfaceRequested(true)),
-                new(0, ""), new(7, _model.Text("Autostart"), Checked: DesktopAutostart.Enabled),
-                new(8, _model.Text("PauseRecording"), canRecord && !paused), new(9, _model.Text("ResumeRecording"), canRecord && paused),
-                new(0, ""), new(10, _model.Text("ExitDesktop"))
+                new(1, _model.Text("Dashboard")),
+                new(2, _model.Text(paused ? "ResumeRecording" : "PauseRecording"), canRecord),
+                new(3, _model.Text("Settings")),
+                new(0, ""), new(4, _model.Text("ExitDesktop"))
             ]);
             switch (selection)
             {
                 case 1: _window.ShowPage("Dashboard"); break;
-                case 2: _window.ShowPage("Live"); break;
-                case 3: _window.OpenCurrentSession(); break;
-                case 4: _window.ShowPage("Statistics"); break;
-                case 5: _window.ShowPage("Batteries"); break;
-                case 6: _window.ShowPage("Settings"); break;
-                case 7: _autostart.Set(!DesktopAutostart.Enabled); break;
-                case 8: await _window.SetPausedAsync(true); break;
-                case 9: await _window.SetPausedAsync(false); break;
-                case 10: _window.Quit(); break;
-                case 11: _window.ToggleSurface(false); break;
-                case 12: _window.ToggleSurface(true); break;
+                case 2: await _window.SetPausedAsync(!paused); break;
+                case 3: _window.ShowPage("Settings"); break;
+                case 4: _window.Quit(); break;
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

@@ -21,7 +21,7 @@ if ($Mode -eq 'Portable') {
     }
     $roots = @($root)
 } elseif ($Mode -eq 'Installed') {
-    $roots = @((Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'BatteryHistory'),$localRoot)
+    $roots = @($localRoot)
 } else {
     $roots = @((Join-Path $localRoot 'Development'))
 }

@@ -23,14 +23,16 @@ public sealed partial class NotificationArea : IDisposable
     private readonly SubclassCallback _callback;
     private readonly uint _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private readonly Action<TrayAction> _receive;
+    private readonly Action? _endSession;
     private nint _icon;
     private bool _disposed;
     public bool IsRegistered { get; private set; }
 
-    public NotificationArea(nint window, Action<TrayAction> receive)
+    public NotificationArea(nint window, Action<TrayAction> receive, Action? endSession = null)
     {
         _window = window;
         _receive = receive;
+        _endSession = endSession;
         _callback = WindowMessage;
         if (!SetWindowSubclass(window, _callback, IconId, 0))
             throw new InvalidOperationException("The window could not receive taskbar events.");
@@ -141,13 +143,12 @@ public sealed partial class NotificationArea : IDisposable
         return ShellNotifyIcon(1, ref data);
     }
 
-    public static void SetPopupStyle(nint window, bool passive, int opacity, bool clickThrough = false)
+    public static void SetPopupStyle(nint window, bool passive, int opacity)
     {
         const int Extended = -20;
         var style = GetWindowLong(window, Extended);
         style = passive ? style | 0x08000080 : (style | 0x80) & ~0x08000000;
-        style = clickThrough ? style | 0x20 : style & ~0x20;
-        var layered = opacity < 100 || clickThrough;
+        var layered = opacity < 100;
         style = layered ? style | 0x80000 : style & ~0x80000;
         Marshal.SetLastPInvokeError(0);
         if (SetWindowLong(window, Extended, style) == 0 && Marshal.GetLastPInvokeError() != 0 ||
@@ -155,10 +156,8 @@ public sealed partial class NotificationArea : IDisposable
             throw new InvalidOperationException("The notification popup style could not be applied.");
     }
 
-    public static void PlacePopup(nint window, int x, int y, int width, int height, bool topmost = true) =>
-        SetWindowPos(window, new(topmost ? -1 : -2), x, y, width, height, 0x0010);
-
-    public static bool IsClickThrough(nint window) => (GetWindowLong(window, -20) & 0x80020) == 0x80020;
+    public static void PlacePopup(nint window, int x, int y, int width, int height) =>
+        SetWindowPos(window, new(-1), x, y, width, height, 0x0010);
 
     public static void ShowStartupError(string title, string message) => MessageBox(0, message, title, 0x10);
 
@@ -170,6 +169,10 @@ public sealed partial class NotificationArea : IDisposable
 
     private nint WindowMessage(nint window, uint message, nuint wParam, nint lParam, nuint id, nuint unused)
     {
+        const uint EndSession = 0x0016;
+        if (message == EndSession && wParam != 0)
+            _endSession?.Invoke();
+
         if (message == _taskbarCreated && message != 0)
         {
             IsRegistered = false;

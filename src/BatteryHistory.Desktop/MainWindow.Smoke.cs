@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
 using BatteryHistory.Windows;
@@ -17,9 +18,25 @@ public sealed partial class MainWindow
             if (Environment.GetCommandLineArgs().Contains("--verify-portable"))
                 await VerifyPortableAsync(_lifetime.Token);
             var commandLine = Environment.GetCommandLineArgs();
-            var presentMon = Array.IndexOf(commandLine, "--verify-presentmon");
-            if (presentMon >= 0 && presentMon + 1 < commandLine.Length)
-                await VerifyPresentMonAsync(commandLine[presentMon + 1], _lifetime.Token);
+            if (commandLine.Contains("--verify-background"))
+            {
+                Require(!AppWindow.IsVisible && _tray?.IsRegistered == true, "Background launch keeps the window hidden");
+                await ViewModel.RefreshAsync(_lifetime.Token);
+                var first = ViewModel.Overview?.Live?.Snapshot.CapturedAt;
+                Require(first.HasValue, "In-process collector delivers measurements");
+                await Task.Delay(TimeSpan.FromSeconds(6), _lifetime.Token);
+                await ViewModel.RefreshAsync(_lifetime.Token);
+                Require(ViewModel.Overview?.Live?.Snapshot.CapturedAt > first && !AppWindow.IsVisible, "Collector keeps sampling while hidden");
+
+                var index = Array.IndexOf(commandLine, "--instance");
+                var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
+                start.ArgumentList.Add("--installed");
+                start.ArgumentList.Add("--instance");
+                start.ArgumentList.Add(commandLine[index + 1]);
+                using var secondLaunch = Process.Start(start) ?? throw new InvalidOperationException("Second launch failed.");
+                await secondLaunch.WaitForExitAsync(_lifetime.Token).WaitAsync(TimeSpan.FromSeconds(15), _lifetime.Token);
+                Require(secondLaunch.ExitCode == 0 && AppWindow.IsVisible, "Second launch opens the running instance");
+            }
             if (verifyCollector)
             {
                 await ViewModel.RefreshAsync(_lifetime.Token);
@@ -36,12 +53,8 @@ public sealed partial class MainWindow
                     await VerifyRecordingAsync(sessions, _lifetime.Token);
                 if (Environment.GetCommandLineArgs().Contains("--verify-hardware"))
                     await VerifyHardwareAsync(_lifetime.Token);
-                if (Environment.GetCommandLineArgs().Contains("--verify-applications"))
-                    await VerifyApplicationsAsync(_lifetime.Token);
                 if (Environment.GetCommandLineArgs().Contains("--verify-analysis"))
                     await VerifyAnalysisAsync(sessions, _lifetime.Token);
-                if (Environment.GetCommandLineArgs().Contains("--verify-benchmarks"))
-                    await VerifyBenchmarksAsync(_lifetime.Token);
                 var args = Environment.GetCommandLineArgs();
                 var importIndex = Array.IndexOf(args, "--verify-report");
                 if (importIndex >= 0 && importIndex < args.Length - 1)
@@ -51,25 +64,49 @@ public sealed partial class MainWindow
             if (Environment.GetCommandLineArgs().Contains("--verify-tray"))
             {
                 Require(_tray?.IsRegistered == true, "Tray icon registration");
-                Require(_tray!.VerifyPopup(passive: true), "Passive tray popup");
-                Require(_tray.VerifyPopup(passive: false), "Compact tray window");
+                Require(_tray!.VerifyPopup(passive: true), "Passive tray popup shows four rows");
+                Require(_tray.VerifyPopup(passive: false), "Tray summary shows four rows and the dashboard button");
                 HideMain();
                 Require(!AppWindow.IsVisible && _tray?.IsRegistered == true, "Hide window while keeping the notification icon");
                 ShowMain();
             }
-            if (Environment.GetCommandLineArgs().Contains("--verify-surfaces"))
-            {
-                Log.Information("Verifying floating display windows");
-                Require(_extras is not null && await _extras.VerifySurfacesAsync(), "Widget and click-through overlay window lifecycle");
-                Log.Information("Floating display verification passed");
-            }
             if (Environment.GetCommandLineArgs().Contains("--verify-notification"))
                 Require(_tray?.Notify(T("AppTitle"), T("NotificationTestMessage"), warning: false) == true, "Native notification accepted");
 
-            foreach (var item in Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>())
+            var sections = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().ToArray();
+            Require(sections.Select(item => item.Tag).SequenceEqual(new object[] { "Dashboard", "History", "Sessions", "Batteries", "Settings" }),
+                "Five main navigation sections");
+            foreach (var item in sections)
             {
                 Navigation.SelectedItem = item;
-                Require(ViewModel.PageTitle == (string)item.Content && PageContent.Children.Count > 0, "Navigation and content");
+                Require(ViewModel.PageTitle == (string)item.Content && PageContent.Children.Count > 0 && !Navigation.IsBackEnabled,
+                    "Main navigation and content");
+            }
+
+            var versionIndex = Array.IndexOf(commandLine, "--verify-version");
+            foreach (var (page, section, back) in new[]
+            {
+                ("Live", "Dashboard", "Dashboard"), ("ChargingHistory", "Sessions", "Sessions"),
+                ("Statistics", "History", "History"), ("Compare", "History", "History"),
+                ("EnergyAnalysis", "History", "History"), ("Events", "History", "History"),
+                ("Health", "Batteries", "Batteries"), ("PackComparison", "Batteries", "Batteries"), ("Hardware", "Batteries", "Batteries"),
+                ("AdvancedSettings", "Settings", "Settings"), ("TraySettings", "Settings", "Settings"),
+                ("ReportsAndBackups", "Settings", "Settings"), ("NotificationSettings", "Settings", "Settings"),
+                ("RecordingSettings", "Settings", "AdvancedSettings"), ("LocalApiSettings", "Settings", "AdvancedSettings"),
+                ("DeviceSettings", "Settings", "AdvancedSettings"), ("Diagnostics", "Settings", "AdvancedSettings"),
+                ("About", "Settings", "AdvancedSettings")
+            })
+            {
+                GoTo(page);
+                Require(ViewModel.PageTitle == T(page) && PageContent.Children.Count > 0 && Navigation.IsBackEnabled &&
+                    Equals((Navigation.SelectedItem as NavigationViewItem)?.Tag, section), $"Detail navigation for {page}");
+                if (page == "About" && versionIndex >= 0)
+                {
+                    Require(versionIndex < commandLine.Length - 1 && PageContent.Children.OfType<TextBlock>()
+                        .Any(text => text.Text == ViewModel.Format("Version", commandLine[versionIndex + 1])), "Displayed release version");
+                }
+                NavigationBackRequested(Navigation, null!);
+                Require(ViewModel.PageTitle == T(back), $"Back from {page}");
             }
 
             var before = ViewModel.Preferences;
@@ -92,8 +129,6 @@ public sealed partial class MainWindow
 
             ViewModel.Preferences = before;
             ViewModel.UpdateLanguage();
-            foreach (var profile in Enum.GetValues<TooltipProfile>())
-                Require(DesktopPreferences.Fields(profile).Length > 0, "Tooltip profile");
             AppWindow.Resize(new(640, 480));
             await Task.Delay(150, _lifetime.Token);
             Log.Information("Desktop smoke test passed");
@@ -127,20 +162,6 @@ public sealed partial class MainWindow
         Require(ViewModel.Overview?.Live?.Snapshot.CapturedAt > first, "Portable collector still records with Dashboard hidden");
         ShowMain();
         Log.Information("Portable tray recording verification passed");
-    }
-
-    private static async Task VerifyPresentMonAsync(string executable, CancellationToken token)
-    {
-        Log.Information("Verifying PresentMon ETW capture");
-        using var capture = new PresentMonCapture();
-        capture.Update(new(true, executable, "powershell.exe"), wanted: true);
-        for (var attempt = 0; attempt < 65 && capture.Recent(DateTimeOffset.UtcNow).Length < 100; attempt++)
-            await Task.Delay(350, token);
-        var frames = capture.Recent(DateTimeOffset.UtcNow);
-        Require(frames.Length >= 100 && capture.Error is null &&
-            frames.All(frame => frame.Milliseconds is > 0 and <= 2000), FormattableString.Invariant(
-                $"PresentMon ETW frames ({frames.Length}, {capture.Error ?? "no reported error"})"));
-        Log.Information("PresentMon integration verification passed ({Frames} frame samples)", frames.Length);
     }
 
     private async Task VerifyImportAndBackupAsync(string file, CancellationToken token)
@@ -244,42 +265,6 @@ public sealed partial class MainWindow
             last.Frames.Where(frame => frame.Status == ProviderAvailability.Available).Select(frame => frame.Provider)));
     }
 
-    private async Task VerifyApplicationsAsync(CancellationToken token)
-    {
-        var get = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.TelemetryPreferences);
-        var saved = await ViewModel.RequestAsync<TelemetryPreferences>(get, token);
-        Require(!saved.TrackApplications, "Application telemetry is disabled by default");
-        var set = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.SaveTelemetryPreferences,
-            Telemetry: saved with { TrackApplications = true });
-        var active = await ViewModel.RequestAsync<TelemetryPreferences>(set, token);
-        Require(active.TrackApplications && active.ApplicationGeneration != saved.ApplicationGeneration, "User opt-in");
-        using var owner = System.Diagnostics.Process.GetCurrentProcess();
-        using var provider = new WindowsProcessProvider();
-        using var foreground = new ForegroundActivity();
-        Require(foreground.Start(), "Foreground event hook");
-        var at = DateTimeOffset.UtcNow;
-        var first = await Task.Run(() => provider.Read(at, owner.SessionId, 20, false, false, foreground.Take(), token), token);
-        Require(first.Any(process => process.Pid == owner.Id), "Owner-scoped real process capture");
-        await Task.Delay(TimeSpan.FromSeconds(1), token);
-        var now = DateTimeOffset.UtcNow;
-        var readings = await Task.Run(() => provider.Read(now, owner.SessionId, 20, false, false, foreground.Take(), token), token);
-        Require(readings.Any(process => process.Pid == owner.Id && process.ObservedSeconds > 0), "Real process timing");
-        var payload = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.SubmitInteractive,
-            Interactive: new(new(owner.SessionId, true, now), [], readings, active.ApplicationGeneration));
-        Require(await ViewModel.RequestAsync<bool>(payload, token), "Process submission");
-        var range = new HistoryWindow(at.AddMinutes(-1), now.AddSeconds(1));
-        var applications = await ReadApplicationsAsync(range, new(Search: "BatteryHistory.Desktop.exe"), 12, token);
-        Require(applications.Items.Length == 1, "Application resource query");
-        Require(await ViewModel.RequestAsync<bool>(new(CollectorProtocol.Version, CollectorOperation.DeleteApplicationHistory), token),
-            "Application history deletion");
-        await ViewModel.RequestAsync<bool>(payload, token);
-        var removed = await ReadApplicationsAsync(range, new(), 12, token);
-        var disabled = await ViewModel.RequestAsync<TelemetryPreferences>(get, token);
-        Require(removed.Items.Length == 0 && !disabled.TrackApplications &&
-            disabled.ApplicationGeneration != active.ApplicationGeneration, "Delete disabled recording and invalidated old frames");
-        Log.Information("Application smoke test passed");
-    }
-
     private async Task VerifyAnalysisAsync(SessionPage sessions, CancellationToken token)
     {
         var end = DateTimeOffset.UtcNow.AddSeconds(1);
@@ -295,32 +280,6 @@ public sealed partial class MainWindow
             start, end), token);
         Require(findings.ComparedSessions >= 0, "Local energy evaluation");
         Log.Information("Analysis smoke test passed");
-    }
-
-    private async Task VerifyBenchmarksAsync(CancellationToken token)
-    {
-        var spec = new BenchmarkSetup("Benchmark smoke", "Isolated verification", "sample", "test", "", 15, "", null);
-        Task<BenchmarkRun> Control(BenchmarkAction action, Guid? id = null) =>
-            ViewModel.RequestAsync<BenchmarkRun>(new(CollectorProtocol.Version, CollectorOperation.ControlBenchmark,
-                Benchmark: new(action, id, action == BenchmarkAction.Start ? spec : null)), token);
-        var run = await Control(BenchmarkAction.Start);
-        Require(run.State == BenchmarkState.Running, "Benchmark start");
-        await Task.Delay(TimeSpan.FromSeconds(2), token);
-        Require((await Control(BenchmarkAction.Pause, run.Id)).State == BenchmarkState.Paused, "Benchmark pause");
-        Require((await Control(BenchmarkAction.Resume, run.Id)).Intervals.Length == 2, "Benchmark resume");
-        await Task.Delay(TimeSpan.FromSeconds(2), token);
-        Require((await Control(BenchmarkAction.Finish, run.Id)).State == BenchmarkState.Finalizing, "Benchmark finish");
-        var until = DateTimeOffset.UtcNow.AddSeconds(9);
-        while (true)
-        {
-            var stored = await ViewModel.RequestAsync<BenchmarkRun>(new(CollectorProtocol.Version,
-                CollectorOperation.BenchmarkDetails, SessionId: run.Id), token);
-            if (stored is { State: BenchmarkState.Completed, Metrics: not null } && stored.ActiveSeconds > 0)
-                break;
-            Require(DateTimeOffset.UtcNow < until, "Benchmark results persisted");
-            await Task.Delay(TimeSpan.FromMilliseconds(300), token);
-        }
-        Log.Information("Benchmark smoke test passed");
     }
 
     private static void Require(bool expected, string check)

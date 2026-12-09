@@ -78,8 +78,7 @@ public static class EnergyAnalysis
     }
 
     public static ForecastReport Forecast(BatterySnapshot frame, EnergySession? current, int reserve, IReadOnlyList<PowerReading> measurements,
-        IReadOnlyList<EnergySession> history, int gapSeconds, string? scenario = null,
-        IReadOnlyCollection<EnergySession>? similarScenario = null)
+        IReadOnlyList<EnergySession> history, int gapSeconds)
     {
         var total = frame.Total;
         var usable = total.FullWh is > 0 and double full && total.RemainingWh is double remaining
@@ -102,8 +101,6 @@ public static class EnergyAnalysis
                 results.Add(Estimate(ForecastBasis.CurrentSession, usable.Value, rate, rate * .7,
                     Math.Max(rate * 1.25, current.PeakDischargeW ?? 0), current.CoveragePercent!.Value, 1));
             AddHistorical(results, ForecastBasis.ComparableHistory, history, frame, usable.Value);
-            if (scenario is not null && similarScenario is not null)
-                AddHistorical(results, ForecastBasis.Scenario, similarScenario, frame, usable.Value);
         }
         if (total.Charge == ChargeState.Charging && total.FullWh is double capacity && total.RemainingWh is double energy &&
             capacity >= energy && total.PowerW is > .5 and double chargingW)
@@ -114,7 +111,7 @@ public static class EnergyAnalysis
             var rolling = Recent(ForecastBasis.Charging, frame.CapturedAt, 5, typicalWork, measurements, gapSeconds, charging: true);
             charging = rolling ?? Estimate(ForecastBasis.Charging, typicalWork, chargingW, chargingW * .55, chargingW * 1.3, 0, 1);
         }
-        return new(reserve, [.. results], charging, scenario);
+        return new(reserve, [.. results], charging);
     }
 
     private static void AddHistorical(List<RuntimeEstimate> results, ForecastBasis basis, IEnumerable<EnergySession> sessions,
@@ -172,7 +169,7 @@ public static class EnergyAnalysis
     private static double Quantile(IReadOnlyList<double> sorted, double fraction) =>
         sorted[(int)Math.Round((sorted.Count - 1) * fraction)];
 
-    public static EnergyInsights Insights(PeriodStatistics stats, IReadOnlyList<SessionAnalysisData> sessions, ApplicationSummary[] apps)
+    public static EnergyInsights Insights(PeriodStatistics stats, IReadOnlyList<SessionAnalysisData> sessions)
     {
         var result = new List<EnergyInsight>();
         if (stats.StandbyWhPerHour is > 1 and double standby && stats.StandbySeconds >= 7200)
@@ -207,9 +204,6 @@ public static class EnergyAnalysis
             .OrderByDescending(group => group.Count()).Take(2).ToArray();
         if (profiles.Length == 2)
             Associate(InsightKind.ProfileAssociation, profiles[0], profiles[1], profiles[0].Key, profiles[1].Key);
-        foreach (var app in apps.Where(item => item.RunningSeconds >= 120 && (item.MeanCpu >= 10 || item.MeanGpu >= 15)).Take(4))
-            result.Add(new(app.ForegroundSeconds < app.RunningSeconds * .1 ? InsightKind.BackgroundActivity : InsightKind.BusyApplications,
-                app.MeanCpu, app.MeanGpu, app.ProcessCount, app.Executable));
         return new([.. result], valid.Length);
 
         void Associate(InsightKind kind, IEnumerable<SessionAnalysisData> first, IEnumerable<SessionAnalysisData> second,

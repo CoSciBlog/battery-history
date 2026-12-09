@@ -76,8 +76,7 @@ internal static class DiagnosticsCommand
             var result = 0;
             if (ipc)
             {
-                var client = new CollectorPipeClient(arguments.GetValueOrDefault("--instance") ?? CollectorPipe.DefaultInstance(args),
-                    arguments.ContainsKey("--installed"));
+                var client = new CollectorPipeClient(arguments.GetValueOrDefault("--instance") ?? CollectorPipe.DefaultInstance(args));
                 if (arguments.ContainsKey("--end-session"))
                 {
                     var reply = await client.RequestAsync(new(CollectorProtocol.Version, CollectorOperation.EndSession), token)

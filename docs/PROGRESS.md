@@ -1,5 +1,33 @@
 # Projektfortschritt
 
+## 09.12.2026 – 0.1.0-alpha.4 und leere Messansicht
+
+Die installierte Dienstversion `0.1.0-alpha.3` zeigte `0.1.0` an. Bei laufendem Windows-Dienst verweigerte Windows das Öffnen der Named Pipe durch den installierten Desktop. Damit konnte die Oberfläche keine Messwerte abrufen. Ob der alte Dienst in dieser Situation weiter in seine Datenbank schrieb, wurde nicht geprüft. `0.1.0-alpha.4` startet die Aufzeichnung im Prozess der installierten Benutzer-App und zeigt in der Info-Ansicht auch den Alpha-Zusatz. Der manuelle Wechsel mit vorhandenen Verlaufsdaten ist dokumentiert. [Benutzeranleitung](USER_GUIDE.md#von-der-dienstversion-wechseln)
+
+## 09.12.2026 – Navigation und Übersicht vereinfacht
+
+Die Seitenleiste enthält Übersicht, Verlauf, Sessions, Akkus und Einstellungen. Detailansichten sind thematisch zugeordnet. Die Übersicht zeigt Akkustand, Leistung, Restzeit und Sessionbeginn. Das Tray-Menü bietet vier Aktionen. Selten genutzte Optionen stehen in den erweiterten Einstellungen. [Benutzeranleitung](USER_GUIDE.md)
+
+## 09.12.2026 – Hinweis im Infobereich vereinfacht
+
+Beim Überfahren des Symbols zeigt Battery History Akkustand, Entladerate in Watt, Restlaufzeit und Sessionbeginn. Die vier Werte stammen aus der aktuellen Übersicht. Tooltip-Profile, Feldauswahl, Gruppen und Mini-Diagramme entfallen.
+
+## 09.12.2026 – Desktop-Widget entfernt
+
+Einstellungen, Tray-Eintrag, Fenster, Platzierungslogik und zusätzliche Messabfragen für das Desktop-Widget wurden entfernt. Die Desktop-App verarbeitet Windows-Benachrichtigungen über den Infobereich. Bisherige Widget- und Overlay-Einstellungen werden beim Laden ignoriert.
+
+## 09.12.2026 – Spielfunktionen entfernt
+
+Benchmark-Ansicht, Gaming-Overlay, globaler Overlay-Hotkey und FPS-Erfassung wurden aus Desktop, Collector und lokaler API entfernt. Die Pipe verwendet Protokollversion 3. Frühere Benchmarkläufe und Framezeiten bleiben in SQLite und lassen sich offline über `benchmarks` löschen. [Datenschutz](PRIVACY.md)
+
+## 09.12.2026 – Anwendungsüberwachung entfernt
+
+Die Ansicht **Anwendungen**, die Prozessmessung und alle Ausgaben der Anwendungsaktivität entfallen. Collector und Clients verwenden Protokollversion 2. Bisherige Daten verbleiben in SQLite und lassen sich über den Wartungsbereich `applications` löschen. [Datenschutz](PRIVACY.md)
+
+## 09.12.2026 – Autostart im Benutzerkonto
+
+Das Setup installiert Battery History im Benutzerprofil und aktiviert standardmäßig den Start bei der Anmeldung. Die Tray-App hostet die Aufzeichnung im selben Prozess. Ausblenden lässt sie weiterlaufen, und ein erneuter Start öffnet das bestehende Fenster. Der Wechsel von alten Dienstinstallationen und die Übernahme der SQLite-Sicherung sind dokumentiert. [Benutzeranleitung](USER_GUIDE.md) · [Architekturentscheidung](decisions/0011-user-background.md)
+
 ## 07.12.2026 – Teil 5, Abschlussreview
 
 Schema 10 schützt bestehende Daten bei der Migration, zählt Messwerte transaktional und nutzt SQLite für ausstehende Benchmark-Auswertungen. Die lokale Alpha 0.1.0-alpha.1 enthält drei ZIP-Dateien und drei Installer mit SHA-256-Prüfsummen. Release, Datenschutz, Benutzeranleitung und Hardwaretestplan sind dokumentiert. [Teil-5-Bericht](reports/PART_05_REPORT.md)

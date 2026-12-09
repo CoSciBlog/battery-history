@@ -97,16 +97,10 @@ public sealed partial class MainWindow
         return detail.Annotation is { Tags.Length: > 0 } annotation ? summary + Environment.NewLine + annotation.Tags : summary;
     }
 
-    internal void OpenCurrentSession()
-    {
-        ShowPage("Sessions");
-        if (ViewModel.Overview?.Session is { } session)
-            OpenSession(session.Id);
-    }
-
     private void OpenSession(Guid id)
     {
-        var back = _page == "Dashboard" || _page == "Live" ? _page : _page == "ChargingHistory" ? "ChargingHistory" : "Sessions";
+        SetBackPage(_page);
+        _page = "SessionDetails";
         _pageWork?.Cancel();
         _pageWork?.Dispose();
         _pageWork = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
@@ -116,7 +110,6 @@ public sealed partial class MainWindow
         ViewModel.PageTitle = T("SessionDetails");
         PageContent.Children.Clear();
         PageScroll.ChangeView(null, 0, null, disableAnimation: true);
-        PageContent.Children.Add(Button(T("Back"), (_, _) => GoTo(back, force: true)));
 
         _ = QueryAsync(async token =>
         {
@@ -188,12 +181,6 @@ public sealed partial class MainWindow
             (ViewModel.EnumText(HardwareProvider.Wifi), OffOrOn(data.Wifi)),
             (ViewModel.EnumText(HardwareProvider.Bluetooth), OffOrOn(data.Bluetooth)),
             (ViewModel.EnumText(HardwareProvider.Wwan), OffOrOn(data.Wwan)))));
-        var apps = Section(T("Applications"), Text(T("AppEnergyUnavailable"), secondary: true));
-        foreach (var app in data.Applications)
-            apps.Children.Add(Text(ApplicationLine(app)));
-        if (data.Applications.Length == 0)
-            apps.Children.Add(Text(T("NoAppData")));
-        PageContent.Children.Add(apps);
         var timeline = Section(T("SharedTimeline"));
         foreach (var (provider, metric) in new[] { (HardwareProvider.Cpu, HardwareMetric.CpuUsage), (HardwareProvider.Gpu, HardwareMetric.GpuUsage) })
         {
@@ -203,27 +190,12 @@ public sealed partial class MainWindow
             timeline.Children.Add(Panel(chart));
             chart.UpdateHardware(ViewModel, metric, range, history);
         }
-        if (data.Applications.FirstOrDefault(app => app.ForegroundSeconds > 0) is { } top)
-        {
-            var activity = await ViewModel.RequestAsync<ApplicationDetails>(new(CollectorProtocol.Version,
-                CollectorOperation.ApplicationDetails, range.Start, range.End, ApplicationId: top.Id), token);
-            token.ThrowIfCancellationRequested();
-            var chart = new HistoryChart { Height = 220 };
-            var points = activity.Activity.Select(item => new HistoryPoint(item.At, item.At, item.ForegroundSeconds,
-                item.ForegroundSeconds, item.ForegroundSeconds, 1, false)).ToArray();
-            timeline.Children.Add(Panel(chart));
-            chart.UpdateActivity(ViewModel, ViewModel.Format("ForegroundTimeline", top.Executable), range, new(points, []));
-        }
         var changes = data.Events.Select(item => (item.At, Text: HardwareEventLine(item)))
-            .Concat((data.ApplicationEvents ?? []).Select(item => (item.At, Text: ApplicationEventLine(item))))
             .OrderBy(item => item.At);
         foreach (var item in changes)
             timeline.Children.Add(Text(item.Text));
         PageContent.Children.Add(timeline);
     }
-
-    private string ApplicationEventLine(ApplicationEvent item) =>
-        ViewModel.Format(item.IsStart ? "AppStarted" : "AppEnded", Date(item.At), item.Executable);
 
     private async Task<bool> SaveAnnotationAsync(Guid id, string note, string tags, CancellationToken pageToken)
     {

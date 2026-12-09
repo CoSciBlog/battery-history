@@ -9,18 +9,18 @@ using Microsoft.Extensions.Hosting;
 
 namespace BatteryHistory.Collector;
 
-internal sealed record PipeEndpoint(string Instance, SecurityIdentifier Client, SecurityIdentifier Owner);
+internal sealed record PipeEndpoint(string Instance, SecurityIdentifier Owner);
 
 internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, CollectorRuntime runtime,
     RecordingOptions options, TimeProvider clock, IDesktopHistory desktop, RecordingControl recording,
-    StoragePaths paths, HardwareCollector hardware, IHardwareHistory hardwareHistory, IApplicationHistory applications,
-    EnergyQueries energy, IBenchmarkStore benchmarks, BenchmarkCoordinator benchmark, IReportArchive reports,
+    StoragePaths paths, HardwareCollector hardware, IHardwareHistory hardwareHistory,
+    EnergyQueries energy, IReportArchive reports,
     ReportImportStaging imports, DatabaseBackups backups) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var name = CollectorPipe.Name(endpoint.Client, endpoint.Instance);
-        var acl = CollectorPipe.Security(endpoint.Owner, endpoint.Client);
+        var name = CollectorPipe.Name(endpoint.Owner, endpoint.Instance);
+        var acl = CollectorPipe.Security(endpoint.Owner, endpoint.Owner);
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -59,9 +59,9 @@ internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, Col
                 using var identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
                 var isNetwork = identity?.Groups?.Any(group =>
                     group is SecurityIdentifier sid && sid.IsWellKnown(WellKnownSidType.NetworkSid)) == true;
-                allowed = CollectorPipe.MayRead(identity?.User, endpoint.Client, isNetwork);
+                allowed = CollectorPipe.MayRead(identity?.User, endpoint.Owner, isNetwork);
             });
-            reply = allowed ? Dispatch(request, request.Operation is CollectorOperation.SubmitInteractive or CollectorOperation.SubmitBenchmarkFrames
+            reply = allowed ? Dispatch(request, request.Operation == CollectorOperation.SubmitInteractive
                 ? CollectorPipe.GetLocalClientSession(pipe) : null, token) : CollectorProtocol.Failure("access-denied");
         }
         catch (Exception exception) when (exception is JsonException or InvalidDataException)
@@ -127,8 +127,7 @@ internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, Col
                 CollectorOperation.SetRecording when request.Recording is { } preference && recording.Valid(preference) =>
                     SetRecording(preference),
                 CollectorOperation.Hardware => CollectorProtocol.Success(hardware.Overview()),
-                CollectorOperation.TelemetryPreferences => CollectorProtocol.Success(recording.Value.Paused
-                    ? hardware.Preferences with { ApplicationGeneration = null } : hardware.Preferences),
+                CollectorOperation.TelemetryPreferences => CollectorProtocol.Success(hardware.Preferences),
                 CollectorOperation.SaveTelemetryPreferences when request.Telemetry is { } telemetry && telemetry.IsValid() =>
                     SetTelemetry(telemetry),
                 CollectorOperation.HardwareEvents =>
@@ -138,31 +137,11 @@ internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, Col
                     CollectorProtocol.Success(hardwareHistory.ReadHardwareSeries(from, until, series, request.Limit, token)),
                 CollectorOperation.SubmitInteractive when request.Interactive is { } submitted && clientSession is int session =>
                     CollectorProtocol.Success(hardware.Submit(submitted, session)),
-                CollectorOperation.Applications when (request.Applications ?? new()) is { } appFilter && ValidAppFilter(appFilter) =>
-                    CollectorProtocol.Success(applications.ReadApplications(hardware.OperatorKey, from, until,
-                        appFilter, Math.Min(request.Limit, 48), token)),
-                CollectorOperation.ApplicationDetails when request.ApplicationId is > 0 and long app =>
-                    CollectorProtocol.Success(applications.ReadApplication(hardware.OperatorKey, app, from, until, token)),
-                CollectorOperation.ClassifyApplication when request.Classification is { Id: > 0 } label &&
-                    Enum.IsDefined(label.Category) && (label.CustomCategory is null ||
-                        label.CustomCategory.Length <= 80 && !label.CustomCategory.Any(char.IsControl)) =>
-                    CollectorProtocol.Success(applications.SaveClassification(hardware.OperatorKey, label)),
-                CollectorOperation.DeleteApplicationHistory => CollectorProtocol.Success(hardware.DeleteApplicationHistory()),
                 CollectorOperation.HistoricalStatistics => CollectorProtocol.Success(energy.Statistics(from, until, token)),
                 CollectorOperation.Forecasts => CollectorProtocol.Success(energy.Forecast(token)),
                 CollectorOperation.SessionAnalysis when request.SessionId is Guid analysisId =>
                     CollectorProtocol.Success(energy.Session(analysisId, token)),
                 CollectorOperation.EnergyInsights => CollectorProtocol.Success(energy.Insights(from, until, token)),
-                CollectorOperation.ApplicationEvents =>
-                    CollectorProtocol.Success(applications.ReadApplicationEvents(hardware.OperatorKey, from, until, request.Limit, token)),
-                CollectorOperation.Benchmarks => CollectorProtocol.Success(benchmarks.ReadBenchmarks(from, until, Math.Min(request.Limit, 24))),
-                CollectorOperation.BenchmarkDetails when request.SessionId is Guid benchmarkId =>
-                    CollectorProtocol.Success(benchmarks.GetBenchmark(benchmarkId)),
-                CollectorOperation.ActiveBenchmark => CollectorProtocol.Success(new ActiveBenchmarkReply(benchmark.Active)),
-                CollectorOperation.ControlBenchmark when request.Benchmark is { } action && Enum.IsDefined(action.Action) =>
-                    benchmark.Control(action) is { } run ? CollectorProtocol.Success(run) : CollectorProtocol.Failure("benchmark-state"),
-                CollectorOperation.SubmitBenchmarkFrames when request.Frames is { } frames && clientSession is int senderSession =>
-                    CollectorProtocol.Success(benchmark.Submit(frames, senderSession)),
                 CollectorOperation.BeginReportImport when request.ReportHeader is { } header =>
                     imports.Begin(header) is Guid importId ? CollectorProtocol.Success(importId) : CollectorProtocol.Failure("invalid-import"),
                 CollectorOperation.AppendReportImport when request.Import is { } chunk =>
@@ -218,10 +197,6 @@ internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, Col
         ValidMinimum(filter.MinimumChargeWatts) && ValidMinimum(filter.MinimumDischargeWatts);
 
     private static bool ValidMinimum(double? value) => value is null || value >= 0 && value <= 1_000_000;
-
-    private static bool ValidAppFilter(ApplicationFilter filter) => filter.Page is >= 0 and <= 10000 &&
-        filter.Search is null or { Length: <= 120 } && Enum.IsDefined(filter.Sort) &&
-        (filter.Category is null || Enum.IsDefined(filter.Category.Value));
 
     private static object Capabilities(BatterySnapshot? snapshot) => new
     {

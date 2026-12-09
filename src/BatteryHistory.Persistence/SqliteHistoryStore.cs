@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace BatteryHistory.Persistence;
 
 public sealed partial class SqliteHistoryStore(SqliteDatabase database) : IHistoryStore, IDesktopHistory, IHardwareHistory,
-    IApplicationHistory, IEnergyAnalysisStore, IBenchmarkStore, IReportArchive
+    IEnergyAnalysisStore, IReportArchive
 {
     public void Initialize() => database.Initialize();
 

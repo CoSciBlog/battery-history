@@ -9,21 +9,31 @@ Die Schema-10-Suite prüft Upgrade-Sicherung, unveränderte Altdatei, exklusive 
 ./scripts/Measure-Performance.ps1 -Seconds 20
 ```
 
-Für den Datenbanklasttest starte die gebaute `BatteryHistory.Diagnostics.exe` mit `--verify-history-load` und dem Pfad zu einem neuen Ausgabeordner. Die ZIP-Prüfung validiert Hashes, Pflichtdateien, die Architektur der Payloads und den Ausschluss lokaler Daten. Native ARM64- und SCM-Abnahme erfolgen getrennt. [Hardwaretestplan](HARDWARE_TEST_PLAN.md)
+Für den Datenbanklasttest starte die gebaute `BatteryHistory.Diagnostics.exe` mit `--verify-history-load` und dem Pfad zu einem neuen Ausgabeordner. Die ZIP-Prüfung validiert Hashes, Pflichtdateien, die Architektur der Payloads und den Ausschluss lokaler Daten. Native ARM64-Ausführung und der Windows-Anmeldezyklus werden getrennt geprüft. [Hardwaretestplan](HARDWARE_TEST_PLAN.md)
+
+In einer interaktiven Windows-Sitzung prüft dieser Aufruf den verborgenen Start, weitere Messungen im Hintergrund und das Öffnen des Fensters bei erneutem Start. Der Test verwendet ein eigenes Verzeichnis und einen eigenen Pipe-Endpunkt.
+
+```powershell
+$instance = 'verify-bg-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+$root = Join-Path $PWD "artifacts/desktop-tests/$instance"
+$desktop = 'src/BatteryHistory.Desktop/bin/x64/Debug/net10.0-windows10.0.19041.0/win-x64/BatteryHistory.Desktop.exe'
+$options = @('--installed','--background','--smoke-test','--verify-background','--verify-collector','--verify-tray','--instance',$instance,'--storage-root',('"{0}"' -f $root))
+$run = Start-Process $desktop -ArgumentList $options -WindowStyle Hidden -Wait -PassThru
+if ($run.ExitCode -ne 0) { throw "Hintergrundtest fehlgeschlagen. Logs unter $root/logs." }
+```
 
 ## Teil 4
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts | Out-Null
 powercfg /batteryreport /xml /output artifacts/battery-report-fixture.xml
-./scripts/Test-Desktop.ps1 -VerifyTray -VerifySurfaces -VerifyBenchmarks -VerifyNotification -ReportFile artifacts/battery-report-fixture.xml
+./scripts/Test-Desktop.ps1 -VerifyTray -VerifyNotification -ReportFile artifacts/battery-report-fixture.xml
 ./scripts/Test-LocalApi.ps1
-./scripts/Test-PresentMon.ps1 -PresentMon '<Pfad zur geprüften PresentMon-2.6.1-x64-EXE>'
 ./scripts/Publish-Portable.ps1 -Architecture x64
 ./scripts/Test-Portable.ps1 -Package '<unbenutzter Ausgabeordner des portablen Pakets>'
 ```
 
-Diese Prüfungen benötigen eine lokale Windows-Sitzung. Der FPS-Test verwendet eine kurzlebige WPF-Animation und vorhandene ETW-Rechte. XML-Liveberichte können Geräteinformationen enthalten. Testdatenbanken, Rohberichte und Protokolle bleiben unter `artifacts/`. Jedes Skript meldet seinen eigenen Nachweisordner.
+Diese Prüfungen benötigen eine lokale Windows-Sitzung. XML-Liveberichte können Geräteinformationen enthalten. Testdatenbanken, Rohberichte und Protokolle bleiben unter `artifacts/`. Jedes Skript meldet seinen eigenen Nachweisordner.
 
 `./scripts/Test.ps1 -Coverage` führt die fünf xUnit-Projekte mit Microsoft Testing Platform aus und schreibt TRX- und Cobertura-Dateien unter `artifacts/TestResults`. Die Tests prüfen Modulgrenzen, die drei Speichermodi, gültige und ungültige Einstellungen, strukturierte Logs sowie Migration und SQLite-Integrität.
 
@@ -47,4 +57,4 @@ Die automatischen Mehrakku-Tests verwenden zwei getrennte Pack-IDs. Ein historis
 
 ## Teil 3
 
-`./scripts/Test-Desktop.ps1 -VerifyHardware -VerifyApplications -VerifyAnalysis -VerifyAgent -VerifyTray` prüft Hardware, Prozessdaten, Abfrage der Analyse-Seiten und den eigenständigen Agent. Der Test verwendet eine separate Datenbank und löscht die dort erfassten Prozessdaten. Die xUnit-Prüfung deckt Hardware-Parsing, PID-Gruppierung, Zugriffstrennung, Mindestabdeckung, Prognosen, Verdichtung und Rollback ab. Die 32-Bit-Berichte liegen in `artifacts/TestResults/Part03-x86/`. [Teil-3-Bericht](reports/PART_03_REPORT.md)
+`./scripts/Test-Desktop.ps1 -VerifyHardware -VerifyAnalysis -VerifyAgent -VerifyTray` prüft Hardware, Analyse-Seiten und den eigenständigen Agent mit separater Datenbank. `./scripts/Test-LocalApi.ps1` prüft außerdem HTTP 404 für die früheren Anwendungs- und Benchmark-Endpunkte.

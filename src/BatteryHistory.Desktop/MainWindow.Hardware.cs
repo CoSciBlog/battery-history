@@ -109,8 +109,6 @@ public sealed partial class MainWindow
         var edits = settings.Providers.Select(item => (item.Provider,
             Enabled: new CheckBox { Content = ViewModel.EnumText(item.Provider), IsChecked = item.Enabled },
             Seconds: Numeric("SampleSeconds", item.Seconds, 5, 300))).ToArray();
-        var tracking = new CheckBox { Content = T("TrackApps"), IsChecked = settings.TrackApplications };
-        var sample = Numeric("ProcessSeconds", settings.ProcessSeconds, 10, 120);
         var reserve = Numeric("ForecastReserveSetting", settings.ReservePercent, 0, 40);
         var retention = settings.Retention ?? new();
         var raw = Numeric("RawDays", retention.RawDays, 1, 365);
@@ -119,8 +117,6 @@ public sealed partial class MainWindow
         var hourly = Numeric("HourDays", retention.HourDays, 4, 7300);
         var rows = new List<UIElement> { Text(T("TelemetrySettingsBody"), secondary: true) };
         rows.AddRange(edits.Select(edit => Wrap(edit.Enabled, edit.Seconds)));
-        rows.Add(Section(T("AppPrivacy"), Text(T("AppPrivacyBody"), secondary: true), Wrap(tracking, sample),
-            Button(T("DeleteAppHistory"), async (_, _) => await DeleteApplicationHistoryAsync(work))));
         rows.Add(Section(T("Retention"), Text(T("RetentionBody"), secondary: true), Wrap(raw, minute, five, hourly)));
         rows.Add(Section(T("Forecast"), reserve));
         rows.Add(Button(T("SaveTelemetry"), async (_, _) => await QueryAsync(async token =>
@@ -129,8 +125,7 @@ public sealed partial class MainWindow
             {
                 Providers = edits.Select(edit => new ProviderPreference(edit.Provider, edit.Enabled.IsChecked == true,
                     Integer(edit.Seconds))).ToArray(),
-                TrackApplications = tracking.IsChecked == true,
-                ProcessSeconds = Integer(sample), ReservePercent = Integer(reserve),
+                ReservePercent = Integer(reserve),
                 Retention = new(Integer(raw), Integer(minute), Integer(five), Integer(hourly))
             };
             if (!next.IsValid())

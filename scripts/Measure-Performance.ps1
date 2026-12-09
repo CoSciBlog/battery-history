@@ -4,7 +4,7 @@
 param(
     [ValidateSet('Debug','Release')][string]$Configuration = 'Release',
     [ValidateRange(10,300)][int]$Seconds = 20,
-    [ValidateSet('Baseline','Collector','Tray','Desktop','Widget','Overlay')][string[]]$Scenarios = @('Baseline','Collector','Tray','Desktop','Widget','Overlay')
+    [ValidateSet('Baseline','Collector','Tray','Desktop')][string[]]$Scenarios = @('Baseline','Collector','Tray','Desktop')
 )
 
 . "$PSScriptRoot/Development.ps1"
@@ -16,7 +16,7 @@ if (-not (Test-Path -LiteralPath $collector) -or -not (Test-Path -LiteralPath $d
 
 function Measure-ProcessState([Diagnostics.Process]$process) {
     $process.Refresh()
-    if ($process.HasExited) { throw 'A benchmark process exited early.' }
+    if ($process.HasExited) { throw 'A process under measurement exited early.' }
     $raw = Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter "IDProcess=$($process.Id)" | Select-Object -First 1
     [pscustomobject]@{
         Cpu = $process.TotalProcessorTime.TotalSeconds; Work = $process.WorkingSet64
@@ -40,8 +40,7 @@ $results = foreach ($scenario in $Scenarios) {
             $parts += $sampler
             if ($scenario -ne 'Collector') {
                 $config = [IO.Directory]::CreateDirectory((Join-Path $root 'config')).FullName
-                @{ StartHidden = $scenario -ne 'Desktop'; CloseToTray = $false;
-                   Widget = @{ StartVisible = $scenario -eq 'Widget' }; Overlay = @{ StartVisible = $scenario -eq 'Overlay'; AlwaysOnTop = $true; ClickThrough = $true } } |
+                @{ StartHidden = $scenario -ne 'Desktop'; CloseToTray = $false } |
                     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $config 'desktop.json') -Encoding utf8NoBOM
                 $window = Start-Process $desktop -ArgumentList @('--instance',$instance,'--storage-root',('"{0}"' -f $root)) -PassThru
                 $parts += $window

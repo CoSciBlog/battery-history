@@ -11,8 +11,7 @@ try
     var config = LocalApiConfiguration.Read(configPath);
     if (!config.Enabled)
         return 0;
-    var installed = args.Contains("--installed", StringComparer.OrdinalIgnoreCase);
-    var client = new CollectorPipeClient(Argument("--instance") ?? CollectorPipe.DefaultInstance(args), installed);
+    var client = new CollectorPipeClient(Argument("--instance") ?? CollectorPipe.DefaultInstance(args));
 
     var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
     {

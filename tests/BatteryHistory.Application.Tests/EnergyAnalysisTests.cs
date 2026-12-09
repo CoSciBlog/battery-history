@@ -65,12 +65,12 @@ public sealed class EnergyAnalysisTests
             return new SessionAnalysisData(Guid.NewGuid(), Now.AddDays(-index), Now, 1800, 80, 40, 50, 5,
                 low ? -8 : -12, 14, 95, ["pack"], null, null, null, null, null,
                 new(low ? 30 : 80, 85, 1800, 100), new(low ? 60 : 120, 120, 1800, 100),
-                low ? "Balanced" : "Performance", true, null, null, 95, [], []);
+                low ? "Balanced" : "Performance", true, null, null, 95, []);
         }).ToArray();
         var stats = EnergyAnalysis.Statistics([], Now.AddDays(-8), Now);
-        Assert.Contains(EnergyAnalysis.Insights(stats, candidates, []).Items, item =>
+        Assert.Contains(EnergyAnalysis.Insights(stats, candidates).Items, item =>
             item.Kind == InsightKind.RefreshAssociation && item.Observations == 6);
-        Assert.DoesNotContain(EnergyAnalysis.Insights(stats, candidates.Take(5).ToArray(), []).Items,
+        Assert.DoesNotContain(EnergyAnalysis.Insights(stats, candidates.Take(5).ToArray()).Items,
             item => item.Kind is InsightKind.RefreshAssociation or InsightKind.BrightnessAssociation);
     }
 

@@ -84,9 +84,7 @@ public sealed partial class MainWindow
             entries = entries.Append(charging);
         foreach (var item in entries)
         {
-            var scenario = item.Basis == ForecastBasis.Scenario && report.ScenarioCategory is { } category
-                ? " · " + (Enum.TryParse<ApplicationCategory>(category, out var known) ? ViewModel.EnumText(known) : category) : "";
-            forecast.Children.Add(Panel(Section(ViewModel.EnumText(item.Basis) + scenario,
+            forecast.Children.Add(Panel(Section(ViewModel.EnumText(item.Basis),
                 Text(ViewModel.Format("ForecastBand", Duration(item.TypicalSeconds), Duration(item.MinimumSeconds),
                     Duration(item.MaximumSeconds))),
                 Text(ViewModel.Format("ForecastQuality", ViewModel.EnumText(item.Confidence), N(item.PowerW, "W"),
@@ -102,8 +100,6 @@ public sealed partial class MainWindow
         InsightKind.BrightnessAssociation or InsightKind.RefreshAssociation or InsightKind.ProfileAssociation =>
             ViewModel.Format("Association", ViewModel.EnumText(finding.Kind), finding.Label, N(finding.First, "W"),
                 finding.Comparison, N(finding.Second, "W"), finding.Observations),
-        InsightKind.BusyApplications or InsightKind.BackgroundActivity =>
-            ViewModel.Format("AppInsight", ViewModel.EnumText(finding.Kind), finding.Label, N(finding.First, "%"), N(finding.Second, "%")),
         InsightKind.StandbyDrain => ViewModel.Format("StandbyInsight", N(finding.First, "Wh/h")),
         InsightKind.CapacityChange => ViewModel.Format("CapacityInsight", N(finding.First, T("PercentageUnit")), N(finding.Second, "%")),
         _ => ViewModel.Format("NumericInsight", ViewModel.EnumText(finding.Kind), N(finding.First, "W"),
@@ -180,8 +176,7 @@ public sealed partial class MainWindow
         }
         period.SelectionChanged += (_, _) => custom.Visibility = period.SelectedIndex == 15 ? Visibility.Visible : Visibility.Collapsed;
         PageContent.Children.Add(Text(T("ComparePick"), secondary: true));
-        PageContent.Children.Add(Wrap(period, Button(T("Refresh"), async (_, _) => await QueryAsync(Load, work)),
-            Button(T("CompareBatteries"), (_, _) => BuildPage("PackComparison"))));
+        PageContent.Children.Add(Wrap(period, Button(T("Refresh"), async (_, _) => await QueryAsync(Load, work))));
         PageContent.Children.Add(custom);
         PageContent.Children.Add(source);
         PageContent.Children.Add(Button(T("CompareSessions"), async (_, _) => await QueryAsync(CompareSessions, work)));
@@ -221,8 +216,7 @@ public sealed partial class MainWindow
         Row(ViewModel.EnumText(HardwareMetric.PowerScheme), item.PowerProfile ?? T("Unknown")),
         Row(ViewModel.EnumText(HardwareProvider.Wifi), OffOrOn(item.Wifi)),
         Row(ViewModel.EnumText(HardwareProvider.Bluetooth), OffOrOn(item.Bluetooth)), Row(T("Health"), N(item.Health, "%")),
-        Row(T("Tags"), string.IsNullOrEmpty(item.Tags) ? T("Unknown") : item.Tags),
-        string.Join(", ", item.Applications.Take(6).Select(app => app.Executable + " · " + (app.CustomCategory ?? ViewModel.EnumText(app.Category))))
+        Row(T("Tags"), string.IsNullOrEmpty(item.Tags) ? T("Unknown") : item.Tags)
     });
 
     private string Row(string label, string value) => ViewModel.Format("TooltipRow", label, value);

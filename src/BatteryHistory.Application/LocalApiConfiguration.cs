@@ -6,7 +6,7 @@ using BatteryHistory.Contracts;
 namespace BatteryHistory.Application;
 
 public sealed record LocalApiConfiguration(bool Enabled = false, int Port = 48761,
-    bool AllowApplications = false, string? TokenHash = null)
+    string? TokenHash = null)
 {
     public bool IsValid() => Port is >= 1024 and <= 65535 && (TokenHash is null ||
         TokenHash.Length == 64 && TokenHash.All(char.IsAsciiHexDigit)) && (!Enabled || TokenHash is not null);

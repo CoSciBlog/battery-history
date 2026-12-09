@@ -32,9 +32,6 @@ public sealed partial class HistoryChart : UserControl
         bool compact = false) => UpdateCore(model, model.EnumText(metric), HardwareMetrics.Unit(metric),
             HardwareMetrics.Unit(metric) == "%", false, range, series, ChartDisplay.Line, false, false, true, compact, null, null, true);
 
-    internal void UpdateActivity(ShellViewModel model, string title, HistoryWindow range, HistorySeries series) =>
-        UpdateCore(model, title, "s", false, true, range, series, ChartDisplay.Bars, false, false, false, false, null, null, true);
-
     private void UpdateCore(ShellViewModel model, string title, string unit, bool percentage, bool isEnergy, HistoryWindow range,
         HistorySeries? series, ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact,
         HistorySeries? comparison, string? comparisonName, bool includeMean)
@@ -119,7 +116,7 @@ public sealed partial class HistoryChart : UserControl
         if (points.Length > 0 && !compact)
         {
             var count = points.Sum(point => (long)point.Count);
-            Summary.Text = model.Format(unit == "s" ? "ActivitySummary" : isEnergy ? "EnergySummary" : "SeriesSummary",
+            Summary.Text = model.Format(isEnergy ? "EnergySummary" : "SeriesSummary",
                 model.Number(isEnergy ? points.Sum(point => point.Mean)
                     : points.Sum(point => point.Mean * point.Count) / count, unit),
                 model.Number(points.Min(point => point.Minimum), unit), model.Number(points.Max(point => point.Maximum), unit), count);

@@ -68,8 +68,8 @@ public sealed record RetentionPreference(int RawDays = 30, int MinuteDays = 90, 
         && HourDays > FiveMinuteDays && HourDays <= 7300;
 }
 
-public sealed record TelemetryPreferences(ProviderPreference[] Providers, bool TrackApplications = false,
-    int ProcessSeconds = 15, int ReservePercent = 10, RetentionPreference? Retention = null, Guid? ApplicationGeneration = null)
+public sealed record TelemetryPreferences(ProviderPreference[] Providers,
+    int ReservePercent = 10, RetentionPreference? Retention = null)
 {
     public static TelemetryPreferences Default() => new(Enum.GetValues<HardwareProvider>().Select(provider =>
         new ProviderPreference(provider, true, provider switch
@@ -84,7 +84,7 @@ public sealed record TelemetryPreferences(ProviderPreference[] Providers, bool T
     public bool IsValid() => Providers is { Length: 13 } && Providers.All(preference => preference is not null &&
         Enum.IsDefined(preference.Provider) && preference.Seconds is >= 5 and <= 300)
         && Providers.Select(preference => preference.Provider).Distinct().Count() == Providers.Length
-        && ProcessSeconds is >= 10 and <= 120 && ReservePercent is >= 0 and <= 40 && (Retention is null || Retention.IsValid());
+        && ReservePercent is >= 0 and <= 40 && (Retention is null || Retention.IsValid());
 
     public ProviderPreference For(HardwareProvider provider) => Array.Find(Providers, item => item.Provider == provider)
         ?? new(provider, false, 15);

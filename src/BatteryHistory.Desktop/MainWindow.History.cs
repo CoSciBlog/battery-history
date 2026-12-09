@@ -114,8 +114,6 @@ public sealed partial class MainWindow
             _ = QueryAsync(Load, pageToken);
         };
         PageContent.Children.Add(Wrap(compare ? [metric, period, batteries, comparison] : [metric, period, batteries]));
-        if (compare)
-            PageContent.Children.Add(Button(T("Back"), (_, _) => GoTo("Compare", force: true)));
         PageContent.Children.Add(custom);
         PageContent.Children.Add(Panel(chart));
         PageContent.Children.Add(details);
@@ -174,12 +172,9 @@ public sealed partial class MainWindow
             var series = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
             var hardware = await ViewModel.RequestAsync<HardwareEvent[]>(new(CollectorProtocol.Version,
                 CollectorOperation.HardwareEvents, range.Start, range.End, 96), token);
-            var application = await ViewModel.RequestAsync<ApplicationEvent[]>(new(CollectorProtocol.Version,
-                CollectorOperation.ApplicationEvents, range.Start, range.End, 96), token);
             token.ThrowIfCancellationRequested();
             var rows = series.Markers.Select(marker => (marker.At, Text: MarkerLine(marker)))
                 .Concat(hardware.Select(item => (item.At, Text: HardwareEventLine(item))))
-                .Concat(application.Select(item => (item.At, Text: ApplicationEventLine(item))))
                 .OrderByDescending(item => item.At).Take(128).Select(item => item.Text).ToArray();
             list.ItemsSource = rows;
             hint.Text = rows.Length == 0 ? T("NoEvents") : ViewModel.Format("EventCount", rows.Length);
