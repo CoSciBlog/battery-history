@@ -48,6 +48,50 @@ public sealed class CollectorPipeClient(string instance = "development")
         return CollectorProtocol.Failure("unavailable");
     }
 
+    public async Task<(long Rows, string? Error)> CopyHistoryExportAsync(HistoryExportRequest request, TextWriter destination,
+        CancellationToken token)
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User ?? throw new InvalidOperationException("Windows user SID unavailable.");
+        using var handshake = CancellationTokenSource.CreateLinkedTokenSource(token);
+        handshake.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            await using var pipe = await ConnectAsync(CollectorPipe.ExportName(user, instance), handshake.Token).ConfigureAwait(false);
+            if (!user.Equals(pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier))))
+                return (0, "untrusted-server");
+            await CollectorProtocol.WriteAsync(pipe, request, handshake.Token).ConfigureAwait(false);
+
+            long rows = 0;
+            while (true)
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                var reply = await CollectorProtocol.ReadAsync<CollectorReply>(pipe, timeout.Token).ConfigureAwait(false);
+                if (reply.Version != CollectorProtocol.Version)
+                    return (0, "version");
+                if (reply.Error is { } error)
+                    return (0, error);
+                if (reply.ReadData<HistoryExportChunk>() is not { Rows: >= 0 and <= 128, Csv: not null } chunk ||
+                    !chunk.Complete && chunk.Rows == 0)
+                    return (0, "invalid-response");
+
+                await destination.WriteAsync(chunk.Csv.AsMemory(), token).ConfigureAwait(false);
+                rows += chunk.Rows;
+                if (chunk.Complete)
+                    return (rows, null);
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return (0, "unavailable");
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidDataException)
+        {
+            return (0, "invalid-response");
+        }
+    }
+
     private static async Task<NamedPipeClientStream> ConnectAsync(string name, CancellationToken token)
     {
         while (true)

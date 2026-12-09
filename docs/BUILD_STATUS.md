@@ -1,5 +1,16 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.5
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Umgebung und Restore geprüft. Debug-Build erfolgreich, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | Alle 58 Tests mit Coverage bestanden. Geprüft wurden Umfang, Zeitgrenzen, Session-Zuordnung und verdichtete Tagesintervalle. |
+| Laufzeit x64 | Unter Windows 11 erzeugten die App-Dateien des Setups im isolierten Benutzerbetrieb sowie das portable ZIP gültige CSV-Dateien für alle drei Exportarten. Die Tests prüften auch leere Exporte, Infobereich und Versionsanzeige. Der Windows-Speicherdialog wurde geöffnet und zeigte den CSV-Dateityp. |
+| Laufzeit x86 | Das portable ZIP bestand unter Windows 11 x64 in der 32-Bit-Kompatibilitätsschicht. Der Laufzeittest prüfte alle drei Exporte, die Versionsanzeige und das saubere Beenden. |
+| Pakete x64, x86 und ARM64 | Drei portable ZIPs und drei unsignierte Setups mit .NET 10.0.15 gebaut. Alle SHA-256-Prüfsummen und die PE-Zielarchitektur der jeweiligen ZIP-Programme wurden geprüft. Die Programme in allen Setup-Payloads melden `0.1.0-alpha.5`. |
+| Weitere Abnahme | Setup-Installation, Update und Deinstallation im vollständigen Ablauf sowie native ARM64- und Windows-10-Laufzeittests stehen aus. |
+
 ## 09.12.2026 – 0.1.0-alpha.4
 
 | Prüfung | Ergebnis |

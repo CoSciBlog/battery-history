@@ -55,6 +55,8 @@ public sealed partial class MainWindow
                     await VerifyHardwareAsync(_lifetime.Token);
                 if (Environment.GetCommandLineArgs().Contains("--verify-analysis"))
                     await VerifyAnalysisAsync(sessions, _lifetime.Token);
+                if (commandLine.Contains("--verify-export"))
+                    await VerifyHistoryExportAsync(sessions.Items[0].Session, _lifetime.Token);
                 var args = Environment.GetCommandLineArgs();
                 var importIndex = Array.IndexOf(args, "--verify-report");
                 if (importIndex >= 0 && importIndex < args.Length - 1)
@@ -81,6 +83,9 @@ public sealed partial class MainWindow
                 Navigation.SelectedItem = item;
                 Require(ViewModel.PageTitle == (string)item.Content && PageContent.Children.Count > 0 && !Navigation.IsBackEnabled,
                     "Main navigation and content");
+                if (Equals(item.Tag, "History") && commandLine.Contains("--verify-export"))
+                    Require(PageContent.Children.OfType<DropDownButton>().Any(button => Equals(button.Content, T("ExportHistory")) &&
+                        button.Flyout is MenuFlyout { Items.Count: 2 }), "History export menu");
             }
 
             var versionIndex = Array.IndexOf(commandLine, "--verify-version");
@@ -140,6 +145,33 @@ public sealed partial class MainWindow
             Log.Error("Desktop smoke test failed ({Check})", exception.Message);
         }
         finally { Quit(); }
+    }
+
+    private async Task VerifyHistoryExportAsync(BatteryHistory.Domain.EnergySession session, CancellationToken token)
+    {
+        var root = Path.Combine(_companions.Paths.Logs, "export-verification");
+        Directory.CreateDirectory(root);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var (name, request) in new (string, HistoryExportRequest)[]
+        {
+            ("all", new(CollectorProtocol.Version)),
+            ("period", new(CollectorProtocol.Version, session.StartedAt, now.AddSeconds(1))),
+            ("session", new(CollectorProtocol.Version, SessionId: session.Id))
+        })
+        {
+            var file = Path.Combine(root, name + ".csv");
+            var rows = await WriteHistoryExportAsync(request, file, token);
+            var content = await File.ReadAllLinesAsync(file, token);
+            Require(rows > 0 && rows == content.Length - 1 && content[0].StartsWith("timestamp_utc,", StringComparison.Ordinal),
+                $"CSV history export ({name})");
+        }
+
+        var existing = Path.Combine(root, "existing.csv");
+        await File.WriteAllTextAsync(existing, "existing", token);
+        var empty = await WriteHistoryExportAsync(new(CollectorProtocol.Version, now.AddDays(1), now.AddDays(2)), existing, token);
+        Require(empty == 0 && await File.ReadAllTextAsync(existing, token) == "existing" &&
+            !Directory.EnumerateFiles(root, "*.tmp").Any(), "Empty export preserves an existing CSV");
+        Log.Information("Battery history CSV export verification passed");
     }
 
     private async Task VerifyPortableAsync(CancellationToken token)

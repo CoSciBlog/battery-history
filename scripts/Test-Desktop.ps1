@@ -7,6 +7,7 @@ param(
     [switch]$VerifyTray,
     [switch]$VerifyHardware,
     [switch]$VerifyAnalysis,
+    [switch]$VerifyExport,
     [switch]$VerifyAgent,
     [switch]$VerifyNotification,
     [string]$ReportFile
@@ -45,6 +46,7 @@ try {
     if ($VerifyTray) { $arguments += '--verify-tray' }
     if ($VerifyHardware) { $arguments += '--verify-hardware' }
     if ($VerifyAnalysis) { $arguments += '--verify-analysis' }
+    if ($VerifyExport) { $arguments += '--verify-export' }
     if ($VerifyNotification) { $arguments += '--verify-notification' }
     if ($ReportFile) { $arguments += @('--verify-report', ('"{0}"' -f (Get-Item -LiteralPath $ReportFile).FullName)) }
     if ($VerifyAgent) {
@@ -77,6 +79,7 @@ try {
         VerifiedNotificationArea = [bool]$VerifyTray
         VerifiedHardware = [bool]($VerifyHardware -or $VerifyAgent)
         VerifiedAnalysis = [bool]$VerifyAnalysis
+        VerifiedExport = [bool]$VerifyExport
         VerifiedAgent = [bool]$VerifyAgent
         VerifiedNotification = [bool]$VerifyNotification
         VerifiedReportAndBackups = [bool]$ReportFile

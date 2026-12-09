@@ -1,5 +1,11 @@
 # Tests
 
+## CSV-Export
+
+`./scripts/Test-Desktop.ps1 -VerifyExport` zeichnet echte Akkumessungen in einer isolierten Datenbank auf und prüft CSV-Dateien für den gesamten Verlauf, einen Zeitraum und eine Session. Der Test prüft auch, dass ein leerer Export eine vorhandene Datei erhält. Die SQLite-Tests decken Zeitgrenzen, Umfang und verdichtete Intervalle ab.
+
+`./scripts/Test-ReleaseArtifacts.ps1 -VerifyPortableRuntime -VerifyExport` prüft dieselben Exportarten aus den fertig gepackten ZIP-Dateien für x64 und x86 auf einem Windows-Testgerät mit Akku.
+
 ## Teil 5
 
 Die Schema-10-Suite prüft Upgrade-Sicherung, unveränderte Altdatei, exklusive Wartung, Rollback und exakten Rohdatenzähler. Der Lastgenerator der Diagnose erzeugt vier ausschließlich synthetische SQLite-Dateien und überprüft Diagrammaggregate, Session-Filter und Integrität.

@@ -32,6 +32,16 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Fehlende Werte erscheinen als unbekannt.
 
+### Akkuverlauf als CSV exportieren
+
+- Öffne **Verlauf → Als CSV exportieren → Gesamter Akkuverlauf**, um alle gespeicherten Akkumesswerte zu exportieren.
+- Wähle im Verlauf einen Zeitraum und dann **Als CSV exportieren → Gewählter Zeitraum**. Für ein eigenes Datum verwende **Benutzerdefiniert**.
+- Öffne unter **Sessions** die gewünschte Session und wähle **Session als CSV exportieren**. Bei einer laufenden Session reicht der Export bis zum Start des Exports.
+
+Wähle anschließend Speicherort und Dateiname. Jede Zeile enthält einen Messwert oder die Statistik für einen Messwert in einem verdichteten Intervall. Ein leeres Feld `battery_id` bezeichnet den Gesamtakku. Die Datei verwendet UTF-8, UTC-Zeitstempel, Kommas als Spaltentrenner und einen Punkt als Dezimalzeichen. Die angezeigte Diagrammreihe und der Akkufilter ändern den Exportumfang nicht.
+
+Bei älteren Daten kennzeichnet `interval_end_utc` ein verdichtetes Intervall. Die Zeile enthält Mittelwert, Minimum, Maximum, Anzahl der zugrunde liegenden Werte und gemessene Zeitabdeckung in Sekunden. Überschneidet ein verdichtetes Intervall die gewählte Grenze, enthält die CSV dessen vollständige Statistik mit den ursprünglichen Zeitgrenzen. Einzelwerte werden aus diesen Intervallen nicht rekonstruiert.
+
 ## Infobereich und Benachrichtigungen
 
 Das Symbol im Infobereich öffnet die kompakte Ansicht oder das Hauptfenster. Im Tray-Kontextmenü stehen Übersicht, Aufzeichnung pausieren oder fortsetzen, Einstellungen und Beenden zur Verfügung. Beim Überfahren zeigt der Hinweis Akkustand, Entladerate in Watt, geschätzte Restlaufzeit und Beginn der aktuellen Session. Fehlende Werte erscheinen als Strich. In den Einstellungen kannst du die Darstellungsart und die Einblendverzögerung wählen.

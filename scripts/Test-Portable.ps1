@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package)
+param([Parameter(Mandatory)][string]$Package, [switch]$VerifyExport)
 
 . "$PSScriptRoot/Development.ps1"
 $packagePath = (Get-Item -LiteralPath $Package).FullName
@@ -18,7 +18,9 @@ $collectorFile = Join-Path $root 'Collector/BatteryHistory.Collector.exe'
 $window = $null
 $duplicate = $null
 try {
-    $window = Start-Process -FilePath $desktop -WorkingDirectory $root -ArgumentList @('--smoke-test','--verify-portable','--verify-collector','--verify-tray','--verify-version',$script:ProjectVersion) -PassThru
+    $arguments = @('--smoke-test','--verify-portable','--verify-collector','--verify-tray','--verify-version',$script:ProjectVersion)
+    if ($VerifyExport) { $arguments += '--verify-export' }
+    $window = Start-Process -FilePath $desktop -WorkingDirectory $root -ArgumentList $arguments -PassThru
     $lease = Join-Path $config 'desktop.lock'
     $deadline = (Get-Date).AddSeconds(40)
     while (-not $window.HasExited -and -not (Test-Path -LiteralPath $lease) -and (Get-Date) -lt $deadline) {
@@ -29,9 +31,11 @@ try {
     if (-not $duplicate.WaitForExit(12000) -or $duplicate.ExitCode -ne 0 -or $window.HasExited) {
         throw "Duplicate instance did not exit cleanly while the first was running. Evidence: $root"
     }
-    if (-not $window.WaitForExit(45000) -or $window.ExitCode -ne 0) { throw "Portable desktop failed. Evidence: $root" }
+    if (-not $window.WaitForExit(90000) -or $window.ExitCode -ne 0) { throw "Portable desktop failed. Evidence: $root" }
     $log = Get-ChildItem -LiteralPath (Join-Path $root 'logs') -Filter 'desktop-*.jsonl' | Select-Object -First 1
-    foreach ($event in @('Portable tray recording verification passed', 'Desktop smoke test passed')) {
+    $events = @('Portable tray recording verification passed', 'Desktop smoke test passed')
+    if ($VerifyExport) { $events += 'Battery history CSV export verification passed' }
+    foreach ($event in $events) {
         if (-not $log -or -not (Select-String -LiteralPath $log.FullName -SimpleMatch $event)) {
             throw "Could not verify '$event'. Evidence: $root"
         }
@@ -51,7 +55,7 @@ try {
         throw "Portable Collector did not shut down cleanly. Evidence: $root"
     }
     [pscustomobject]@{ PortableTray = $true; RecordingWhileHidden = $true; DuplicateExited = $true;
-        DirectoryLayout = $true; CollectorStoppedOnQuit = $true; Evidence = $root } | ConvertTo-Json
+        DirectoryLayout = $true; CollectorStoppedOnQuit = $true; VerifiedExport = [bool]$VerifyExport; Evidence = $root } | ConvertTo-Json
 } finally {
     foreach ($process in @($duplicate, $window)) {
         if ($process) {

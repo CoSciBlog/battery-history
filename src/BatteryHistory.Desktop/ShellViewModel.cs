@@ -137,6 +137,12 @@ public sealed partial class ShellViewModel : ObservableObject
         RequestAsync<HistorySeries>(new(CollectorProtocol.Version, CollectorOperation.Series, range.Start, range.End,
             CollectorProtocol.MaximumPageSize, metric, battery), token);
 
+    internal async Task<long> CopyHistoryExportAsync(HistoryExportRequest request, TextWriter destination, CancellationToken token)
+    {
+        var (rows, error) = await _client.CopyHistoryExportAsync(request, destination, token).ConfigureAwait(false);
+        return error is null ? rows : throw new CollectorUnavailableException(error);
+    }
+
     public async Task<T> RequestAsync<T>(CollectorRequest request, CancellationToken token)
     {
         try

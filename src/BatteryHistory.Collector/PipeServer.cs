@@ -53,14 +53,7 @@ internal sealed class PipeServer(PipeEndpoint endpoint, IHistoryStore store, Col
         try
         {
             var request = await CollectorProtocol.ReadAsync<CollectorRequest>(pipe, token).ConfigureAwait(false);
-            var allowed = false;
-            pipe.RunAsClient(() =>
-            {
-                using var identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
-                var isNetwork = identity?.Groups?.Any(group =>
-                    group is SecurityIdentifier sid && sid.IsWellKnown(WellKnownSidType.NetworkSid)) == true;
-                allowed = CollectorPipe.MayRead(identity?.User, endpoint.Owner, isNetwork);
-            });
+            var allowed = CollectorPipe.MayRead(pipe, endpoint.Owner);
             reply = allowed ? Dispatch(request, request.Operation == CollectorOperation.SubmitInteractive
                 ? CollectorPipe.GetLocalClientSession(pipe) : null, token) : CollectorProtocol.Failure("access-denied");
         }

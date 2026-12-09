@@ -507,4 +507,10 @@
   <data name="BackupLine" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="HardwareMetricCpuTemperature" xml:space="preserve"><value>CPU temperature</value></data>
   <data name="HardwareMetricGpuTemperature" xml:space="preserve"><value>GPU temperature</value></data>
+  <data name="ExportHistory" xml:space="preserve"><value>Export as CSV</value></data>
+  <data name="ExportAllHistory" xml:space="preserve"><value>All battery history</value></data>
+  <data name="ExportSelectedPeriod" xml:space="preserve"><value>Selected period</value></data>
+  <data name="ExportSession" xml:space="preserve"><value>Export session as CSV</value></data>
+  <data name="ExportNoData" xml:space="preserve"><value>There are no battery readings for this selection.</value></data>
+  <data name="ExportComplete" xml:space="preserve"><value>Saved {0:N0} data rows as CSV.</value></data>
 </root>

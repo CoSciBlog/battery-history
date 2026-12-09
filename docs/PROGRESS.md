@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 09.12.2026 – CSV-Export für den Akkuverlauf
+
+Seit `0.1.0-alpha.5` stehen im Verlauf der Gesamtexport und der Export des gewählten Zeitraums zur Verfügung. Jede Session hat einen eigenen Export. Die CSV enthält gemessene Einzelwerte und die Statistiken verdichteter Zeitintervalle für Gesamt- und Einzelakkus. Der Collector liefert einen konsistenten, lesenden SQLite-Stand über eine lokale Export-Pipe. [Benutzeranleitung](USER_GUIDE.md#akkuverlauf-als-csv-exportieren) · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.5)
+
 ## 09.12.2026 – 0.1.0-alpha.4 und leere Messansicht
 
 Die installierte Dienstversion `0.1.0-alpha.3` zeigte `0.1.0` an. Bei laufendem Windows-Dienst verweigerte Windows das Öffnen der Named Pipe durch den installierten Desktop. Damit konnte die Oberfläche keine Messwerte abrufen. Ob der alte Dienst in dieser Situation weiter in seine Datenbank schrieb, wurde nicht geprüft. `0.1.0-alpha.4` startet die Aufzeichnung im Prozess der installierten Benutzer-App und zeigt in der Info-Ansicht auch den Alpha-Zusatz. Der manuelle Wechsel mit vorhandenen Verlaufsdaten ist dokumentiert. [Benutzeranleitung](USER_GUIDE.md#von-der-dienstversion-wechseln)

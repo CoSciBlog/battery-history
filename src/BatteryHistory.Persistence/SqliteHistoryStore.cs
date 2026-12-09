@@ -79,30 +79,39 @@ public sealed partial class SqliteHistoryStore(SqliteDatabase database) : IHisto
     {
         ValidateRange(from, endExclusive, limit);
         using var connection = database.Open(readOnly: true);
-        using var command = Command(connection, null, """
+        using var command = Command(connection, null, $"""
             WITH frames AS (
                 SELECT * FROM samples WHERE utc >= $from AND utc < $endExclusive ORDER BY utc DESC, id DESC LIMIT $limit
             )
-            SELECT s.id, s.utc, s.power_source, s.presence, s.source, s.total_json,
-                s.unavailable_interfaces, s.system_remaining_seconds,
-                b.id, r.source, r.quality, b.manufacturer, b.model, b.chemistry, r.relative, r.percent,
-                r.remaining_wh, r.full_wh, r.design_wh, r.power_w, r.voltage_v, r.cycles,
-                r.temperature_c, r.charge, r.driver_seconds
+            SELECT {BatteryFrameColumns}
             FROM frames s LEFT JOIN battery_samples r ON r.sample_id=s.id
                 LEFT JOIN batteries b ON b.id=r.battery_id
             ORDER BY s.utc DESC, s.id DESC, b.id;
             """, ("$from", Milliseconds(from)), ("$endExclusive", Milliseconds(endExclusive)), ("$limit", limit));
         using var reader = command.ExecuteReader();
-        var result = new List<BatterySnapshot>();
+        return [.. ReadBatteryFrames(reader, CancellationToken.None)];
+    }
+
+    private const string BatteryFrameColumns = """
+        s.id, s.utc, s.power_source, s.presence, s.source, s.total_json,
+        s.unavailable_interfaces, s.system_remaining_seconds,
+        b.id, r.source, r.quality, b.manufacturer, b.model, b.chemistry, r.relative, r.percent,
+        r.remaining_wh, r.full_wh, r.design_wh, r.power_w, r.voltage_v, r.cycles,
+        r.temperature_c, r.charge, r.driver_seconds
+        """;
+
+    private static IEnumerable<BatterySnapshot> ReadBatteryFrames(SqliteDataReader reader, CancellationToken token)
+    {
         var batteries = new List<BatteryReading>();
         long? id = null;
         BatterySnapshot? frame = null;
         while (reader.Read())
         {
+            token.ThrowIfCancellationRequested();
             if (id != reader.GetInt64(0))
             {
                 if (frame is not null)
-                    result.Add(frame with { Batteries = [.. batteries] });
+                    yield return frame with { Batteries = [.. batteries] };
                 batteries.Clear();
                 id = reader.GetInt64(0);
                 frame = new(DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)), (PowerSource)reader.GetInt32(2),
@@ -121,8 +130,7 @@ public sealed partial class SqliteHistoryStore(SqliteDatabase database) : IHisto
         }
 
         if (frame is not null)
-            result.Add(frame with { Batteries = [.. batteries] });
-        return [.. result];
+            yield return frame with { Batteries = [.. batteries] };
     }
 
     public EnergySession[] ReadSessions(DateTimeOffset from, DateTimeOffset endExclusive, int limit) =>

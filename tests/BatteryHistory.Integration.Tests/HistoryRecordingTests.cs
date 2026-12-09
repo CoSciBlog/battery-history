@@ -141,6 +141,35 @@ public sealed class HistoryRecordingTests : IDisposable
     }
 
     [Fact]
+    public void ExportsAllReadingsAndLimitsRangeAndSession()
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "export.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var engine = new SessionEngine(new RecordingOptions());
+        var first = Sample(0);
+        var next = Sample(8) with { Event = PowerEvent.Manual };
+        var start = engine.Record(first);
+        var batch = new[] { start, engine.Record(next) }.Concat(Enumerable.Range(2, 140)
+            .Select(index => engine.Record(Sample(index * 8)))).ToArray();
+        var now = batch[^1].Observation.Utc;
+        history.WriteBatch(batch, now);
+        var token = TestContext.Current.CancellationToken;
+        const int version = CollectorProtocol.Version;
+
+        HistoryExportRow[] Percent(HistoryExportRequest request) => history.ReadExport(request, now, token)
+            .Where(row => row.Metric == nameof(HistoryMetric.Percent) && row.BatteryId == "test").ToArray();
+
+        var all = Percent(new(version));
+        Assert.Equal(batch.Length, all.Length);
+        Assert.Equal(now, all[^1].Timestamp);
+        Assert.Equal(next.Utc, Assert.Single(Percent(new(version, first.Utc.AddSeconds(1), next.Utc.AddSeconds(1)))).Timestamp);
+        Assert.Equal([first.Utc, next.Utc], Percent(new(version, SessionId: start.Checkpoint.Current!.Id)).Select(row => row.Timestamp));
+        Assert.Empty(Percent(new(version, now.AddSeconds(1), now.AddSeconds(2))));
+        Assert.Throws<KeyNotFoundException>(() => Percent(new(version, SessionId: Guid.NewGuid())));
+    }
+
+    [Fact]
     public async Task FramingRoundTripsRequestsAndRejectsOversizeBeforeAllocation()
     {
         var request = new CollectorRequest(CollectorProtocol.Version, CollectorOperation.History, Sample(0).Utc, Sample(5).Utc, 7);

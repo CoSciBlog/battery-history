@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 
 [CmdletBinding()]
-param([switch]$VerifyPortableRuntime)
+param([switch]$VerifyPortableRuntime, [switch]$VerifyExport)
 
 . "$PSScriptRoot/Development.ps1"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -51,6 +51,6 @@ foreach($architecture in @('x64','x86','arm64')) {
     if ($VerifyPortableRuntime -and $architecture -in @('x64','x86')) {
         $extract = Join-Path $script:ProjectRoot ('artifacts/release-tests/' + $architecture + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
         [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $folder $zip),$extract)
-        & "$PSScriptRoot/Test-Portable.ps1" -Package $extract
+        & "$PSScriptRoot/Test-Portable.ps1" -Package $extract -VerifyExport:$VerifyExport
     }
 }

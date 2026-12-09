@@ -115,6 +115,8 @@ public sealed partial class MainWindow
         };
         PageContent.Children.Add(Wrap(compare ? [metric, period, batteries, comparison] : [metric, period, batteries]));
         PageContent.Children.Add(custom);
+        if (_page == "History")
+            PageContent.Children.Add(HistoryExportMenu(period, fromText, toText, pageToken));
         PageContent.Children.Add(Panel(chart));
         PageContent.Children.Add(details);
         var tools = new StackPanel { Spacing = 8 };

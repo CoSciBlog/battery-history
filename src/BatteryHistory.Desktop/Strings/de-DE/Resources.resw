@@ -507,4 +507,10 @@
   <data name="BackupLine" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="HardwareMetricCpuTemperature" xml:space="preserve"><value>CPU-Temperatur</value></data>
   <data name="HardwareMetricGpuTemperature" xml:space="preserve"><value>GPU-Temperatur</value></data>
+  <data name="ExportHistory" xml:space="preserve"><value>Als CSV exportieren</value></data>
+  <data name="ExportAllHistory" xml:space="preserve"><value>Gesamter Akkuverlauf</value></data>
+  <data name="ExportSelectedPeriod" xml:space="preserve"><value>Gewählter Zeitraum</value></data>
+  <data name="ExportSession" xml:space="preserve"><value>Session als CSV exportieren</value></data>
+  <data name="ExportNoData" xml:space="preserve"><value>Für diese Auswahl sind keine Akkumesswerte vorhanden.</value></data>
+  <data name="ExportComplete" xml:space="preserve"><value>{0:N0} Datenzeilen als CSV gespeichert.</value></data>
 </root>

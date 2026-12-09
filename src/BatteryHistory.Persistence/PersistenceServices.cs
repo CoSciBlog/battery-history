@@ -11,5 +11,6 @@ public static class PersistenceServices
             var paths = provider.GetRequiredService<StoragePaths>();
             return new SqliteDatabase(paths.DatabaseFile, paths.Backups);
         })
-            .AddSingleton<IHistoryStore, SqliteHistoryStore>();
+            .AddSingleton<SqliteHistoryStore>()
+            .AddSingleton<IHistoryStore>(provider => provider.GetRequiredService<SqliteHistoryStore>());
 }

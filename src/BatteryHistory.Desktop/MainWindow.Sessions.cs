@@ -119,6 +119,8 @@ public sealed partial class MainWindow
                 await ViewModel.RefreshCatalogAsync(token);
             token.ThrowIfCancellationRequested();
             var item = detail.Session;
+            PageContent.Children.Add(Button(T("ExportSession"), async (_, _) =>
+                await SaveHistoryExportAsync(new(CollectorProtocol.Version, SessionId: id), work)));
             PageContent.Children.Add(Cards((T("SessionType"), SessionType(item)),
                 (T("Started"), Date(item.StartedAt)), (T("Ended"), Date(item.EndedAt)), (T("Duration"), Duration(item.ElapsedSeconds)),
                 (T("StartPercent"), N(item.StartPercent, "%")), (T("EndPercent"), N(item.EndPercent, "%")),

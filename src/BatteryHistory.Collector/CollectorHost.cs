@@ -61,6 +61,7 @@ public static class CollectorHost
         builder.Services.AddSingleton<EnergyQueries>();
         builder.Services.AddHostedService(provider => provider.GetRequiredService<EnergyQueries>());
         builder.Services.AddHostedService<PipeServer>();
+        builder.Services.AddHostedService<HistoryExportServer>();
 
         return builder.Build();
     }

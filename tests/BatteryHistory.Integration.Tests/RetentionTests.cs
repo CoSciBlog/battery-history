@@ -44,6 +44,16 @@ public sealed class RetentionTests : IDisposable
         Assert.Equal(3, charge.Count);
         Assert.Equal(60, charge.Mean);
         Assert.Equal(10, charge.CoveredSeconds);
+        var exported = Assert.Single(store.ReadExport(new(CollectorProtocol.Version, start.AddSeconds(6), start.AddSeconds(20)), now, token),
+            row => row.BatteryId == "pack" && row.Metric == nameof(HistoryMetric.Percent));
+        var dayStart = new DateTimeOffset(start.UtcDateTime.Date, TimeSpan.Zero);
+        Assert.Equal(dayStart, exported.Timestamp);
+        Assert.Equal(dayStart.AddDays(1), exported.IntervalEnd);
+        Assert.Equal(3, exported.Count);
+        Assert.Equal(60, exported.Value);
+        Assert.Equal(10, exported.CoveredSeconds);
+        Assert.Equal(60, exported.Minimum);
+        Assert.Equal(60, exported.Maximum);
         var cpu = Assert.Single(store.ReadHardwareSeries(start, now, new(HardwareProvider.Cpu, HardwareMetric.CpuUsage, ""),
             4, token).Points);
         Assert.Equal(30, cpu.Mean);

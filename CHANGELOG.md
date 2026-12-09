@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+## 0.1.0-alpha.5 – 09.12.2026
+
+- CSV-Export für den gesamten gespeicherten Akkuverlauf, den gewählten Zeitraum oder eine einzelne Session. Die Datei enthält Einzelmessungen und verdichtete Zeitintervalle.
+
 ## 0.1.0-alpha.4 – 09.12.2026
 
 - Die installierte App zeichnet im Benutzerkonto auf. Setup aktiviert standardmäßig den Start bei der Anmeldung. Ein erneuter Start öffnet das bereits laufende Fenster.

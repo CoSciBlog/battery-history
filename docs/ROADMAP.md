@@ -15,9 +15,10 @@
 - [x] Etappe 12 – Gaming-Overlay und Benchmark-Modus, inzwischen entfernt
 - [x] Etappe 13 – REST-API, Import und portabler Modus
 - [x] Etappe 14 – Abschlussreview, Qualitätssicherung und lokaler Alpha-Build
+- [x] CSV-Export für Akkuverlauf, Zeitraum und Session
 - [ ] Systemabnahme und öffentliche Release-Freigabe
 
-Langfristig optional sind Home Assistant, MQTT über LAN und WAN, Rainmeter, Änderungen an Helligkeit und Geräteeinstellungen, der Wechsel von Windows-Energieprofilen sowie CSV- und PDF-Export. [Aktueller Stand](PROGRESS.md)
+Langfristig optional sind Home Assistant, MQTT über LAN und WAN, Rainmeter, Änderungen an Helligkeit und Geräteeinstellungen, der Wechsel von Windows-Energieprofilen sowie PDF-Export. [Aktueller Stand](PROGRESS.md)
 
 Teil 1 beschreibt den historischen Dienststand. Die aktuelle Systemabnahme umfasst die Autostart-App und zusätzliche Hardware. [Teil-1-Bericht](reports/PART_01_REPORT.md)
 

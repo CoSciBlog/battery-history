@@ -39,6 +39,21 @@ public static partial class CollectorPipe
     public static bool MayRead(SecurityIdentifier? actual, SecurityIdentifier expected, bool network) =>
         !network && actual is not null && expected.Equals(actual);
 
+    public static bool MayRead(NamedPipeServerStream pipe, SecurityIdentifier expected)
+    {
+        var allowed = false;
+        pipe.RunAsClient(() =>
+        {
+            using var identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
+            var network = identity?.Groups?.Any(group =>
+                group is SecurityIdentifier sid && sid.IsWellKnown(WellKnownSidType.NetworkSid)) == true;
+            allowed = MayRead(identity?.User, expected, network);
+        });
+        return allowed;
+    }
+
+    public static string ExportName(SecurityIdentifier owner, string instance) => Name(owner, instance) + "-export";
+
     public static int? GetLocalClientSession(NamedPipeServerStream stream) =>
         GetNamedPipeClientSessionId(stream.SafePipeHandle, out var session) && session <= int.MaxValue ? (int)session : null;
 
