@@ -89,7 +89,8 @@
   <data name="OpenSession" xml:space="preserve"><value>Session öffnen</value></data>
   <data name="SessionDetails" xml:space="preserve"><value>Session-Details</value></data>
   <data name="SessionType" xml:space="preserve"><value>Session-Typ</value></data>
-  <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}&#10;Akku {3} → {4} · Verbraucht {5} · Geladen {6}</value></data>
+  <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="SessionBatteryRow" xml:space="preserve"><value>Akku {0} → {1}</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session-Grenze</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Messlücke</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} neueste Markierungen in diesem Zeitraum</value></data>
@@ -153,7 +154,7 @@
   <data name="Paths" xml:space="preserve"><value>Collector-Daten und -Protokolle</value></data>
   <data name="DiagnosticsBody" xml:space="preserve"><value>Battery History verwaltet begrenzte Protokolle im lokalen Protokollordner. BatteryHistory.Diagnostics kann zusätzlich Windows-APIs und die SQLite-Integrität prüfen.</value></data>
   <data name="Privacy" xml:space="preserve"><value>Datenschutz</value></data>
-  <data name="PrivacyBody" xml:space="preserve"><value>Messwerte, Notizen und Protokolle bleiben auf diesem Gerät. Battery History sendet keine Telemetrie und benötigt kein Konto.</value></data>
+  <data name="PrivacyBody" xml:space="preserve"><value>Messwerte und Protokolle bleiben auf diesem Gerät. Battery History sendet keine Telemetrie und benötigt kein Konto.</value></data>
   <data name="Appearance" xml:space="preserve"><value>Darstellung und Sprache</value></data>
   <data name="ThemeLabel" xml:space="preserve"><value>Design</value></data>
   <data name="Language" xml:space="preserve"><value>Sprache</value></data>
@@ -238,8 +239,8 @@
   <data name="DataQualityReconstructed" xml:space="preserve"><value>Rekonstruiert</value></data>
   <data name="DataQualityPartial" xml:space="preserve"><value>Unvollständig</value></data>
   <data name="DataQualityDemo" xml:space="preserve"><value>Demo</value></data>
-  <data name="MachinePowerStateAwake" xml:space="preserve"><value>Aktiv</value></data>
-  <data name="MachinePowerStateSleeping" xml:space="preserve"><value>Standby</value></data>
+  <data name="MachinePowerStateAwake" xml:space="preserve"><value>Eingeschaltet</value></data>
+  <data name="MachinePowerStateSleeping" xml:space="preserve"><value>Energiesparmodus</value></data>
   <data name="MachinePowerStateModernStandby" xml:space="preserve"><value>Moderner Standby</value></data>
   <data name="MachinePowerStateHibernate" xml:space="preserve"><value>Ruhezustand</value></data>
   <data name="MachinePowerStateOff" xml:space="preserve"><value>Ausgeschaltet</value></data>

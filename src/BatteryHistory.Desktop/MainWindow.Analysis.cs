@@ -215,8 +215,7 @@ public sealed partial class MainWindow
         Row(ViewModel.EnumText(HardwareMetric.DisplayRefresh), N(item.Refresh?.Mean, "Hz")),
         Row(ViewModel.EnumText(HardwareMetric.PowerScheme), item.PowerProfile ?? T("Unknown")),
         Row(ViewModel.EnumText(HardwareProvider.Wifi), OffOrOn(item.Wifi)),
-        Row(ViewModel.EnumText(HardwareProvider.Bluetooth), OffOrOn(item.Bluetooth)), Row(T("Health"), N(item.Health, "%")),
-        Row(T("Tags"), string.IsNullOrEmpty(item.Tags) ? T("Unknown") : item.Tags)
+        Row(ViewModel.EnumText(HardwareProvider.Bluetooth), OffOrOn(item.Bluetooth)), Row(T("Health"), N(item.Health, "%"))
     });
 
     private string Row(string label, string value) => ViewModel.Format("TooltipRow", label, value);

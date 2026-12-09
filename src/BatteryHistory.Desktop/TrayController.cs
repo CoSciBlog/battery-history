@@ -23,7 +23,7 @@ internal sealed class TrayController : IDisposable
     private bool _disposed;
     private bool _richUnavailable;
 
-    internal TrayController(MainWindow window, ShellViewModel model, Action? endSession)
+    internal TrayController(MainWindow window, ShellViewModel model, Action<bool>? endSession)
     {
         _window = window;
         _model = model;

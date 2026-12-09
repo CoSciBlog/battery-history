@@ -84,7 +84,7 @@ public sealed partial class MainWindow : Window, IDisposable
         _lifetime.Dispose();
     }
 
-    internal void Start(bool background, bool activate, Action? endSession)
+    internal void Start(bool background, bool activate, Action<bool>? endSession)
     {
         _ready = true;
         if (!_smokeTest || Environment.GetCommandLineArgs().Contains("--verify-tray"))
@@ -161,7 +161,6 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             "Live" => ("Dashboard", "Dashboard"),
             "Statistics" or "Compare" or "EnergyAnalysis" or "Events" => ("History", "History"),
-            "ChargingHistory" => ("Sessions", "Sessions"),
             "Health" or "PackComparison" or "Hardware" => ("Batteries", "Batteries"),
             "TraySettings" or "NotificationSettings" or "ReportsAndBackups" or "AdvancedSettings" => ("Settings", "Settings"),
             "DeviceSettings" or "LocalApiSettings" or "RecordingSettings" or "Diagnostics" or "About" => ("Settings", "AdvancedSettings"),
@@ -234,11 +233,7 @@ public sealed partial class MainWindow : Window, IDisposable
             case "Statistics": BuildAnalysisPage(statistics: true); break;
             case "EnergyAnalysis": BuildAnalysisPage(statistics: false); break;
             case "Health": BuildHistoryPage(HistoryMetric.Health); break;
-            case "ChargingHistory": BuildSessions(SessionKind.Charging); break;
-            case "Sessions":
-                PageContent.Children.Add(PageButton("ChargingHistory"));
-                BuildSessions(SessionKind.All);
-                break;
+            case "Sessions": BuildSessions(); break;
             case "Events": BuildEvents(); break;
             case "Batteries":
                 PageContent.Children.Add(Wrap(PageButton("Health"), PageButton("PackComparison"), PageButton("Hardware")));

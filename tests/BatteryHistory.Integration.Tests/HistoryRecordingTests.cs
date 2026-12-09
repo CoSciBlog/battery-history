@@ -141,6 +141,42 @@ public sealed class HistoryRecordingTests : IDisposable
     }
 
     [Fact]
+    public void FiltersRecordedOperatingPhasesAfterARefinedSleepNotification()
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "phases.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var engine = new SessionEngine(new RecordingOptions());
+        Observation At(int seconds, PowerSource power, ChargeState charge, MachinePowerState state = MachinePowerState.Awake,
+            PowerEvent signal = PowerEvent.None)
+        {
+            var sample = Sample(seconds);
+            return sample with
+            {
+                Machine = sample.Machine with { State = state }, Event = signal,
+                Snapshot = sample.Snapshot with { Power = power, Total = sample.Snapshot.Total with { Charge = charge } }
+            };
+        }
+
+        var battery = Sample(0);
+        var mains = At(5, PowerSource.External, ChargeState.Idle);
+        var charging = At(10, PowerSource.External, ChargeState.Charging);
+        var confirmed = At(15, PowerSource.External, ChargeState.Charging);
+        var asleep = At(20, PowerSource.External, ChargeState.Charging, MachinePowerState.Sleeping, PowerEvent.Suspend);
+        var hibernate = At(21, PowerSource.External, ChargeState.Charging, MachinePowerState.Hibernate, PowerEvent.Hibernate);
+        var resume = At(90, PowerSource.Battery, ChargeState.Discharging, signal: PowerEvent.Resume);
+        history.WriteBatch(new[] { battery, mains, charging, confirmed, asleep, hibernate, resume }
+            .Select(engine.Record).ToArray(), resume.Utc);
+        var token = TestContext.Current.CancellationToken;
+        SessionDetails[] Filter(SessionKind kind) => history.FindSessions(battery.Utc, resume.Utc.AddSeconds(1), new(kind), 20, token).Items;
+        Assert.Equal(2, Filter(SessionKind.OnBattery).Length);
+        Assert.Equal(SessionPhase.OnMains, Assert.Single(Filter(SessionKind.OnMains)).Session.GetPhase());
+        Assert.Equal(SessionPhase.Charging, Assert.Single(Filter(SessionKind.ActiveCharging)).Session.GetPhase());
+        Assert.Equal(asleep.Utc, Assert.Single(Filter(SessionKind.Hibernate)).Session.StartedAt);
+        Assert.Empty(Filter(SessionKind.Sleep));
+    }
+
+    [Fact]
     public void ExportsAllReadingsAndLimitsRangeAndSession()
     {
         var db = new SqliteDatabase(Path.Combine(_root.FullName, "export.sqlite"));

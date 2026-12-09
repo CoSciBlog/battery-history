@@ -16,8 +16,7 @@ public sealed record PowerReading(DateTimeOffset At, double Watts);
 
 public static class EnergyAnalysis
 {
-    public static bool Comparable(EnergySession session) => session.EndedAt.HasValue && session.Power == PowerSource.Battery &&
-        session.Charge == ChargeState.Discharging && session.Machine == MachinePowerState.Awake &&
+    public static bool Comparable(EnergySession session) => session.EndedAt.HasValue && session.GetPhase() == SessionPhase.OnBattery &&
         session.CoveragePercent >= 65 && session.ActiveSeconds >= 600 && session.DischargedWh > 0 &&
         session.BatteryIds.Length > 0 && session.DesignWh > 0;
 
@@ -46,7 +45,7 @@ public static class EnergyAnalysis
                 battery += session.ActiveSeconds * portion;
             if (session.Power == PowerSource.External)
                 external += session.ActiveSeconds * portion;
-            if (session.Charge == ChargeState.Charging)
+            if (session.GetPhase() == SessionPhase.Charging)
                 charging += session.ActiveSeconds * portion;
             if (portion < .999999 || session.CoveredSeconds < session.ElapsedSeconds * .65)
                 incomplete++;
@@ -66,7 +65,7 @@ public static class EnergyAnalysis
             charged.Select(item => item.PeakChargeW).DefaultIfEmpty().Max(),
             comparable.Select(item => item.EstimatedFullRuntimeSeconds).OfType<double>().Select(value => (double?)value).DefaultIfEmpty().Average(),
             comparable.Select(item => (double?)item.ActiveSeconds).DefaultIfEmpty().Max(),
-            completed.Count(item => item.Charge == ChargeState.Charging), completed.Count(item => item.Charge == ChargeState.Discharging),
+            completed.Count(item => item.GetPhase() == SessionPhase.Charging), completed.Count(item => item.GetPhase() == SessionPhase.OnBattery),
             Sum(cycles), BatteryMath.AveragePower(reconstructed.Sum(item => item.DischargedWh), reconstructed.Sum(item => item.StandbySeconds)),
             incomplete, comparable.Length);
     }

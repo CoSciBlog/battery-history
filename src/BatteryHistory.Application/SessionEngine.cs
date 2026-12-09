@@ -6,7 +6,6 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
 {
     private RecorderCheckpoint? _previous = checkpoint;
     private bool _recovering = checkpoint is not null;
-    private ChargeState _candidate;
     private int _confirmations;
 
     public RecordedObservation Record(Observation observation)
@@ -16,6 +15,7 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         var oldFrame = old?.Last;
         var newBoot = oldFrame is not null && BootChanged(oldFrame.Machine, machine);
         var system = old?.System;
+        var afterShutdown = system?.EndReason == SessionReason.Shutdown;
         var closedSystems = new List<SystemSession>(1);
         var sessions = new List<EnergySession>(2);
         var gaps = new List<MeasurementGap>(1);
@@ -28,6 +28,7 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
 
         if (system is null || newBoot || system.EndedAt.HasValue)
         {
+            var startedAt = machine.BootAt is DateTimeOffset boot && boot <= observation.Utc ? boot : observation.Utc;
             if (system is not null && oldFrame is not null)
             {
                 if (system.EndedAt is null)
@@ -35,14 +36,15 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
                         EndReason = machine.UnexpectedBoot ? SessionReason.Interrupted : SessionReason.BootChanged });
                 if (current is not null)
                     sessions.Add(Close(current, oldFrame, newBoot ? SessionReason.BootChanged : SessionReason.Interrupted));
-                var bootGap = (machine.BootAt ?? observation.Utc) - oldFrame.Utc;
+                if (startedAt < oldFrame.Utc || afterShutdown && startedAt == oldFrame.Utc)
+                    startedAt = observation.Utc;
+                var bootGap = startedAt - oldFrame.Utc;
                 if (bootGap > TimeSpan.Zero)
                 {
-                    gaps.Add(new(oldFrame.Utc, oldFrame.Utc + bootGap, bootGap.TotalSeconds,
-                        system.EndReason == SessionReason.Shutdown ? "shutdown" : "boot-gap"));
-                    if (system.EndReason == SessionReason.Shutdown)
+                    gaps.Add(new(oldFrame.Utc, startedAt, bootGap.TotalSeconds, afterShutdown ? "shutdown" : "boot-gap"));
+                    if (afterShutdown)
                     {
-                        sessions.Add(new(Guid.NewGuid(), system.Id, oldFrame.Utc, oldFrame.Utc + bootGap,
+                        sessions.Add(new(Guid.NewGuid(), system.Id, oldFrame.Utc, startedAt,
                             MachinePowerState.Off, PowerSource.Unknown, BatteryPresence.Unknown, ChargeState.Unknown, [],
                             SessionReason.Shutdown, SessionReason.BootChanged, null, null, null, null, null)
                         { ElapsedSeconds = bootGap.TotalSeconds, Quality = DataQuality.Reconstructed | DataQuality.Partial });
@@ -50,8 +52,15 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
                 }
             }
 
-            var startedAt = machine.BootAt is DateTimeOffset boot && boot <= observation.Utc ? boot : observation.Utc;
             system = new(Guid.NewGuid(), machine.BootId, startedAt, null, machine.UptimeMilliseconds, machine.BootKind);
+            if ((newBoot || afterShutdown) && startedAt < observation.Utc && machine.State == MachinePowerState.Awake)
+            {
+                var startupSeconds = (observation.Utc - startedAt).TotalSeconds;
+                sessions.Add(new(Guid.NewGuid(), system.Id, startedAt, observation.Utc, MachinePowerState.Awake,
+                    PowerSource.Unknown, BatteryPresence.Unknown, ChargeState.Unknown, [], SessionReason.BootChanged,
+                    SessionReason.Started, null, null, null, null, null)
+                { ElapsedSeconds = startupSeconds, ActiveSeconds = startupSeconds, Quality = DataQuality.Reconstructed | DataQuality.Partial });
+            }
             current = null;
         }
         else if (_recovering && oldFrame is not null)
@@ -65,8 +74,10 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
 
         _recovering = false;
         system = system with { LastUptimeMilliseconds = machine.UptimeMilliseconds };
-        var charge = Debounce(current, observation, batteries);
-        var reason = Reason(current, observation, batteries, charge, newBoot);
+        var power = observation.Snapshot.Power == PowerSource.Unknown && current is not null
+            ? current.Power : observation.Snapshot.Power;
+        var charge = Debounce(current, observation, power);
+        var reason = Reason(current, observation, power, charge, newBoot || afterShutdown);
         var ending = observation.Event is PowerEvent.Shutdown or PowerEvent.CollectorStopped or PowerEvent.RecordingPaused;
 
         if (observation.Event == PowerEvent.RecordingResumed && !newBoot && oldFrame is not null && observation.Utc > oldFrame.Utc)
@@ -74,7 +85,14 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
 
         if (current is not null && oldFrame is not null)
         {
-            current = Accumulate(current, oldFrame, observation, elapsed, batteries, gaps);
+            // Windows can announce a generic suspend just before reporting the specific sleep mode.
+            if (current.Machine == MachinePowerState.Sleeping && current.ElapsedSeconds + elapsed <= 2 &&
+                observation.Event is PowerEvent.ModernStandby or PowerEvent.Hibernate)
+            {
+                current = current with { Machine = machine.State };
+                reason = null;
+            }
+            current = Accumulate(current, oldFrame, observation, elapsed, batteries, reason, gaps);
             if (reason is SessionReason boundary)
             {
                 sessions.Add(Close(current, observation, boundary));
@@ -90,7 +108,7 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         else if (current is null)
         {
             var snapshot = observation.Snapshot;
-            current = new(Guid.NewGuid(), system.Id, observation.Utc, null, machine.State, snapshot.Power, snapshot.Presence,
+            current = new(Guid.NewGuid(), system.Id, observation.Utc, null, machine.State, power, snapshot.Presence,
                 charge, batteries, reason ?? SessionReason.Started, null, snapshot.Total.Percent, snapshot.Total.Percent,
                 snapshot.Total.RemainingWh, snapshot.Total.RemainingWh, snapshot.Total.DesignWh)
             { Quality = snapshot.Total.Quality };
@@ -102,32 +120,26 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         return new(observation, _previous, [.. closedSystems], [.. sessions], [.. gaps], clockChanged);
     }
 
-    private ChargeState Debounce(EnergySession? current, Observation sample, string[] ids)
+    private ChargeState Debounce(EnergySession? current, Observation sample, PowerSource power)
     {
         var charge = sample.Snapshot.Total.Charge;
-        if (current is null || current.Power != sample.Snapshot.Power || current.Machine != sample.Machine.State ||
-            !current.BatteryIds.SequenceEqual(ids) || charge == current.Charge)
+        if (current is null || current.Power != power || current.Machine != sample.Machine.State)
         {
             _confirmations = 0;
             return charge;
         }
 
-        if (charge == ChargeState.Unknown)
+        if (power != PowerSource.External || current.Machine != MachinePowerState.Awake || charge == ChargeState.Unknown ||
+            current.GetPhase() == EnergySession.GetPhase(sample.Machine.State, power, charge))
         {
             _confirmations = 0;
             return current.Charge;
         }
 
-        if (charge != _candidate)
-        {
-            _candidate = charge;
-            _confirmations = 0;
-        }
-
         return ++_confirmations >= options.ChargeConfirmations ? charge : current.Charge;
     }
 
-    private static SessionReason? Reason(EnergySession? current, Observation sample, string[] ids,
+    private static SessionReason? Reason(EnergySession? current, Observation sample, PowerSource power,
         ChargeState charge, bool newBoot)
     {
         if (sample.Event == PowerEvent.Shutdown)
@@ -146,23 +158,23 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
             return null;
         if (current.Machine != sample.Machine.State)
             return sample.Machine.State == MachinePowerState.Awake ? SessionReason.Resume : SessionReason.Suspend;
-        if (!current.BatteryIds.SequenceEqual(ids) && sample.Snapshot.UnavailableInterfaces == 0 &&
-            (ids.Length > 0 || sample.Snapshot.Presence == BatteryPresence.Absent))
-            return SessionReason.BatteryChanged;
-        if (current.Power != sample.Snapshot.Power && sample.Snapshot.Power != PowerSource.Unknown)
+        if (current.Machine != MachinePowerState.Awake)
+            return null;
+        if (current.Power != power)
             return SessionReason.PowerChanged;
-        if (charge != ChargeState.Unknown && current.Charge != charge)
+        if (current.GetPhase() != EnergySession.GetPhase(sample.Machine.State, power, charge))
             return SessionReason.ChargeChanged;
         return null;
     }
 
     private EnergySession Accumulate(EnergySession session, Observation previous, Observation current, double elapsed,
-        string[] ids, List<MeasurementGap> gaps)
+        string[] ids, SessionReason? boundary, List<MeasurementGap> gaps)
     {
         var sleeping = session.Machine is MachinePowerState.Sleeping or MachinePowerState.ModernStandby or MachinePowerState.Hibernate;
-        var matching = session.BatteryIds.SequenceEqual(ids) && ids.Length > 0 &&
-            previous.Snapshot.UnavailableInterfaces == 0 && current.Snapshot.UnavailableInterfaces == 0 &&
-            previous.Snapshot.Batteries.Select(battery => battery.Id).Order(StringComparer.Ordinal).SequenceEqual(ids);
+        var knownPacks = previous.Snapshot.UnavailableInterfaces == 0 && current.Snapshot.UnavailableInterfaces == 0 &&
+            previous.Snapshot.Presence != BatteryPresence.Unknown && current.Snapshot.Presence != BatteryPresence.Unknown;
+        var samePacks = previous.Snapshot.Batteries.Select(battery => battery.Id).Order(StringComparer.Ordinal).SequenceEqual(ids);
+        var matching = ids.Length > 0 && knownPacks && samePacks;
         var energy = default(EnergyAmount);
         var quality = session.Quality | current.Snapshot.Total.Quality;
         var charged = session.ChargedWh;
@@ -171,10 +183,8 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         var peakDischarge = session.PeakDischargeW;
         var gapCount = session.Gaps;
 
-        var standbyBoundary = current.Event == PowerEvent.Resume ||
-            (current.Event == PowerEvent.AcChanged && current.Snapshot.Power != session.Power &&
-                current.Snapshot.Power != PowerSource.Unknown);
-        if (sleeping && matching && standbyBoundary &&
+        var standbyBoundary = current.Event == PowerEvent.Resume;
+        if (sleeping && matching && standbyBoundary && session.BatteryIds.SequenceEqual(ids) &&
             current.Snapshot.Total.RemainingWh is double after && session.StartWh is double before)
         {
             charged += Math.Max(0, after - before);
@@ -183,7 +193,8 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         }
         else if (elapsed > 0 && !sleeping && (current.Event is PowerEvent.None or PowerEvent.AcChanged or PowerEvent.Manual))
         {
-            if (matching && elapsed <= options.MaximumGapSeconds)
+            var powerTransition = boundary is SessionReason.PowerChanged or SessionReason.ChargeChanged;
+            if (!powerTransition && matching && elapsed <= options.MaximumGapSeconds)
             {
                 var oldById = previous.Snapshot.Batteries.ToDictionary(battery => battery.Id, StringComparer.Ordinal);
                 if (current.Snapshot.Batteries.All(battery => battery.PowerW.HasValue && oldById[battery.Id].PowerW.HasValue))
@@ -200,10 +211,11 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
                 }
             }
 
-            if (energy.CoveredSeconds == 0 && session.Presence != BatteryPresence.Absent)
+            if (energy.CoveredSeconds == 0 && (previous.Snapshot.Presence != BatteryPresence.Absent ||
+                current.Snapshot.Presence != BatteryPresence.Absent))
             {
                 gaps.Add(new(previous.Utc, current.Utc, elapsed, elapsed > options.MaximumGapSeconds
-                    ? "sampling-gap" : "missing-or-incomparable-measurement"));
+                    ? "sampling-gap" : powerTransition ? "power-transition" : "missing-or-incomparable-measurement"));
                 gapCount++;
                 quality |= DataQuality.Partial;
             }
@@ -218,10 +230,15 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
         var elapsedTotal = session.ElapsedSeconds + elapsed;
         var covered = session.CoveredSeconds + energy.CoveredSeconds;
         var dischargeTotal = discharged + energy.DischargedWh;
-        var fullRuntime = session.Charge == ChargeState.Discharging && covered > 0
+        var changedPacks = boundary is null && current.Snapshot.UnavailableInterfaces == 0 &&
+            current.Snapshot.Presence != BatteryPresence.Unknown && !session.BatteryIds.SequenceEqual(ids);
+        var fullRuntime = session.GetPhase() == SessionPhase.OnBattery && covered > 0
             ? BatteryMath.RuntimeSeconds(current.Snapshot.Total.FullWh, BatteryMath.AveragePower(dischargeTotal, covered)) : null;
         return session with
         {
+            BatteryIds = changedPacks && ids.Any(id => !session.BatteryIds.Contains(id, StringComparer.Ordinal))
+                ? session.BatteryIds.Union(ids, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() : session.BatteryIds,
+            DesignWh = changedPacks ? null : session.DesignWh,
             EndPercent = current.Snapshot.Total.Percent,
             EndWh = current.Snapshot.Total.RemainingWh,
             ElapsedSeconds = elapsedTotal,

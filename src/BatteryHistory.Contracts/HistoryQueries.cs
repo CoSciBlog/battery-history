@@ -6,7 +6,7 @@ public enum HistoryMetric
 }
 
 public enum SessionOrder { Newest, Oldest, Longest, Energy, Power }
-public enum SessionKind { All, Charging, Discharging, Standby, External, Off }
+public enum SessionKind { All, Charging, Discharging, Standby, External, Off, OnBattery, ActiveCharging, OnMains, Sleep, Hibernate, Awake }
 
 public sealed record SessionFilter(SessionKind Kind = SessionKind.All, SessionOrder Order = SessionOrder.Newest,
     int Page = 0, string? Search = null, double? MinimumMinutes = null, double? MinimumWh = null,

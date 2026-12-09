@@ -129,7 +129,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             {
                 Log.Warning("Local API configuration could not be read ({ErrorType})", exception.GetType().Name);
             }
-            window.Start(background, _showOnLaunch, installed ? StopCollector : null);
+            window.Start(background, _showOnLaunch, installed ? EndWindowsSession : null);
             if (!smokeTest)
                 _services.GetRequiredService<UserSessionAgent>().Start(instance,
                     WinRT.Interop.WindowNative.GetWindowHandle(window));
@@ -183,6 +183,13 @@ public partial class App : Microsoft.UI.Xaml.Application
         }
         _window = null;
         Log.CloseAndFlush();
+    }
+
+    private void EndWindowsSession(bool shuttingDown)
+    {
+        if (shuttingDown && _collector is { } collector)
+            CollectorHost.MarkSystemShutdown(collector);
+        StopCollector();
     }
 
     private void StopCollector()

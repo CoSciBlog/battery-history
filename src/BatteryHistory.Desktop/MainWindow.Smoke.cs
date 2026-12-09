@@ -50,13 +50,20 @@ public sealed partial class MainWindow
                     _lifetime.Token);
                 Require(sessions.Items.Length > 0, "Session page from collector");
                 if (Environment.GetCommandLineArgs().Contains("--verify-recording"))
-                    await VerifyRecordingAsync(sessions, _lifetime.Token);
+                    await VerifyRecordingAsync(_lifetime.Token);
                 if (Environment.GetCommandLineArgs().Contains("--verify-hardware"))
                     await VerifyHardwareAsync(_lifetime.Token);
                 if (Environment.GetCommandLineArgs().Contains("--verify-analysis"))
                     await VerifyAnalysisAsync(sessions, _lifetime.Token);
                 if (commandLine.Contains("--verify-export"))
                     await VerifyHistoryExportAsync(sessions.Items[0].Session, _lifetime.Token);
+                GoTo("Sessions");
+                OpenSession(sessions.Items[0].Session.Id);
+                var detailsDeadline = DateTimeOffset.UtcNow.AddSeconds(5);
+                while (PageContent.Children.Count < 3 && DateTimeOffset.UtcNow < detailsDeadline)
+                    await Task.Delay(50, _lifetime.Token);
+                Require(PageContent.Children.OfType<Button>().Any(button => Equals(button.Content, T("ExportSession"))) &&
+                    PageContent.Children.Count == 3, "Session details show the summary, battery chart, and CSV export");
                 var args = Environment.GetCommandLineArgs();
                 var importIndex = Array.IndexOf(args, "--verify-report");
                 if (importIndex >= 0 && importIndex < args.Length - 1)
@@ -83,6 +90,9 @@ public sealed partial class MainWindow
                 Navigation.SelectedItem = item;
                 Require(ViewModel.PageTitle == (string)item.Content && PageContent.Children.Count > 0 && !Navigation.IsBackEnabled,
                     "Main navigation and content");
+                if (Equals(item.Tag, "Sessions"))
+                    Require(PageContent.Children.OfType<Grid>().First().Children.OfType<ComboBox>().Count() == 2,
+                        "Sessions show only the period and phase filters");
                 if (Equals(item.Tag, "History") && commandLine.Contains("--verify-export"))
                     Require(PageContent.Children.OfType<DropDownButton>().Any(button => Equals(button.Content, T("ExportHistory")) &&
                         button.Flyout is MenuFlyout { Items.Count: 2 }), "History export menu");
@@ -91,7 +101,7 @@ public sealed partial class MainWindow
             var versionIndex = Array.IndexOf(commandLine, "--verify-version");
             foreach (var (page, section, back) in new[]
             {
-                ("Live", "Dashboard", "Dashboard"), ("ChargingHistory", "Sessions", "Sessions"),
+                ("Live", "Dashboard", "Dashboard"),
                 ("Statistics", "History", "History"), ("Compare", "History", "History"),
                 ("EnergyAnalysis", "History", "History"), ("Events", "History", "History"),
                 ("Health", "Batteries", "Batteries"), ("PackComparison", "Batteries", "Batteries"), ("Hardware", "Batteries", "Batteries"),
@@ -216,16 +226,9 @@ public sealed partial class MainWindow
         Log.Information("Report import, deduplication and backup verification passed");
     }
 
-    private async Task VerifyRecordingAsync(SessionPage sessions, CancellationToken token)
+    private async Task VerifyRecordingAsync(CancellationToken token)
     {
         var existing = ViewModel.Overview!.Recording;
-        var original = sessions.Items[0];
-        var note = new SessionAnnotation("Desktop smoke check", "verification");
-        Require(await ViewModel.RequestAsync<bool>(new(CollectorProtocol.Version, CollectorOperation.SaveAnnotation,
-            SessionId: original.Session.Id, Annotation: note), token), "Save session note");
-        var updated = await ViewModel.RequestAsync<SessionDetails>(new(CollectorProtocol.Version, CollectorOperation.SessionDetails,
-            SessionId: original.Session.Id), token);
-        Require(updated.Annotation == note, "Read session note");
         try
         {
             var paused = await SaveRecordingAsync(existing with { Paused = true }, token);

@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+## 0.1.0-alpha.6 – 09.12.2026
+
+- Die Sessions-Ansicht zeigt die Betriebsphasen in zeitlicher Reihenfolge und bietet Filter für Zeitraum und Betriebsart. Notizen, Tags und Verbrauchsfilter entfallen in der Oberfläche.
+- Automatische Session-Grenzen richten sich nach Stromquelle, Ladephase und Windows-Energiezustand. Ein und derselbe Wechsel in den Energiesparmodus oder Ruhezustand kann mehrere Windows-Meldungen liefern. Die Aufzeichnung fasst kurz aufeinanderfolgende Meldungen zu einer Phase zusammen.
+
 ## 0.1.0-alpha.5 – 09.12.2026
 
 - CSV-Export für den gesamten gespeicherten Akkuverlauf, den gewählten Zeitraum oder eine einzelne Session. Die Datei enthält Einzelmessungen und verdichtete Zeitintervalle.

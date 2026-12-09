@@ -19,21 +19,30 @@ public sealed class SessionEngineTests
     }
 
     [Fact]
-    public void DebouncesLoadStateButSwitchesImmediatelyForAnotherPack()
+    public void SeparatesChargingFromMainsOnlyAfterAStableChange()
     {
         var engine = new SessionEngine(new RecordingOptions());
         var first = engine.Record(Point(0)).Checkpoint.Current!;
-        Assert.Equal(first.Id, engine.Record(Point(5, state: ChargeState.Charging)).Checkpoint.Current!.Id);
-        Assert.Equal(first.Id, engine.Record(Point(10)).Checkpoint.Current!.Id);
-        Assert.Equal(first.Id, engine.Record(Point(15, state: ChargeState.Charging)).Checkpoint.Current!.Id);
-        Assert.Equal(SessionReason.ChargeChanged, engine.Record(Point(20, state: ChargeState.Charging)).Checkpoint.Current!.BeginReason);
-        var changed = engine.Record(Point(25, id: "another"));
-        Assert.Equal(SessionReason.BatteryChanged, changed.Checkpoint.Current!.BeginReason);
-        Assert.Equal("another", Assert.Single(changed.Checkpoint.Current.BatteryIds));
+        var plugged = engine.Record(Point(5, power: PowerSource.External, state: ChargeState.Idle));
+        Assert.Equal(SessionPhase.OnBattery, first.GetPhase());
+        Assert.Equal(0, Assert.Single(plugged.Sessions, session => session.Id == first.Id).CoveredSeconds);
+        var mains = plugged.Checkpoint.Current!;
+        Assert.Equal(SessionPhase.OnMains, mains.GetPhase());
+        Assert.Equal(mains.Id, engine.Record(Point(10, power: PowerSource.External, state: ChargeState.Charging)).Checkpoint.Current!.Id);
+        Assert.Equal(mains.Id, engine.Record(Point(15, power: PowerSource.External, state: ChargeState.Idle)).Checkpoint.Current!.Id);
+        Assert.Equal(mains.Id, engine.Record(Point(20, power: PowerSource.External, state: ChargeState.Charging)).Checkpoint.Current!.Id);
+        var charging = engine.Record(Point(25, power: PowerSource.External, state: ChargeState.Charging)).Checkpoint.Current!;
+        Assert.Equal(SessionPhase.Charging, charging.GetPhase());
+        Assert.Equal(SessionReason.ChargeChanged, charging.BeginReason);
+        Assert.Equal(charging.Id, engine.Record(Point(30, power: PowerSource.Unknown, state: ChargeState.Unknown)).Checkpoint.Current!.Id);
+        Assert.Equal(charging.Id, engine.Record(Point(35, power: PowerSource.External, state: ChargeState.Idle)).Checkpoint.Current!.Id);
+        Assert.Equal(SessionPhase.OnMains,
+            engine.Record(Point(40, power: PowerSource.External, state: ChargeState.Idle)).Checkpoint.Current!.GetPhase());
+        Assert.Equal(SessionPhase.OnBattery, engine.Record(Point(45)).Checkpoint.Current!.GetPhase());
     }
 
     [Fact]
-    public void DistinguishesAbsentBatteryFromAReadError()
+    public void BatteryChangesStayInTheSamePhaseWithoutIntegratingAcrossPacks()
     {
         var engine = new SessionEngine(new RecordingOptions());
         var initial = engine.Record(Point(0)).Checkpoint.Current!;
@@ -44,9 +53,32 @@ public sealed class SessionEngineTests
         var unreadable = noBattery with { Presence = BatteryPresence.Unknown, UnavailableInterfaces = 1 };
         Assert.Equal(initial.Id, engine.Record(absent with { Snapshot = unreadable }).Checkpoint.Current!.Id);
         var removed = engine.Record(Point(10) with { Snapshot = noBattery with { CapturedAt = Epoch.AddSeconds(10) } });
-        Assert.Equal(SessionReason.BatteryChanged, removed.Checkpoint.Current!.BeginReason);
-        Assert.Equal(BatteryPresence.Absent, removed.Checkpoint.Current.Presence);
-        Assert.Null(removed.Checkpoint.Current.AverageW);
+        Assert.Equal(initial.Id, removed.Checkpoint.Current!.Id);
+        var changed = engine.Record(Point(15, id: "another"));
+        Assert.Equal(initial.Id, changed.Checkpoint.Current!.Id);
+        Assert.Equal(["another", "battery"], changed.Checkpoint.Current.BatteryIds);
+        Assert.Null(changed.Checkpoint.Current.AverageW);
+        Assert.Null(changed.Checkpoint.Current.DesignWh);
+    }
+
+    [Fact]
+    public void RefinesGenericSleepAndKeepsOnePhaseAcrossPowerChangesWhileAsleep()
+    {
+        var engine = new SessionEngine(new RecordingOptions());
+        engine.Record(Point(0));
+        var sleeping = engine.Record(Point(5, machine: MachinePowerState.Sleeping, signal: PowerEvent.Suspend)).Checkpoint.Current!;
+        var specific = engine.Record(Point(6, machine: MachinePowerState.Hibernate, signal: PowerEvent.Hibernate)).Checkpoint.Current!;
+        Assert.Equal(sleeping.Id, specific.Id);
+        Assert.Equal(SessionPhase.Hibernate, specific.GetPhase());
+        var plugged = engine.Record(Point(20, machine: MachinePowerState.Hibernate, signal: PowerEvent.AcChanged,
+            power: PowerSource.External, state: ChargeState.Charging, remaining: 31));
+        Assert.Equal(sleeping.Id, plugged.Checkpoint.Current!.Id);
+        var resumed = engine.Record(Point(105, power: PowerSource.External, state: ChargeState.Charging,
+            remaining: 32, signal: PowerEvent.Resume));
+        var closed = Assert.Single(resumed.Sessions, session => session.Id == sleeping.Id);
+        Assert.Equal(100, closed.StandbySeconds);
+        Assert.Equal(2, closed.ChargedWh);
+        Assert.Equal(SessionPhase.Charging, resumed.Checkpoint.Current!.GetPhase());
     }
 
     [Theory]
@@ -126,6 +158,13 @@ public sealed class SessionEngineTests
         { Machine = boot.Machine with { BootId = "fast", BootAt = Epoch.AddSeconds(80), BootKind = BootKind.FastStartup } });
         Assert.Equal(BootKind.FastStartup, start.Checkpoint.System.BootKind);
         Assert.Equal(75, Assert.Single(start.Sessions, session => session.Machine == MachinePowerState.Off).ElapsedSeconds);
+        var poweredOn = Assert.Single(start.Sessions, session => session.GetPhase() == SessionPhase.Awake);
+        Assert.Equal(Epoch.AddSeconds(80), poweredOn.StartedAt);
+        Assert.Equal(Epoch.AddSeconds(100), poweredOn.EndedAt);
+        Assert.Equal(20, poweredOn.ActiveSeconds);
+        Assert.Null(poweredOn.AverageW);
+        Assert.Equal(SessionPhase.OnBattery, start.Checkpoint.Current!.GetPhase());
+        Assert.DoesNotContain(crash.Sessions, session => session.GetPhase() == SessionPhase.Off);
     }
 
     private static Observation Point(int seconds, string id = "battery", double remaining = 30,

@@ -209,7 +209,7 @@ public sealed partial class SqliteHistoryStore(SqliteDatabase database) : IHisto
     {
         Execute(connection, transaction, """
             INSERT INTO energy_sessions VALUES($id, $system, $start, $end, $machine, $power, $charge, $data)
-            ON CONFLICT(id) DO UPDATE SET end_utc=excluded.end_utc, data_json=excluded.data_json;
+            ON CONFLICT(id) DO UPDATE SET end_utc=excluded.end_utc, machine=excluded.machine, data_json=excluded.data_json;
             """, ("$id", session.Id.ToString()), ("$system", session.SystemId.ToString()),
             ("$start", Milliseconds(session.StartedAt)), ("$end", session.EndedAt?.ToUnixTimeMilliseconds()),
             ("$machine", (int)session.Machine), ("$power", (int)session.Power), ("$charge", (int)session.Charge),

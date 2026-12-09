@@ -1,6 +1,7 @@
 namespace BatteryHistory.Domain;
 
 public enum MachinePowerState { Awake, Sleeping, ModernStandby, Hibernate, Off, Unknown }
+public enum SessionPhase { Unknown, Awake, OnBattery, Charging, OnMains, Sleeping, ModernStandby, Hibernate, Off }
 public enum PowerEvent
 {
     None, AcChanged, Suspend, ModernStandby, Hibernate, Resume, Shutdown, CollectorStopped, Manual,
@@ -50,6 +51,23 @@ public sealed record EnergySession(
     public double? EquivalentCycles => CoveredSeconds > 0 || Quality.HasFlag(DataQuality.Reconstructed)
         ? BatteryMath.EquivalentCycles(DischargedWh, DesignWh) : null;
     public double? CoveragePercent => ElapsedSeconds > 0 ? 100 * CoveredSeconds / ElapsedSeconds : null;
+
+    public SessionPhase GetPhase() => GetPhase(Machine, Power, Charge);
+
+    public static SessionPhase GetPhase(MachinePowerState machine, PowerSource power, ChargeState charge) => machine switch
+    {
+        MachinePowerState.Awake => power switch
+        {
+            PowerSource.Battery => SessionPhase.OnBattery,
+            PowerSource.External => charge is ChargeState.Charging or ChargeState.Mixed ? SessionPhase.Charging : SessionPhase.OnMains,
+            _ => SessionPhase.Awake
+        },
+        MachinePowerState.Sleeping => SessionPhase.Sleeping,
+        MachinePowerState.ModernStandby => SessionPhase.ModernStandby,
+        MachinePowerState.Hibernate => SessionPhase.Hibernate,
+        MachinePowerState.Off => SessionPhase.Off,
+        _ => SessionPhase.Unknown
+    };
 }
 
 public sealed record MeasurementGap(DateTimeOffset StartedAt, DateTimeOffset EndedAt, double Seconds, string Reason);

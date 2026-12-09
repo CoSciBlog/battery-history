@@ -26,11 +26,19 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 | --- | --- |
 | Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Der Live-Monitor zeigt zusätzliche Messwerte. |
 | Verlauf | Zeitreihen ansehen. Unter **Weitere Auswertungen** stehen Statistiken, Vergleiche, Energieanalyse und das Ereignisprotokoll. |
-| Sessions | Lade- und Entladephasen ansehen, filtern und kommentieren. **Ladehistorie** zeigt nur Ladephasen. |
+| Sessions | Betriebsphasen ansehen und nach Zeitraum oder Betriebsart filtern. Wähle **Laden**, um die Ladehistorie zu sehen. |
 | Akkus | Einzelne Akkus, Akkugesundheit, Akkuvergleich und Hardware anzeigen. |
 | Einstellungen | Darstellung und Startverhalten ändern. **Weitere Einstellungen** führt zu Infobereich, Benachrichtigungen und Sicherungen. Geräteoptionen, Aufzeichnung, REST-API und Diagnose liegen unter **Erweiterte Einstellungen**. |
 
 Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Fehlende Werte erscheinen als unbekannt.
+
+### Automatische Sessions
+
+Im laufenden Betrieb trennt Battery History **Akkubetrieb**, **Laden** und **Netzbetrieb**. Windows meldet den Wechsel in den **Energiesparmodus**, in **Modern Standby**, in den **Ruhezustand** und das Aufwecken. Diese Wechsel schließen die bisherige Phase ab. Im Filter **Energiesparmodus** findest du auch Modern Standby.
+
+Nach einem erkannten Herunterfahren ergänzt Battery History beim nächsten Start die **Ausschaltzeit** anhand der verfügbaren Windows-Startzeit. Liegt eine bekannte Startzeit vor der ersten Messung, erscheint die Zeit dazwischen als **Eingeschaltet**. Diese Abschnitte verwenden Zeitangaben aus Windows und enthalten gegebenenfalls keine Akkumessungen. [Windows-Meldung zum Sitzungsende](https://learn.microsoft.com/en-us/windows/win32/shutdown/wm-endsession)
+
+Wähle eine Session, um Beginn, Ende, Dauer, Akkustand, verfügbare Energiewerte und den CSV-Export zu öffnen.
 
 ### Akkuverlauf als CSV exportieren
 

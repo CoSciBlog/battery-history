@@ -229,8 +229,18 @@ public sealed partial class MainWindow
         PageContent.Children.Add(Text(ViewModel.Format("Version", version)));
     }
 
-    private string SessionType(EnergySession item) => item.Machine != MachinePowerState.Awake
-        ? ViewModel.EnumText(item.Machine) : ViewModel.EnumText(item.Charge);
+    private string SessionType(EnergySession item) => T(item.GetPhase() switch
+    {
+        SessionPhase.OnBattery => "PowerSourceBattery",
+        SessionPhase.Charging => "SessionKindCharging",
+        SessionPhase.OnMains => "PowerSourceExternal",
+        SessionPhase.Sleeping => "MachinePowerStateSleeping",
+        SessionPhase.ModernStandby => "MachinePowerStateModernStandby",
+        SessionPhase.Hibernate => "MachinePowerStateHibernate",
+        SessionPhase.Off => "MachinePowerStateOff",
+        SessionPhase.Awake => "MachinePowerStateAwake",
+        _ => "Unknown"
+    });
 
     private static double? SessionEnergy(EnergySession? value, bool charging) =>
         value is not null && (value.CoveredSeconds > 0 || value.Quality.HasFlag(DataQuality.Reconstructed))

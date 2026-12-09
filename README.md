@@ -2,12 +2,12 @@
 
 Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal in SQLite auf. Du kannst nachsehen, wie schnell sich der Akku entlädt, wie sich seine Kapazität entwickelt und welche Messwerte während einer Session vorlagen. Die Oberfläche verwendet WinUI 3 und ist auf Deutsch und Englisch verfügbar.
 
-**Aktuelle Alpha `0.1.0-alpha.5`** · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.5) · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
+**Aktuelle Alpha `0.1.0-alpha.6`** · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6) · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
 
 ## Funktionen
 
 - Live-Messwerte und historischer Verlauf für einen oder mehrere Akkus. Dazu gehören Ladezustand, Leistung, Kapazität, Akkugesundheit und verfügbare Schätzungen zur Restlaufzeit.
-- Automatische Lade- und Entladesessions mit Statistiken, Notizen und Vergleichen.
+- Automatische Sessions für Akku- und Netzbetrieb, Laden, Energiesparmodus, Ruhezustand und Ausschaltzeiten.
 - Übersicht, Verlauf, Sessions, Akkus und Einstellungen. Statistiken, Vergleiche und Energieanalyse findest du unter **Verlauf → Weitere Auswertungen**.
 - CSV-Export für den gesamten Akkuverlauf, einen gewählten Zeitraum oder eine einzelne Session.
 - Der Hinweis im Infobereich zeigt Akkustand, Entladerate, Restlaufzeit und Sessionbeginn. Windows-Benachrichtigungen lassen sich je Regel einstellen.
@@ -31,7 +31,7 @@ Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal
 | Portable ZIP | Das vollständige Archiv in einen beschreibbaren Ordner entpacken und `BatteryHistory.Desktop.exe` starten. Die Aufzeichnung läuft weiter, solange Battery History im Infobereich aktiv ist. |
 | Setup | Installiert für das angemeldete Windows-Konto. Standardmäßig startet Battery History bei der Anmeldung im Infobereich. Die App startet ihre Akkuaufzeichnung selbst. |
 
-Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Die geprüften Architekturen und Laufzeittests stehen im Build-Status. Die Pakete sind unsigniert. [GitHub-Release mit Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.5) · [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
+Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Die geprüften Architekturen und Laufzeittests stehen im Build-Status. Die Pakete sind unsigniert. [GitHub-Release mit Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6) · [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
 
 ### Anzeige bleibt leer
 

@@ -74,6 +74,7 @@ internal sealed partial class CollectorWorker(ILogger<CollectorWorker> logger, S
         var state = MachinePowerState.Awake;
         BatterySnapshot? last = null;
         long? sampledHealthAt = null;
+        var shutdownRecorded = false;
         try
         {
             using var subscription = powerEvents.Subscribe(signal =>
@@ -151,8 +152,11 @@ internal sealed partial class CollectorWorker(ILogger<CollectorWorker> logger, S
                         ? recording.Paused ? PowerEvent.RecordingPaused : PowerEvent.RecordingResumed : signal;
                     await output.WriteAsync(new(frame, machine, recordedSignal, captureHealth && !recording.Paused,
                         includeSample && !recording.Paused), stoppingToken).ConfigureAwait(false);
+                    shutdownRecorded = recordedSignal == PowerEvent.Shutdown;
                 }
                 last = frame;
+                if (state == MachinePowerState.Off)
+                    break;
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -162,7 +166,7 @@ internal sealed partial class CollectorWorker(ILogger<CollectorWorker> logger, S
         {
             try
             {
-                if (!recording.Paused && last is not null && state != MachinePowerState.Off && stoppingToken.IsCancellationRequested)
+                if (!recording.Paused && last is not null && !shutdownRecorded && stoppingToken.IsCancellationRequested)
                 {
                     var shutdown = runtime.SystemShutdown;
                     await output.WriteAsync(new(last with { CapturedAt = clock.GetUtcNow() },

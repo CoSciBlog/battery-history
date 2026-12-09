@@ -154,6 +154,12 @@ public sealed partial class SqliteHistoryStore
             SessionKind.Standby => "e.machine IN (1,2,3)",
             SessionKind.External => "e.power = 2",
             SessionKind.Off => "e.machine = 4",
+            SessionKind.OnBattery => "e.machine = 0 AND e.power = 1",
+            SessionKind.ActiveCharging => "e.machine = 0 AND e.power = 2 AND e.charge IN (2,4)",
+            SessionKind.OnMains => "e.machine = 0 AND e.power = 2 AND e.charge NOT IN (2,4)",
+            SessionKind.Sleep => "e.machine IN (1,2)",
+            SessionKind.Hibernate => "e.machine = 3",
+            SessionKind.Awake => "e.machine = 0 AND e.power = 0",
             _ => "1"
         };
         var order = filter.Order switch

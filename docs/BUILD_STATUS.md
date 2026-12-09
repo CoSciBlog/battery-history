@@ -1,5 +1,16 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.6
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build x64 | Umgebung und Restore geprüft. Debug-Build erfolgreich, 0 Warnungen und 0 Fehler. |
+| Automatisierte Tests | Alle 60 Tests mit Coverage bestanden. Geprüft wurden Änderungen der Stromquelle und Ladephase, Schlaf- und Ruhezustand, Aufwecken, Neustart und Ausschaltzeit. |
+| Laufzeit x64 | Windows 11 mit einem physischen Akku. Sessions-Liste, Details, CSV-Export und Energieanalyse im WinUI-Test geprüft. Das portable ZIP und die App-Dateien des Setups bestanden den Laufzeittest mit Session-Ansicht und CSV-Export. |
+| Laufzeit x86 | Das portable ZIP bestand den Laufzeittest unter Windows 11 x64 in der 32-Bit-Kompatibilitätsschicht. Die Prüfung deckte die Sessions-Ansicht, den CSV-Export und die Versionsanzeige ab. |
+| Pakete x64, x86 und ARM64 | Drei portable ZIPs und drei unsignierte Setups mit .NET 10.0.15 gebaut. Alle SHA-256-Prüfsummen und die PE-Zielarchitektur der jeweiligen ZIP-Programme wurden geprüft. Die Programme in allen Setup-Payloads melden `0.1.0-alpha.6`. |
+| Weitere Abnahme | Wechsel in den Ruhezustand und Herunterfahren wurden für die automatisierten Tests simuliert. Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
+
 ## 09.12.2026 – 0.1.0-alpha.5
 
 | Prüfung | Ergebnis |

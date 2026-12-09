@@ -1,6 +1,5 @@
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
-using BatteryHistory.Domain;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -8,27 +7,59 @@ namespace BatteryHistory.Desktop;
 
 public sealed partial class MainWindow
 {
-    private void BuildSessions(SessionKind initialKind)
+    private void BuildSessions()
     {
         const int pageSize = 24;
-        var kind = Picker(T("SessionType"), Enum.GetValues<SessionKind>().Select(value => ViewModel.EnumText(value)), (int)initialKind);
-        var order = Picker(T("Sort"), Enum.GetValues<SessionOrder>().Select(value => ViewModel.EnumText(value)));
-        var battery = Picker(T("Battery"), [T("Aggregate")]);
-        var search = new TextBox { Header = T("Search"), PlaceholderText = T("SearchHint"), MaxLength = 150 };
+        var kinds = new[]
+        {
+            (SessionKind.All, "SessionKindAll"), (SessionKind.OnBattery, "PowerSourceBattery"),
+            (SessionKind.ActiveCharging, "SessionKindCharging"), (SessionKind.OnMains, "PowerSourceExternal"),
+            (SessionKind.Sleep, "MachinePowerStateSleeping"), (SessionKind.Hibernate, "MachinePowerStateHibernate"),
+            (SessionKind.Off, "MachinePowerStateOff"), (SessionKind.Awake, "MachinePowerStateAwake")
+        };
         var period = PeriodPicker(14);
-        var minDuration = Numeric("MinimumDuration", double.NaN, 0, 1000000);
-        var minEnergy = Numeric("MinimumEnergy", double.NaN, 0, 1000000);
-        var minPower = Numeric("MinimumPower", double.NaN, 0, 1000000);
-        var minCharge = Numeric("MinimumChargePower", double.NaN, 0, 1000000);
-        var minDischarge = Numeric("MinimumDischargePower", double.NaN, 0, 1000000);
-        var (custom, fromText, toText) = CustomDates();
+        var kind = Picker(T("SessionType"), kinds.Select(item => T(item.Item2)));
+        var (customDates, from, until) = CustomDates();
         var list = new ListView { MaxHeight = 510, SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
-        var rows = Array.Empty<SessionDetails>();
         var label = Text("");
-        var page = 0;
         var work = _pageWork!.Token;
+        var page = 0;
+        var loaded = false;
+        Guid? lastSession = null;
+        SessionDetails[] rows = [];
+
         var previous = new Button { Content = T("Previous"), IsEnabled = false };
         var next = new Button { Content = T("Next"), IsEnabled = false };
+
+        async Task Load(CancellationToken token)
+        {
+            if (!ReadWindow(period, from, until, out var dates))
+                return;
+            var liveSession = ViewModel.Overview?.Session?.Id;
+            var selection = kinds[Math.Max(0, kind.SelectedIndex)].Item1;
+            var response = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage,
+                dates.Start, dates.End, pageSize, Filter: new(selection, Page: page)), token);
+            token.ThrowIfCancellationRequested();
+            rows = response.Items;
+            list.ItemsSource = rows.Select((item, index) => new SessionListRow(index, SessionRow(item))).ToArray();
+            label.Text = rows.Length == 0 ? T("NoSessions") : ViewModel.Format("Page", page + 1);
+            previous.IsEnabled = page > 0;
+            next.IsEnabled = response.HasNext;
+            lastSession = liveSession;
+            loaded = true;
+        }
+
+        Task ReloadFirstPage()
+        {
+            page = 0;
+            return QueryAsync(Load, work);
+        }
+
+        customDates.Visibility = Visibility.Visible;
+        var custom = new StackPanel { Spacing = 8, Visibility = Visibility.Collapsed };
+        custom.Children.Add(customDates);
+        custom.Children.Add(Button(T("ApplyFilters"), async (_, _) => await ReloadFirstPage()));
+
         previous.Click += async (_, _) =>
         {
             page = Math.Max(0, page - 1);
@@ -39,47 +70,26 @@ public sealed partial class MainWindow
             page++;
             await QueryAsync(Load, work);
         };
-        period.SelectionChanged += (_, _) => custom.Visibility = period.SelectedIndex == 15 ? Visibility.Visible : Visibility.Collapsed;
-
-        async Task Load(CancellationToken token)
+        period.SelectionChanged += async (_, _) =>
         {
-            if (ViewModel.Catalog is null)
-                await ViewModel.RefreshCatalogAsync(token);
-            token.ThrowIfCancellationRequested();
-            if (ViewModel.Catalog?.Batteries is { } known && battery.Items.Count != known.Length + 1)
-            {
-                battery.ItemsSource = new[] { T("Aggregate") }.Concat(known.Select(ViewModel.BatteryName)).ToArray();
-                battery.SelectedIndex = 0;
-            }
-            if (!ReadWindow(period, fromText, toText, out var dates))
-                return;
-            var filter = new SessionFilter((SessionKind)kind.SelectedIndex, (SessionOrder)order.SelectedIndex, page,
-                string.IsNullOrWhiteSpace(search.Text) ? null : search.Text.Trim(), Optional(minDuration), Optional(minEnergy),
-                Optional(minPower), BatterySelection(battery), Optional(minCharge), Optional(minDischarge));
-            var response = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage,
-                dates.Start, dates.End, pageSize, Filter: filter), token);
-            token.ThrowIfCancellationRequested();
-            rows = response.Items;
-            list.ItemsSource = rows.Select((item, index) => new SessionListRow(index, SessionRow(item))).ToArray();
-            label.Text = rows.Length == 0 ? T("NoSessions") : ViewModel.Format("Page", page + 1);
-            previous.IsEnabled = page > 0;
-            next.IsEnabled = response.HasNext;
-        }
+            custom.Visibility = period.SelectedIndex == 15 ? Visibility.Visible : Visibility.Collapsed;
+            if (period.SelectedIndex != 15)
+                await ReloadFirstPage();
+        };
+        kind.SelectionChanged += async (_, _) => await ReloadFirstPage();
 
         list.ItemClick += (_, args) =>
         {
             if (args.ClickedItem is SessionListRow item && item.Index < rows.Length)
                 OpenSession(rows[item.Index].Session.Id);
         };
-        PageContent.Children.Add(Wrap(period, kind, order, battery, search, minDuration, minEnergy, minPower, minCharge, minDischarge));
+        PageContent.Children.Add(Wrap(period, kind));
         PageContent.Children.Add(custom);
-        PageContent.Children.Add(Button(T("ApplyFilters"), async (_, _) =>
-        {
-            page = 0;
-            await QueryAsync(Load, work);
-        }));
         PageContent.Children.Add(list);
         PageContent.Children.Add(Wrap(previous, label, next));
+
+        _refreshVisible = token => period.SelectedIndex != 15 &&
+            (!loaded || page == 0 && lastSession != ViewModel.Overview?.Session?.Id) ? Load(token) : Task.CompletedTask;
         _ = QueryAsync(Load, work);
     }
 
@@ -91,10 +101,11 @@ public sealed partial class MainWindow
     private string SessionRow(SessionDetails detail)
     {
         var item = detail.Session;
-        var summary = ViewModel.Format("SessionRow", Date(item.StartedAt), SessionType(item), Duration(item.ElapsedSeconds),
-            N(item.StartPercent, "%"), N(item.EndPercent, "%"),
-            N(SessionEnergy(item, charging: false), "Wh"), N(SessionEnergy(item, charging: true), "Wh"));
-        return detail.Annotation is { Tags.Length: > 0 } annotation ? summary + Environment.NewLine + annotation.Tags : summary;
+        var summary = ViewModel.Format("SessionRow", Date(item.StartedAt), SessionType(item),
+            item.EndedAt is null ? T("Ongoing") : Duration(item.ElapsedSeconds));
+        return item.StartPercent.HasValue || item.EndPercent.HasValue
+            ? summary + Environment.NewLine + ViewModel.Format("SessionBatteryRow", N(item.StartPercent, "%"), N(item.EndPercent, "%"))
+            : summary;
     }
 
     private void OpenSession(Guid id)
@@ -115,102 +126,27 @@ public sealed partial class MainWindow
         {
             var detail = await ViewModel.RequestAsync<SessionDetails>(new(CollectorProtocol.Version,
                 CollectorOperation.SessionDetails, SessionId: id), token);
-            if (ViewModel.Catalog is null)
-                await ViewModel.RefreshCatalogAsync(token);
             token.ThrowIfCancellationRequested();
             var item = detail.Session;
             PageContent.Children.Add(Button(T("ExportSession"), async (_, _) =>
                 await SaveHistoryExportAsync(new(CollectorProtocol.Version, SessionId: id), work)));
             PageContent.Children.Add(Cards((T("SessionType"), SessionType(item)),
-                (T("Started"), Date(item.StartedAt)), (T("Ended"), Date(item.EndedAt)), (T("Duration"), Duration(item.ElapsedSeconds)),
-                (T("StartPercent"), N(item.StartPercent, "%")), (T("EndPercent"), N(item.EndPercent, "%")),
-                (T("PercentChange"), N(item.PercentChange, T("PercentageUnit"))),
+                (T("Started"), Date(item.StartedAt)), (T("Ended"), item.EndedAt is null ? T("Ongoing") : Date(item.EndedAt)),
+                (T("Duration"), Duration(item.ElapsedSeconds)), (T("StartPercent"), N(item.StartPercent, "%")),
+                (T("EndPercent"), N(item.EndPercent, "%")),
                 (T("HistoryMetricDischargedWh"), N(SessionEnergy(item, charging: false), "Wh")),
-                (T("HistoryMetricChargedWh"), N(SessionEnergy(item, charging: true), "Wh")), (T("Average"), N(item.AverageW, "W")),
-                (T("PeakCharge"), N(item.PeakChargeW, "W")), (T("PeakDischarge"), N(item.PeakDischargeW, "W")),
-                (T("BeginReason"), ViewModel.EnumText(item.BeginReason)), (T("EndReason"), item.EndReason.HasValue
-                    ? ViewModel.EnumText(item.EndReason.Value) : T("Ongoing")), (T("Quality"), ViewModel.Quality(item.Quality)),
-                (T("MeasurementGap"), N(item.Gaps)), (T("Coverage"), N(item.CoveragePercent, "%")),
-                (T("ActiveTime"), Duration(item.ActiveSeconds)), (T("StandbyTime"), Duration(item.StandbySeconds)),
-                (T("EquivalentCycles"), N(item.EquivalentCycles))));
-            var names = item.BatteryIds.Select(battery => ViewModel.Catalog?.Batteries.FirstOrDefault(entry => entry.Id == battery) is { } entry
-                ? ViewModel.BatteryName(entry) : battery).ToArray();
-            PageContent.Children.Add(Section(T("Batteries"), Text(names.Length > 0 ? string.Join(Environment.NewLine, names) : T("Unknown"))));
-            var note = new TextBox
-            {
-                Header = T("Note"), Text = detail.Annotation?.Note ?? "", AcceptsReturn = true, MinHeight = 75,
-                TextWrapping = TextWrapping.Wrap, MaxLength = 4000
-            };
-            var tags = new TextBox { Header = T("Tags"), Text = detail.Annotation?.Tags ?? "", MaxLength = 250 };
-            var save = Button(T("Save"), async (_, _) =>
-            {
-                if (await SaveAnnotationAsync(id, note.Text, tags.Text, work))
-                    Notice(InfoBarSeverity.Success, T("Saved"));
-            });
-            PageContent.Children.Add(Section(T("Annotation"), tags, note, save));
+                (T("HistoryMetricChargedWh"), N(SessionEnergy(item, charging: true), "Wh"))));
             var rangeStart = item.StartedAt;
             var rangeEnd = item.EndedAt ?? DateTimeOffset.UtcNow;
             if (rangeStart > rangeEnd)
                 (rangeStart, rangeEnd) = (rangeEnd, rangeStart);
             var range = new HistoryWindow(rangeStart, rangeEnd.AddMilliseconds(1));
             var percent = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
-            var power = await ViewModel.SeriesAsync(range, HistoryMetric.PowerW, null, token);
             token.ThrowIfCancellationRequested();
             var levelChart = new HistoryChart { Height = 255 };
-            var powerChart = new HistoryChart { Height = 255 };
             PageContent.Children.Add(Panel(levelChart));
-            PageContent.Children.Add(Panel(powerChart));
             levelChart.Update(ViewModel, HistoryMetric.Percent, range, percent, ViewModel.Preferences.ChartDisplay, false, false, true);
-            powerChart.Update(ViewModel, HistoryMetric.PowerW, range, power, ViewModel.Preferences.ChartDisplay, false, false, true);
-            var events = percent.Markers.Select(marker => Text(MarkerLine(marker))).ToArray();
-            PageContent.Children.Add(Section(T("Events"), events.Length > 0 ? events : [Text(T("NoEvents"))]));
-            await AddSessionAnalysisAsync(id, range, token);
         }, work);
-    }
-
-    private async Task AddSessionAnalysisAsync(Guid id, HistoryWindow range, CancellationToken token)
-    {
-        var data = await ReadSessionAnalysisAsync(id, token);
-        token.ThrowIfCancellationRequested();
-        PageContent.Children.Add(Section(T("SessionResources"), Cards(
-            (ViewModel.EnumText(HardwareMetric.CpuUsage), N(data.Cpu?.Mean, "%")),
-            (T("PeakCpu"), N(data.Cpu?.Peak, "%")), (ViewModel.EnumText(HardwareMetric.GpuUsage), N(data.Gpu?.Mean, "%")),
-            (T("PeakGpu"), N(data.Gpu?.Peak, "%")), (ViewModel.EnumText(HardwareMetric.RamUsed), N(data.Ram?.Mean, "MiB")),
-            (T("PeakVram"), N(data.Vram?.Peak, "MiB")),
-            (ViewModel.EnumText(HardwareMetric.DisplayBrightness), N(data.Brightness?.Mean, "%")),
-            (ViewModel.EnumText(HardwareMetric.DisplayRefresh), N(data.Refresh?.Mean, "Hz")),
-            (ViewModel.EnumText(HardwareMetric.PowerScheme), data.PowerProfile ?? T("Unknown")),
-            (ViewModel.EnumText(HardwareProvider.Wifi), OffOrOn(data.Wifi)),
-            (ViewModel.EnumText(HardwareProvider.Bluetooth), OffOrOn(data.Bluetooth)),
-            (ViewModel.EnumText(HardwareProvider.Wwan), OffOrOn(data.Wwan)))));
-        var timeline = Section(T("SharedTimeline"));
-        foreach (var (provider, metric) in new[] { (HardwareProvider.Cpu, HardwareMetric.CpuUsage), (HardwareProvider.Gpu, HardwareMetric.GpuUsage) })
-        {
-            var history = await ViewModel.HardwareSeriesAsync(range, new(provider, metric, ""), token);
-            token.ThrowIfCancellationRequested();
-            var chart = new HistoryChart { Height = 250 };
-            timeline.Children.Add(Panel(chart));
-            chart.UpdateHardware(ViewModel, metric, range, history);
-        }
-        var changes = data.Events.Select(item => (item.At, Text: HardwareEventLine(item)))
-            .OrderBy(item => item.At);
-        foreach (var item in changes)
-            timeline.Children.Add(Text(item.Text));
-        PageContent.Children.Add(timeline);
-    }
-
-    private async Task<bool> SaveAnnotationAsync(Guid id, string note, string tags, CancellationToken pageToken)
-    {
-        var saved = false;
-        await QueryAsync(async token =>
-        {
-            saved = await ViewModel.RequestAsync<bool>(new(CollectorProtocol.Version, CollectorOperation.SaveAnnotation,
-                SessionId: id, Annotation: new(note, tags)), token);
-            token.ThrowIfCancellationRequested();
-            if (!saved)
-                Notice(InfoBarSeverity.Warning, T("NoSessions"));
-        }, pageToken);
-        return saved && !pageToken.IsCancellationRequested;
     }
 
     private NumberBox Numeric(string key, double value, double minimum, double maximum) => new()
@@ -219,6 +155,4 @@ public sealed partial class MainWindow
         SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
         ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten
     };
-
-    private static double? Optional(NumberBox box) => double.IsFinite(box.Value) ? box.Value : null;
 }

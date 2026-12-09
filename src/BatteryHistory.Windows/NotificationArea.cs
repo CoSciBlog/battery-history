@@ -23,12 +23,12 @@ public sealed partial class NotificationArea : IDisposable
     private readonly SubclassCallback _callback;
     private readonly uint _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private readonly Action<TrayAction> _receive;
-    private readonly Action? _endSession;
+    private readonly Action<bool>? _endSession;
     private nint _icon;
     private bool _disposed;
     public bool IsRegistered { get; private set; }
 
-    public NotificationArea(nint window, Action<TrayAction> receive, Action? endSession = null)
+    public NotificationArea(nint window, Action<TrayAction> receive, Action<bool>? endSession = null)
     {
         _window = window;
         _receive = receive;
@@ -170,8 +170,10 @@ public sealed partial class NotificationArea : IDisposable
     private nint WindowMessage(nint window, uint message, nuint wParam, nint lParam, nuint id, nuint unused)
     {
         const uint EndSession = 0x0016;
+        const long EndSessionCloseApp = 0x00000001;
+        const long EndSessionLogoff = 0x80000000;
         if (message == EndSession && wParam != 0)
-            _endSession?.Invoke();
+            _endSession?.Invoke(((long)lParam & (EndSessionCloseApp | EndSessionLogoff)) == 0);
 
         if (message == _taskbarCreated && message != 0)
         {

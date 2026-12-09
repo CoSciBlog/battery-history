@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 09.12.2026 – Sessions nach Betriebsphasen
+
+Seit `0.1.0-alpha.6` bietet die Session-Ansicht eine chronologische Liste mit Zeitraum- und Betriebsartfilter. Die Detailansicht enthält Zeitpunkte, Akkudaten und CSV-Export. Die Aufzeichnung nutzt stabile Ladephasen, Stromquellen und Windows-Energiezustände als Grenzen. Bei erfasstem Herunterfahren wird die Ausschaltzeit beim nächsten Start ergänzt. [Benutzeranleitung](USER_GUIDE.md#automatische-sessions) · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6)
+
 ## 09.12.2026 – CSV-Export für den Akkuverlauf
 
 Seit `0.1.0-alpha.5` stehen im Verlauf der Gesamtexport und der Export des gewählten Zeitraums zur Verfügung. Jede Session hat einen eigenen Export. Die CSV enthält gemessene Einzelwerte und die Statistiken verdichteter Zeitintervalle für Gesamt- und Einzelakkus. Der Collector liefert einen konsistenten, lesenden SQLite-Stand über eine lokale Export-Pipe. [Benutzeranleitung](USER_GUIDE.md#akkuverlauf-als-csv-exportieren) · [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.5)

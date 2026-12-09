@@ -1,8 +1,8 @@
-# Battery History 0.1.0-alpha.5
+# Battery History 0.1.0-alpha.6
 
-Alpha vom 09.12.2026 mit CSV-Export für den gesamten Akkuverlauf, einen Zeitraum oder eine Session. Die Pakete verwenden .NET und ASP.NET Core 10.0.15, Windows App SDK 2.7.0, .NET SDK 10.0.405 und Inno Setup 7.1.1. [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.5)
+Alpha vom 09.12.2026 mit vereinfachter Sessions-Ansicht und automatischen Session-Grenzen nach Stromquelle, Ladephase und Windows-Energiezustand. Die Pakete verwenden .NET und ASP.NET Core 10.0.15, Windows App SDK 2.7.0, .NET SDK 10.0.405 und Inno Setup 7.1.1. [GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.6)
 
-Die lokalen Release-Verzeichnisse liegen unter `artifacts/release/0.1.0-alpha.5/`. Das Release enthält ein portables ZIP und ein Setup je Architektur sowie eine gemeinsame `SHA256SUMS.txt`. Jede Setup-Variante prüft das Zielsystem und installiert die passenden Anwendungsdateien in das Windows-Benutzerkonto.
+Die lokalen Release-Verzeichnisse liegen unter `artifacts/release/0.1.0-alpha.6/`. Das Release enthält ein portables ZIP und ein Setup je Architektur sowie eine gemeinsame `SHA256SUMS.txt`. Jede Setup-Variante prüft das Zielsystem und installiert die passenden Anwendungsdateien in das Windows-Benutzerkonto.
 
 ## Status und Nutzung
 

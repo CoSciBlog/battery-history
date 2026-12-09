@@ -89,7 +89,8 @@
   <data name="OpenSession" xml:space="preserve"><value>Open session</value></data>
   <data name="SessionDetails" xml:space="preserve"><value>Session details</value></data>
   <data name="SessionType" xml:space="preserve"><value>Session type</value></data>
-  <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}&#10;Battery {3} → {4} · Used {5} · Charged {6}</value></data>
+  <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="SessionBatteryRow" xml:space="preserve"><value>Battery {0} → {1}</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session boundary</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Measurement gap</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} most recent markers in this period</value></data>
@@ -153,7 +154,7 @@
   <data name="Paths" xml:space="preserve"><value>Collector data and logs</value></data>
   <data name="DiagnosticsBody" xml:space="preserve"><value>Battery History keeps bounded logs in its local log directory. The BatteryHistory.Diagnostics command can also check Windows APIs and SQLite integrity.</value></data>
   <data name="Privacy" xml:space="preserve"><value>Privacy</value></data>
-  <data name="PrivacyBody" xml:space="preserve"><value>Measurements, notes and logs stay on this device. Battery History does not send telemetry or require an account.</value></data>
+  <data name="PrivacyBody" xml:space="preserve"><value>Measurements and logs stay on this device. Battery History does not send telemetry or require an account.</value></data>
   <data name="Appearance" xml:space="preserve"><value>Appearance and language</value></data>
   <data name="ThemeLabel" xml:space="preserve"><value>Theme</value></data>
   <data name="Language" xml:space="preserve"><value>Language</value></data>

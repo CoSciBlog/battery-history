@@ -67,4 +67,6 @@ public static class CollectorHost
     }
 
     public static bool Failed(IHost host) => host.Services.GetRequiredService<CollectorRuntime>().FatalError;
+
+    public static void MarkSystemShutdown(IHost host) => host.Services.GetRequiredService<CollectorRuntime>().SystemShutdown = true;
 }
