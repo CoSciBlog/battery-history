@@ -31,10 +31,10 @@ public sealed partial class HistoryChart : UserControl
     internal void Update(ShellViewModel model, HistoryMetric metric, HistoryWindow range, HistorySeries? series,
         ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact = false,
         HistorySeries? comparison = null, string? comparisonName = null, bool includeMean = true, string? title = null,
-        HistorySeries? runtime = null)
+        HistorySeries? runtime = null, HistorySeries? chargingTime = null)
         => UpdateCore(model, title ?? model.EnumText(metric), ShellViewModel.Unit(metric), metric == HistoryMetric.Percent,
             metric is HistoryMetric.ChargedWh or HistoryMetric.DischargedWh, range, series, display, minimum, maximum, markers,
-            compact, comparison, comparisonName, includeMean, runtime);
+            compact, comparison, comparisonName, includeMean, runtime, chargingTime);
 
     internal void UpdateHardware(ShellViewModel model, HardwareMetric metric, HistoryWindow range, HistorySeries? series,
         bool compact = false) => UpdateCore(model, model.EnumText(metric), HardwareMetrics.Unit(metric),
@@ -42,14 +42,18 @@ public sealed partial class HistoryChart : UserControl
 
     private void UpdateCore(ShellViewModel model, string title, string unit, bool percentage, bool isEnergy, HistoryWindow range,
         HistorySeries? series, ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact,
-        HistorySeries? comparison, string? comparisonName, bool includeMean, HistorySeries? runtime = null)
+        HistorySeries? comparison, string? comparisonName, bool includeMean, HistorySeries? runtime = null,
+        HistorySeries? chargingTime = null)
     {
         TitleText.Text = title;
         AutomationProperties.SetName(Plot, title);
         var points = series?.Points ?? [];
         var runtimePoints = runtime?.Points ?? [];
+        var chargingPoints = chargingTime?.Points ?? [];
         var hasRuntime = runtimePoints.Length > 0;
-        var hasData = points.Length > 0 || comparison?.Points.Length > 0 || hasRuntime;
+        var hasChargingTime = chargingPoints.Length > 0;
+        var hasHoursOverlay = hasRuntime || hasChargingTime;
+        var hasData = points.Length > 0 || comparison?.Points.Length > 0 || hasHoursOverlay;
         Empty.Visibility = hasData ? Visibility.Collapsed : Visibility.Visible;
         Empty.Text = model.Text("NoMeasurements");
         Plot.Visibility = hasData ? Visibility.Visible : Visibility.Collapsed;
@@ -71,15 +75,18 @@ public sealed partial class HistoryChart : UserControl
         var line = dark ? new SKColor(93, 214, 188) : new SKColor(8, 123, 104);
         var second = dark ? new SKColor(179, 173, 255) : new SKColor(99, 75, 181);
         var runtimeColor = dark ? new SKColor(117, 184, 255) : new SKColor(37, 91, 167);
+        var chargingColor = dark ? new SKColor(255, 202, 105) : new SKColor(143, 86, 0);
+        var mainsColor = dark ? new SKColor(149, 187, 217) : new SKColor(51, 101, 135);
         var gap = new SKColor(174, 87, 42);
         var chargeBand = line.WithAlpha(22);
         var dischargeBand = second.WithAlpha(22);
+        var mainsBand = mainsColor.WithAlpha(28);
         var eventLine = foreground.WithAlpha(150);
         var legend = new Paragraph();
         var chartSeries = new List<ISeries>();
         var displayMode = isEnergy ? ChartDisplay.Bars : display;
         var mainName = isEnergy ? model.Text("EnergyInBucket") : minimum || maximum ? model.Text("Average")
-            : hasRuntime ? model.EnumText(HistoryMetric.Percent) : title;
+            : hasHoursOverlay ? model.EnumText(HistoryMetric.Percent) : title;
         if (points.Length > 0 && (includeMean || isEnergy))
             chartSeries.Add(MakeSeries(points, point => point.Mean, mainName, line, displayMode));
         if (points.Length > 0 && minimum && !isEnergy)
@@ -92,7 +99,10 @@ public sealed partial class HistoryChart : UserControl
                 minimum ? new SKColor(13, 135, 174) : second, ChartDisplay.Line));
         if (hasRuntime)
             chartSeries.Add(MakeSeries(runtimePoints, point => point.Mean, model.Text("RemainingTime"),
-                runtimeColor, ChartDisplay.Line, runtimeOverlay: true));
+                runtimeColor, ChartDisplay.Line, hoursOverlay: true));
+        if (hasChargingTime)
+            chartSeries.Add(MakeSeries(chargingPoints, point => point.Mean, model.Text("ChargingTime"),
+                chargingColor, ChartDisplay.Line, hoursOverlay: true));
 
         Plot.Series = chartSeries;
         Plot.ZoomMode = compact ? ZoomAndPanMode.None : ZoomAndPanMode.PanX;
@@ -100,7 +110,8 @@ public sealed partial class HistoryChart : UserControl
         Plot.TooltipTextPaint = new SolidColorPaint(foreground);
         Plot.TooltipBackgroundPaint = new SolidColorPaint(dark ? new SKColor(43, 48, 47) : SKColors.White);
         Plot.TooltipPosition = TooltipPosition.Auto;
-        var visibleMarkers = markers ? (series?.Markers ?? runtime?.Markers ?? [])
+        var visibleMarkers = markers ? (series?.Markers ?? runtime?.Markers ?? chargingTime?.Markers ?? [])
+            .Where(marker => !compact || IsPowerPhase(marker.Kind))
             .Where(marker => (marker.End ?? marker.At) >= range.Start && marker.At < range.End).ToArray() : [];
         Plot.Sections = visibleMarkers
             .Select(marker => new RectangularSection
@@ -112,18 +123,21 @@ public sealed partial class HistoryChart : UserControl
             {
                 "Gap" => new SolidColorPaint(gap.WithAlpha(42)),
                 "ChargingPhase" => new SolidColorPaint(chargeBand),
-                "DischargingPhase" => new SolidColorPaint(dischargeBand), _ => null
+                "DischargingPhase" => new SolidColorPaint(dischargeBand),
+                "MainsPhase" => new SolidColorPaint(mainsBand), _ => null
             },
-            Stroke = marker.Kind is "ChargingPhase" or "DischargingPhase" ? null
+            Stroke = IsPowerPhase(marker.Kind) ? null
                 : new SolidColorPaint(marker.Kind == "Gap" ? gap.WithAlpha(100) : eventLine, 1)
         }).ToArray();
         if (visibleMarkers.Any(marker => marker.Kind == "ChargingPhase"))
             AddLegend(model.Text("SessionKindCharging"), line, chargeBand);
         if (visibleMarkers.Any(marker => marker.Kind == "DischargingPhase"))
             AddLegend(model.Text("SessionKindDischarging"), second, dischargeBand);
+        if (visibleMarkers.Any(marker => marker.Kind == "MainsPhase"))
+            AddLegend(model.Text("PowerSourceExternal"), mainsColor, mainsBand);
         if (visibleMarkers.Any(marker => marker.Kind == "Gap"))
             AddLegend(model.Text("ChartGap"), gap, gap.WithAlpha(42));
-        if (visibleMarkers.Any(marker => marker.Kind is not ("ChargingPhase" or "DischargingPhase" or "Gap")))
+        if (visibleMarkers.Any(marker => marker.Kind != "Gap" && !IsPowerPhase(marker.Kind)))
             AddLegend(model.Text("ChartEvents"), eventLine, lineSymbol: "│");
         if (legend.Inlines.Count > 0)
         {
@@ -151,11 +165,12 @@ public sealed partial class HistoryChart : UserControl
             MinLimit = percentage || unit == "h" ? 0 : null,
             MaxLimit = percentage ? 100 : null
         };
-        Plot.YAxes = hasRuntime ? [valueAxis, new Axis
+        Plot.YAxes = hasHoursOverlay ? [valueAxis, new Axis
         {
             Position = AxisPosition.End, MinLimit = 0,
             Labeler = value => model.Number(value, "h"),
-            LabelsPaint = new SolidColorPaint(runtimeColor), TextSize = compact ? 10 : 12,
+            LabelsPaint = new SolidColorPaint(hasRuntime && hasChargingTime ? foreground : hasRuntime ? runtimeColor : chargingColor),
+            TextSize = compact ? 10 : 12,
             SeparatorsPaint = null
         }] : [valueAxis];
         if (points.Length > 0 && !compact)
@@ -169,9 +184,9 @@ public sealed partial class HistoryChart : UserControl
         }
 
         ISeries MakeSeries(HistoryPoint[] values, Func<HistoryPoint, double> selector, string name, SKColor color,
-            ChartDisplay mode, bool runtimeOverlay = false)
+            ChartDisplay mode, bool hoursOverlay = false)
         {
-            AddLegend(name, color, lineSymbol: runtimeOverlay ? "┄" : "━");
+            AddLegend(name, color, lineSymbol: hoursOverlay ? "┄" : "━");
             var rendered = new List<ObservablePoint?>();
             foreach (var point in values)
             {
@@ -185,21 +200,21 @@ public sealed partial class HistoryChart : UserControl
                 {
                     Name = name, Values = rendered, Fill = new SolidColorPaint(color), Stroke = null,
                     MaxBarWidth = 28, XToolTipLabelFormatter = point => model.Date(DateTimeOffset.FromUnixTimeMilliseconds((long)point.Coordinate.SecondaryValue)),
-                    YToolTipLabelFormatter = point => FormatValue(point.Coordinate.PrimaryValue, runtimeOverlay)
+                    YToolTipLabelFormatter = point => FormatValue(point.Coordinate.PrimaryValue, hoursOverlay)
                 }
                 : new LineSeries<ObservablePoint?>
                 {
-                    Name = name, Values = rendered, ScalesYAt = runtimeOverlay ? 1 : 0,
-                    Stroke = new SolidColorPaint(color, 2) { PathEffect = runtimeOverlay ? new DashEffect([5, 3]) : null },
-                    LineSmoothness = 0, GeometrySize = values.Length < 4 || runtimeOverlay && values.Any(point => point.BreakBefore) ? 5 : 0,
+                    Name = name, Values = rendered, ScalesYAt = hoursOverlay ? 1 : 0,
+                    Stroke = new SolidColorPaint(color, 2) { PathEffect = hoursOverlay ? new DashEffect([5, 3]) : null },
+                    LineSmoothness = 0, GeometrySize = values.Length < 4 || values.Any(point => point.BreakBefore) ? 5 : 0,
                     GeometryFill = new SolidColorPaint(color), GeometryStroke = null,
                     Fill = mode == ChartDisplay.Area ? new SolidColorPaint(color.WithAlpha(37)) : null,
                     XToolTipLabelFormatter = point => model.Date(DateTimeOffset.FromUnixTimeMilliseconds((long)point.Coordinate.SecondaryValue)),
-                    YToolTipLabelFormatter = point => FormatValue(point.Coordinate.PrimaryValue, runtimeOverlay)
+                    YToolTipLabelFormatter = point => FormatValue(point.Coordinate.PrimaryValue, hoursOverlay)
                 };
         }
 
-        string FormatValue(double value, bool runtimeOverlay) => runtimeOverlay || unit == "h"
+        string FormatValue(double value, bool hoursOverlay) => hoursOverlay || unit == "h"
             ? model.Duration(value * 3600, hoursAndMinutesOnly: true) : model.Number(value, unit);
 
         void AddLegend(string label, SKColor color, SKColor? fill = null, string lineSymbol = "━")
@@ -219,6 +234,8 @@ public sealed partial class HistoryChart : UserControl
             });
         }
     }
+
+    private static bool IsPowerPhase(string kind) => kind is "ChargingPhase" or "DischargingPhase" or "MainsPhase";
 
     private void PlotPointerWheelChanged(object sender, PointerRoutedEventArgs args)
     {

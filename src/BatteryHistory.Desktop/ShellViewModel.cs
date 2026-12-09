@@ -52,7 +52,8 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     public string Date(DateTimeOffset? value) => value?.ToLocalTime().ToString("g", _culture) ?? Text("Unknown");
-    public string Time(DateTimeOffset value, bool includeDay) => value.ToLocalTime().ToString(includeDay ? "g" : "t", _culture);
+    public string Time(DateTimeOffset value, bool includeDay, bool includeSeconds = false) =>
+        value.ToLocalTime().ToString(includeDay ? includeSeconds ? "G" : "g" : includeSeconds ? "T" : "t", _culture);
     public string Duration(double? seconds, bool hoursAndMinutesOnly = false)
     {
         if (seconds is not double value || !double.IsFinite(value) || value < 0 || value > 315_576_000_000)
@@ -139,11 +140,12 @@ public sealed partial class ShellViewModel : ObservableObject
         RequestAsync<HistorySeries>(new(CollectorProtocol.Version, CollectorOperation.Series, range.Start, range.End,
             CollectorProtocol.MaximumPageSize, metric, battery), token);
 
-    internal async Task<HistorySeries?> RuntimeOverlayAsync(HistoryWindow range, string? battery, CancellationToken token)
+    internal async Task<HistorySeries?> ReadOptionalSeriesAsync(HistoryWindow range, HistoryMetric metric, string? battery,
+        CancellationToken token)
     {
         try
         {
-            return await SeriesAsync(range, HistoryMetric.EstimatedRuntimeHours, battery, token);
+            return await SeriesAsync(range, metric, battery, token);
         }
         catch (CollectorUnavailableException exception) when (exception.Code == "invalid-request")
         {
@@ -177,7 +179,8 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         HistoryMetric.Percent or HistoryMetric.Health or HistoryMetric.Wear => "%",
         HistoryMetric.PowerW => "W", HistoryMetric.VoltageV => "V", HistoryMetric.CurrentA => "A",
-        HistoryMetric.TemperatureC => "°C", HistoryMetric.EstimatedRuntimeHours => "h", _ => "Wh"
+        HistoryMetric.TemperatureC => "°C",
+        HistoryMetric.EstimatedRuntimeHours or HistoryMetric.EstimatedChargingHours => "h", _ => "Wh"
     };
 }
 

@@ -1,5 +1,28 @@
 # Build-Status
 
+## 09.12.2026 – 0.1.0-alpha.9
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden, einschließlich EMI-Datenformat, Einheitenumrechnung und Zähler-Reset. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku, Tray-Popup und CSV-Export bestanden. |
+| Hardware und Windows-API x64 | Der Ryzen AI 9 HX 470 meldete die hinterlegte Standard-TDP von 28 W. Windows lieferte Live-Package-Leistung und die EC-Temperatur. Windows listete fünf Energiesparpläne mit genau einem aktiven Plan und bestätigte dessen erneute Aktivierung. |
+| Weitere Abnahme | Der Wechsel zwischen zwei verschiedenen Energiesparplänen, native ARM64- und Windows-10-Laufzeittests und der vollständige Installationszyklus stehen aus. |
+
+## 09.12.2026 – Zeitbalken für Sessions
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 62 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku und CSV-Export bestanden. Geprüft wurden die Position und Länge der Zeitbalken, sehr kurze und laufende Sessions sowie der Klick auf einen Balken zum Öffnen der Details. |
+
+## 09.12.2026 – Laden und Netzbetrieb im Verlauf
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 62 Tests mit Coverage bestanden. Geprüft wurden Restladezeit aus Rohdaten und verdichteten Werten, Phasengrenzen und Leerlauf am Netzteil. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku und CSV-Export bestanden. In Übersicht und Verlauf wurden die Restladezeit, die Legende für Laden und Netzbetrieb sowie ein isolierter Messpunkt bei 100 % mit Testdaten geprüft. |
+
 ## 09.12.2026 – 0.1.0-alpha.8
 
 | Prüfung | Ergebnis |

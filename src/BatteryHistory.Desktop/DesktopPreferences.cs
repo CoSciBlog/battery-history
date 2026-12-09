@@ -24,6 +24,7 @@ public sealed record DesktopPreferences
     public string CriticalColor { get; init; } = "#F05C65";
     public string NormalColor { get; init; } = "#2D9B87";
     public int TooltipDelay { get; init; } = 350;
+    public double CpuTdpWatts { get; init; }
 
     public bool IsValid() =>
         Notifications is { Length: 14 } && Notifications.All(rule => rule is not null && rule.IsValid()) &&
@@ -32,7 +33,7 @@ public sealed record DesktopPreferences
         Enum.IsDefined(TrayDisplay) && Enum.IsDefined(ChartDisplay) &&
         CriticalPercent is >= 0 and <= 100 && WarningPercent >= CriticalPercent && WarningPercent <= 100 &&
         IsColor(WarningColor) && IsColor(CriticalColor) && IsColor(NormalColor) &&
-        TooltipDelay is >= 150 and <= 1500;
+        TooltipDelay is >= 150 and <= 1500 && CpuTdpWatts is >= 0 and <= 1000;
 
     public static bool IsColor(string? color) => color is { Length: 7 } && color[0] == '#' &&
         uint.TryParse(color.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);

@@ -3,7 +3,7 @@ namespace BatteryHistory.Contracts;
 public enum HistoryMetric
 {
     Percent, RemainingWh, PowerW, VoltageV, CurrentA, TemperatureC, FullWh, Health, Wear, ChargedWh, DischargedWh,
-    EstimatedRuntimeHours
+    EstimatedRuntimeHours, EstimatedChargingHours
 }
 
 public enum SessionOrder { Newest, Oldest, Longest, Energy, Power }

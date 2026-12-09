@@ -29,6 +29,7 @@ public sealed partial class MainWindow
         HistorySeries? series = null;
         HistorySeries? other = null;
         HistorySeries? runtime = null;
+        HistorySeries? chargingTime = null;
         var shownMetric = initialMetric;
         var syncing = false;
         string? pendingBattery = null;
@@ -37,7 +38,8 @@ public sealed partial class MainWindow
         {
             chart.Update(ViewModel, shownMetric, scope, series, (ChartDisplay)Math.Max(0, display.SelectedIndex),
                 minimum.IsChecked == true, maximum.IsChecked == true, markers.IsChecked == true, comparison: other,
-                comparisonName: comparison.SelectedItem as string, includeMean: mean.IsChecked == true, runtime: runtime);
+                comparisonName: comparison.SelectedItem as string, includeMean: mean.IsChecked == true,
+                runtime: runtime, chargingTime: chargingTime);
             var events = series?.Markers ?? [];
             details.Text = events.Length == 0 ? "" : ViewModel.Format("ChartMarkers",
                 events.Count(item => item.Kind == "Gap"), events.Count(item => item.Kind == "Session"));
@@ -82,6 +84,7 @@ public sealed partial class MainWindow
                 series = null;
                 other = null;
                 runtime = null;
+                chargingTime = null;
                 shownMetric = selectedMetric;
                 Draw();
                 Notice(InfoBarSeverity.Informational, T("SelectBattery"));
@@ -90,13 +93,17 @@ public sealed partial class MainWindow
             var result = await ViewModel.SeriesAsync(range, selectedMetric, battery, token);
             var compared = secondBattery is null || secondBattery == battery ? null
                 : await ViewModel.SeriesAsync(range, selectedMetric, secondBattery, token);
-            var estimated = isHistory && selectedMetric == HistoryMetric.Percent
-                ? await ViewModel.RuntimeOverlayAsync(range, battery, token) : null;
+            var showTimeEstimates = isHistory && selectedMetric == HistoryMetric.Percent;
+            var estimated = showTimeEstimates
+                ? await ViewModel.ReadOptionalSeriesAsync(range, HistoryMetric.EstimatedRuntimeHours, battery, token) : null;
+            var estimatedCharging = showTimeEstimates
+                ? await ViewModel.ReadOptionalSeriesAsync(range, HistoryMetric.EstimatedChargingHours, battery, token) : null;
             token.ThrowIfCancellationRequested();
             scope = range;
             series = result;
             other = compared;
             runtime = estimated;
+            chargingTime = estimatedCharging;
             shownMetric = selectedMetric;
             Draw();
         }
@@ -207,6 +214,7 @@ public sealed partial class MainWindow
         {
             "Session" => T("SessionBoundary"), "Gap" => T("MeasurementGap"), "ClockChanged" => T("ClockChanged"),
             "ChargingPhase" => T("ChargeStateCharging"), "DischargingPhase" => T("ChargeStateDischarging"),
+            "MainsPhase" => T("PowerSourceExternal"),
             _ => Enum.TryParse<BatteryHistory.Domain.PowerEvent>(item.Kind, out var signal)
                 ? ViewModel.EnumText(signal) : item.Kind
         };

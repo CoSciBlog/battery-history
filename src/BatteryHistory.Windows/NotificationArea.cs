@@ -13,7 +13,8 @@ public readonly record struct ScreenRectangle(int Left, int Top, int Right, int 
     public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
 }
 
-public sealed record TrayMenuItem(uint Id, string Text, bool Enabled = true, bool Checked = false);
+public sealed record TrayMenuItem(uint Id, string Text, bool Enabled = true, bool Checked = false,
+    IReadOnlyList<TrayMenuItem>? Submenu = null);
 
 public sealed partial class NotificationArea : IDisposable
 {
@@ -117,11 +118,7 @@ public sealed partial class NotificationArea : IDisposable
             return 0;
         try
         {
-            foreach (var item in entries)
-            {
-                var flags = item.Id == 0 ? 0x800u : (item.Enabled ? 0u : 3u) | (item.Checked ? 8u : 0);
-                AppendMenu(menu, flags, item.Id, item.Text);
-            }
+            AppendItems(menu, entries);
             var (x, y) = Cursor();
             SetForegroundWindow(_window);
             var selection = TrackPopupMenu(menu, 0x102, x, y, 0, _window, 0);
@@ -129,6 +126,27 @@ public sealed partial class NotificationArea : IDisposable
             return selection;
         }
         finally { DestroyMenu(menu); }
+    }
+
+    private static void AppendItems(nint menu, IEnumerable<TrayMenuItem> entries)
+    {
+        const uint separator = 0x800, popup = 0x10, disabled = 0x3, checkedItem = 0x8;
+        foreach (var item in entries)
+        {
+            var flags = (item.Enabled ? 0u : disabled) | (item.Checked ? checkedItem : 0);
+            if (item.Submenu is { Count: > 0 } children)
+            {
+                var submenu = CreatePopupMenu();
+                if (submenu == 0)
+                    continue;
+                if (AppendMenu(menu, popup | flags, (nuint)submenu, item.Text))
+                    AppendItems(submenu, children);
+                else
+                    DestroyMenu(submenu);
+            }
+            else
+                AppendMenu(menu, item.Id == 0 ? separator : flags, item.Id, item.Text);
+        }
     }
 
     public bool Notify(string title, string message, bool warning)

@@ -55,8 +55,9 @@ internal sealed class TrayController : IDisposable
         ShowPopup(passive);
         var correct = _popup?.IsOpen == true && _popup.AppWindow.IsVisible &&
             _popup.Content is ScrollViewer { Content: StackPanel content } &&
-            content.Children.OfType<TextBlock>().Select(row => row.Text).SequenceEqual(_model.TraySummaryRows()) &&
-            content.Children.Count == 5 && content.Children[4] is Button button &&
+            content.Children.OfType<TextBlock>().Take(4).Select(row => row.Text).SequenceEqual(_model.TraySummaryRows()) &&
+            content.Children.Count == 6 && content.Children[4] is TextBlock cpu &&
+            cpu.Text.StartsWith(_model.Text("TrayCpuTdp"), StringComparison.Ordinal) && content.Children[5] is Button button &&
             button.Visibility == (passive ? Visibility.Collapsed : Visibility.Visible);
         _popup?.Hide();
         return correct;
@@ -94,7 +95,7 @@ internal sealed class TrayController : IDisposable
 
     internal void PreferencesChanged()
     {
-        _popup?.Close();
+        _popup?.Dispose();
         _popup = null;
         _richUnavailable = false;
         Update();
@@ -150,7 +151,7 @@ internal sealed class TrayController : IDisposable
         catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             _richUnavailable = true;
-            _popup?.Close();
+            _popup?.Dispose();
             _popup = null;
             Update();
             Log.Warning("Rich tray popup unavailable ({ErrorType})", exception.GetType().Name);
@@ -165,11 +166,16 @@ internal sealed class TrayController : IDisposable
             return;
         try
         {
+            const uint firstPlanCommand = 100;
+            var plans = WindowsPowerProfile.GetPlans();
+            var choices = plans.Select((plan, index) => new TrayMenuItem(firstPlanCommand + (uint)index,
+                plan.Name.Replace("&", "&&", StringComparison.Ordinal), Checked: plan.IsActive)).ToArray();
             var canRecord = _model.ConnectionError is null && _model.Overview is not null;
             var paused = _model.Overview?.Recording.Paused == true;
             var selection = _tray.ShowMenu([
                 new(1, _model.Text("Dashboard")),
                 new(2, _model.Text(paused ? "ResumeRecording" : "PauseRecording"), canRecord),
+                new(5, _model.Text("TrayPowerPlans"), choices.Length > 0, Submenu: choices),
                 new(3, _model.Text("Settings")),
                 new(0, ""), new(4, _model.Text("ExitDesktop"))
             ]);
@@ -179,6 +185,11 @@ internal sealed class TrayController : IDisposable
                 case 2: await _window.SetPausedAsync(!paused); break;
                 case 3: _window.ShowPage("Settings"); break;
                 case 4: _window.Quit(); break;
+                case >= firstPlanCommand when selection - firstPlanCommand < plans.Length:
+                    var plan = plans[selection - firstPlanCommand];
+                    if (!WindowsPowerProfile.TryActivate(plan.Id))
+                        _tray.Notify(_model.Text("TrayPowerPlans"), _model.Text("TrayPowerPlanFailed"), warning: true);
+                    break;
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -261,7 +272,7 @@ internal sealed class TrayController : IDisposable
         _disposed = true;
         _hover.Stop();
         _click.Stop();
-        _popup?.Close();
+        _popup?.Dispose();
         _tray?.Dispose();
     }
 

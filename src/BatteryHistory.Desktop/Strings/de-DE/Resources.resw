@@ -94,6 +94,7 @@
   <data name="SessionType" xml:space="preserve"><value>Session-Typ</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Akku {0} → {1}</value></data>
+  <data name="SessionTimeline" xml:space="preserve"><value>Session-Zeitachse</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session-Grenze</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Messlücke</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} neueste Markierungen in diesem Zeitraum</value></data>
@@ -189,6 +190,12 @@
   <data name="ExitDesktop" xml:space="preserve"><value>Oberfläche beenden</value></data>
   <data name="InvalidSettings" xml:space="preserve"><value>Prüfe Wertebereiche, Farben und ausgewählte Felder.</value></data>
   <data name="TooltipRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TrayPowerPlans" xml:space="preserve"><value>Energiesparpläne</value></data>
+  <data name="TrayPowerPlanFailed" xml:space="preserve"><value>Windows konnte den gewählten Energiesparplan nicht aktivieren.</value></data>
+  <data name="TrayCpuTdp" xml:space="preserve"><value>CPU-TDP</value></data>
+  <data name="TrayCpuPower" xml:space="preserve"><value>CPU-Leistung</value></data>
+  <data name="TrayCpuTemperature" xml:space="preserve"><value>CPU-Temperatur (EC)</value></data>
+  <data name="TrayCpuTdpSetting" xml:space="preserve"><value>CPU-TDP in Watt (0 = automatisch)</value></data>
   <data name="AppThemeSystem" xml:space="preserve"><value>Windows-Einstellung verwenden</value></data>
   <data name="AppThemeLight" xml:space="preserve"><value>Hell</value></data>
   <data name="AppThemeDark" xml:space="preserve"><value>Dunkel</value></data>
@@ -204,6 +211,7 @@
   <data name="TrayDisplayCharging" xml:space="preserve"><value>Ladezeit</value></data>
   <data name="HistoryMetricPercent" xml:space="preserve"><value>Akkustand</value></data>
   <data name="HistoryMetricEstimatedRuntimeHours" xml:space="preserve"><value>Geschätzte Restlaufzeit</value></data>
+  <data name="HistoryMetricEstimatedChargingHours" xml:space="preserve"><value>Geschätzte Restladezeit</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
   <data name="HistoryMetricPowerW" xml:space="preserve"><value>Akkuleistung</value></data>
   <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Spannung</value></data>

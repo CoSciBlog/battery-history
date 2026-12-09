@@ -78,7 +78,8 @@ public sealed partial class SqliteHistoryStore
         """;
 
     private static readonly string InsertBattery = $"""
-        WITH metrics(metric) AS (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),({(int)HistoryMetric.EstimatedRuntimeHours})),
+        WITH metrics(metric) AS (VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),
+            ({(int)HistoryMetric.EstimatedRuntimeHours}),({(int)HistoryMetric.EstimatedChargingHours})),
         frames(utc,device,percent,remaining,power,voltage,temperature,full,design,quality,power_source,reported_seconds) AS (
             SELECT utc,'',json_extract(total_json,'$.Percent'),json_extract(total_json,'$.RemainingWh'),
                 json_extract(total_json,'$.PowerW'),NULL,NULL,json_extract(total_json,'$.FullWh'),
@@ -101,6 +102,7 @@ public sealed partial class SqliteHistoryStore
                 WHEN {(int)HistoryMetric.EstimatedRuntimeHours} THEN CASE WHEN device='' THEN
                     {RuntimeHoursSql("power_source", "remaining", "power", "reported_seconds", preferReported: false)}
                     ELSE {RuntimeHoursSql("power_source", "remaining", "power", "reported_seconds", preferReported: true)} END
+                WHEN {(int)HistoryMetric.EstimatedChargingHours} THEN {ChargingHoursSql("power_source", "full", "remaining", "power")}
                 END AS value,
                 CASE WHEN next-utc BETWEEN 1 AND $gap AND NOT EXISTS
                     (SELECT 1 FROM measurement_gaps g WHERE g.start_utc < preceding.next AND g.end_utc > preceding.utc)

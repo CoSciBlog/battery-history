@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.9 – 2026-12-09
+
+- Right-click the tray icon to switch Windows power plans. The menu marks the active plan and includes custom plans.
+- The tray popup shows CPU TDP, live CPU package power, and EC temperature when available. Set the rated TDP manually for other CPU models in the tray tooltip settings.
+
+- The Sessions page shows horizontal bars on a shared time axis with each session's start and end.
+- The Dashboard and History distinguish active charging from AC power without charging. Both charts show estimated time to full charge when battery readings support it.
+- Isolated readings, including a full battery after a measurement gap, remain visible on line and area charts.
+
 ## 0.1.0-alpha.8 – 2026-12-09
 
 - The Dashboard and History battery level charts include a dashed line for estimated remaining runtime on a separate hours axis. History also offers runtime as its own metric.

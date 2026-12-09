@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
+using BatteryHistory.Domain;
 using BatteryHistory.Windows;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -60,6 +61,7 @@ public sealed partial class MainWindow
                 if (commandLine.Contains("--verify-export"))
                     await VerifyHistoryExportAsync(sessions.Items[0].Session, _lifetime.Token);
                 GoTo("Sessions");
+                await VerifySessionTimelineAsync(sessions.Items[0].Session, _lifetime.Token);
                 OpenSession(sessions.Items[0].Session.Id);
                 var detailsDeadline = DateTimeOffset.UtcNow.AddSeconds(5);
                 while (PageContent.Children.Count < 3 && DateTimeOffset.UtcNow < detailsDeadline)
@@ -85,6 +87,7 @@ public sealed partial class MainWindow
                 Require(_tray?.Notify(T("AppTitle"), T("NotificationTestMessage"), warning: false) == true, "Native notification accepted");
 
             VerifyHistoryZoom();
+            VerifyMainsHistory();
 
             var sections = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().ToArray();
             Require(sections.Select(item => item.Tag).SequenceEqual(new object[] { "Dashboard", "History", "Sessions", "Batteries", "Settings" }),
@@ -225,6 +228,60 @@ public sealed partial class MainWindow
             axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel zooms out to the selected period");
         Require(chart.TryZoomWheel(VirtualKeyModifiers.Control, -120, 0) &&
             axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel cannot zoom out beyond the selected period");
+    }
+
+    private async Task VerifySessionTimelineAsync(EnergySession session, CancellationToken token)
+    {
+        var timeline = PageContent.Children.OfType<SessionTimeline>().Single();
+        var list = ((StackPanel)timeline.Content).Children.OfType<ListView>().Single();
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (list.Items.Count == 0 && DateTimeOffset.UtcNow < deadline)
+            await Task.Delay(50, token);
+        Require(list.Items.OfType<Grid>().Any(row => row.Tag is Guid), "Sessions list renders its collector results on the timeline");
+
+        var start = DateTimeOffset.UtcNow.AddHours(-4);
+        var first = session with { Id = Guid.NewGuid(), StartedAt = start, EndedAt = start.AddHours(1), ElapsedSeconds = 3600 };
+        var active = session with { Id = Guid.NewGuid(), StartedAt = start.AddHours(2), EndedAt = null, ElapsedSeconds = 3600 };
+        var point = session with { Id = Guid.NewGuid(), StartedAt = start.AddHours(1), EndedAt = start.AddHours(1), ElapsedSeconds = 0 };
+        timeline.Update([active, point, first]);
+        var tracks = list.Items.OfType<Grid>().Select(row => row.Children.OfType<Canvas>().Single()).ToArray();
+        deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (tracks.Any(track => track.ActualWidth == 0) && DateTimeOffset.UtcNow < deadline)
+            await Task.Delay(50, token);
+        var bar = (Border)tracks[0].Children[0];
+        var width = tracks[0].ActualWidth;
+        Require(width > 0 && Math.Abs(Canvas.GetLeft(bar) - width * 2 / 3) < 1 && Math.Abs(bar.Width - width / 3) < 1 &&
+            ((Border)tracks[1].Children[0]).Width >= 3, "Session bars use shared start and end times and show zero-length sessions");
+        timeline.UpdateActive(active with { ElapsedSeconds = 7200 });
+        Require(Math.Abs(Canvas.GetLeft(bar) - width / 2) < 1 && Math.Abs(bar.Width - width / 2) < 1,
+            "The active session extends on the timeline without reloading the list");
+    }
+
+    private void VerifyMainsHistory()
+    {
+        var chart = new HistoryChart();
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddHours(1);
+        var full = start.AddMinutes(55);
+        var chargeStart = start.AddMinutes(10);
+        var points = Enumerable.Range(0, 4).Select(index =>
+        {
+            var at = chargeStart.AddMinutes(index);
+            var percent = 28 + index;
+            return new HistoryPoint(at, at, percent, percent, percent, 1, false);
+        }).Append(new(full, full, 100, 100, 100, 1, true)).ToArray();
+        chart.Update(ViewModel, HistoryMetric.Percent, new(start, end),
+            new(points, [new(chargeStart, full, "ChargingPhase"), new(full, end, "MainsPhase")]),
+            ChartDisplay.Area, false, false, true, compact: true,
+            chargingTime: new([new(chargeStart, chargeStart, 2, 2, 2, 1, false)], []));
+        var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+        var batteryLevel = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.First();
+        var charge = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.Last();
+        var legend = (RichTextBlock)chart.FindName("Legend");
+        Require(batteryLevel.GeometrySize > 0 && batteryLevel.Values!.Last()?.Y == 100 &&
+            charge.Name == T("ChargingTime") && charge.ScalesYAt == 1 && plot.YAxes.Count() == 2 &&
+            plot.Sections.Count() == 2 && legend.Blocks.Single() is Microsoft.UI.Xaml.Documents.Paragraph { Inlines.Count: 4 },
+            "The compact chart shows an isolated full-charge reading, charging estimate and both power phases");
     }
 
     private async Task VerifyHistoryExportAsync(BatteryHistory.Domain.EnergySession session, CancellationToken token)

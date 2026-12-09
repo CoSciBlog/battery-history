@@ -3,8 +3,11 @@ using BatteryHistory.Contracts;
 
 namespace BatteryHistory.Windows;
 
-internal static partial class WindowsPowerProfile
+public sealed record WindowsPowerPlan(Guid Id, string Name, bool IsActive);
+
+public static partial class WindowsPowerProfile
 {
+    private const uint AccessScheme = 16;
     private static readonly Guid Processor = new("54533251-82be-4824-96c1-47b60b740d00");
     private static readonly Guid Minimum = new("893dee8e-2bef-41e0-89c6-b55d0929964c");
     private static readonly Guid Maximum = new("bc5038f7-23e0-4960-96da-33abaf5935ec");
@@ -20,19 +23,14 @@ internal static partial class WindowsPowerProfile
             if (power.SystemStatusFlag <= 1)
                 values.Add(new(HardwareMetric.EnergySaver, "", power.SystemStatusFlag));
         }
-        if (PowerGetActiveScheme(0, out var active) == 0 && active != 0)
+        if (ActiveScheme() is Guid scheme)
         {
-            try
-            {
-                var scheme = Marshal.PtrToStructure<Guid>(active);
-                values.Add(new(HardwareMetric.PowerScheme, "", null, Name(scheme)));
-                var schemes = Schemes();
-                if (schemes.Length > 0)
-                    values.Add(new(HardwareMetric.PowerSchemes, "", null, schemes));
-                ReadLimit(values, scheme, Minimum, HardwareMetric.CpuMinimum);
-                ReadLimit(values, scheme, Maximum, HardwareMetric.CpuMaximum);
-            }
-            finally { _ = LocalFree(active); }
+            values.Add(new(HardwareMetric.PowerScheme, "", null, Name(scheme)));
+            var schemes = string.Join(" · ", EnumerateSchemes().Take(32).Select(Name));
+            if (schemes.Length > 0)
+                values.Add(new(HardwareMetric.PowerSchemes, "", null, schemes[..Math.Min(schemes.Length, 900)]));
+            ReadLimit(values, scheme, Minimum, HardwareMetric.CpuMinimum);
+            ReadLimit(values, scheme, Maximum, HardwareMetric.CpuMaximum);
         }
         return new(HardwareProvider.Power, utc, values.Count > 0 ? ProviderAvailability.Available : ProviderAvailability.Unavailable,
             [.. values], "Windows Power Policy");
@@ -46,18 +44,32 @@ internal static partial class WindowsPowerProfile
             values.Add(new(metric, "DC", dc, Confidence: ReadingConfidence.Configured));
     }
 
-    private static string Schemes()
+    public static WindowsPowerPlan[] GetPlans()
     {
-        var names = new List<string>();
-        for (uint index = 0; index < 32; index++)
+        var active = ActiveScheme();
+        return EnumerateSchemes().Select(id => new WindowsPowerPlan(id, Name(id), id == active)).ToArray();
+    }
+
+    public static bool TryActivate(Guid scheme) => scheme != Guid.Empty &&
+        PowerSetActiveScheme(0, in scheme) == 0 && ActiveScheme() == scheme;
+
+    private static Guid? ActiveScheme()
+    {
+        if (PowerGetActiveScheme(0, out var active) != 0 || active == 0)
+            return null;
+        try { return Marshal.PtrToStructure<Guid>(active); }
+        finally { _ = LocalFree(active); }
+    }
+
+    private static IEnumerable<Guid> EnumerateSchemes()
+    {
+        for (uint index = 0; ; index++)
         {
             uint length = 16;
-            if (PowerEnumerate(0, 0, 0, 16, index, out var scheme, ref length) != 0 || length != 16)
-                break;
-            names.Add(Name(scheme));
+            if (PowerEnumerate(0, 0, 0, AccessScheme, index, out var scheme, ref length) != 0 || length != 16)
+                yield break;
+            yield return scheme;
         }
-        var combined = string.Join(" · ", names);
-        return combined[..Math.Min(combined.Length, 900)];
     }
 
     private static string Name(Guid scheme)
@@ -78,6 +90,8 @@ internal static partial class WindowsPowerProfile
 
     [LibraryImport("powrprof")]
     private static partial uint PowerGetActiveScheme(nint root, out nint scheme);
+    [LibraryImport("powrprof")]
+    private static partial uint PowerSetActiveScheme(nint root, in Guid scheme);
     [LibraryImport("powrprof")]
     private static partial uint PowerEnumerate(nint root, nint scheme, nint subgroup, uint access, uint index,
         out Guid buffer, ref uint size);

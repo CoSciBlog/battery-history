@@ -1,5 +1,17 @@
 # Projektfortschritt
 
+## 09.12.2026 – Energiesparpläne und CPU-Werte im Infobereich
+
+Das Kontextmenü liest die Windows-Energiesparpläne beim Öffnen, markiert den aktiven Plan und aktiviert den gewählten Plan über Windows. Das Tray-Popup zeigt Hersteller-TDP, gemessene CPU-Package-Leistung und die Temperatur der EC-Zone. Live-Sensoren werden nur bei geöffnetem Popup abgefragt. Für weitere CPU-Modelle lässt sich die Hersteller-TDP in den Tray-Einstellungen eingeben.
+
+## 09.12.2026 – Zeitbalken für Sessions
+
+Die Sessions-Liste zeigt Beginn und Ende mit horizontalen Balken auf einer gemeinsamen Zeitachse. Der Balken einer laufenden Session wächst mit der zuletzt aufgezeichneten Dauer. Datum und Uhrzeit stehen zusätzlich in der Zeile.
+
+## 09.12.2026 – Laden und Netzbetrieb im Verlauf
+
+Übersicht und Verlauf unterscheiden Ladephasen und Netzbetrieb ohne Laden. Aus vorhandener Kapazität und Ladeleistung lässt sich die geschätzte Restladezeit ergänzen. Einzelne aufgezeichnete Messpunkte bleiben auch nach einer Unterbrechung sichtbar.
+
 ## 09.12.2026 – Restlaufzeit und Farblegende
 
 Übersicht und Verlauf zeigen die geschätzte Restlaufzeit neben dem Akkustand auf einer eigenen Achse. Der Verlauf bietet sie auch als einzelne Messgröße an. Die Legende erklärt die Messreihen, Phasen und Ereignisse. Verfügbare Rohmesswerte und künftig verdichtete Zeiträume liefern Schätzwerte ohne neue SQLite-Migration.

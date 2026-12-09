@@ -2,17 +2,18 @@
 
 Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Current alpha `0.1.0-alpha.8`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.8) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.9`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.9) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Features
 
 - Live readings and history for one or more batteries, including charge level, power, capacity, battery health, and available runtime estimates.
 - A dashboard with the last 12 hours of battery level, Windows uptime, and the duration of the current session.
-- Estimated remaining runtime on battery charts, with a separate hours axis and color legends for data series and chart markers.
-- Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods.
+- Battery charts distinguish charging from AC power and show estimated remaining runtime or time to full charge on a separate hours axis. Color legends explain the series and markers.
+- Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods, with horizontal bars showing when each session started and ended.
 - Dashboard, History, Sessions, Batteries, and Settings. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
 - CSV export for all battery history, a selected date range, or one session.
-- A tray tooltip with battery level, discharge rate, remaining time, and session start. Windows notifications can be configured per rule.
+- Right-click the tray icon and choose **Power plans** to switch Windows power plans. A check mark identifies the current plan.
+- The tray popup shows battery level, discharge rate, remaining time, session start, rated CPU TDP, live CPU package power, and embedded-controller temperature when available. Windows notifications can be configured per rule.
 - Hardware monitoring based on available data sources and selected settings.
 - Local SQLite backup and restore, Windows battery report import from XML, and an optional token-protected, read-only REST API on loopback.
 
@@ -33,7 +34,13 @@ Battery History records battery measurements and power sessions on Windows in a 
 | Portable ZIP | Extract the full archive to a writable folder and run `BatteryHistory.Desktop.exe`. Recording continues while Battery History is active in the system tray. |
 | Setup | Installs for the signed-in Windows account. By default, Battery History starts in the system tray at sign-in and begins recording. |
 
-Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.8) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.9) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+
+### Tray CPU readings
+
+CPU TDP is the manufacturer's rated thermal design power. Battery History detects the default 28 W rating for the AMD Ryzen AI 9 HX 370 and HX 470. For other models, enter the manufacturer's rating under **Settings → More settings → Notification area → Tray tooltip**. [AMD processor specifications](https://www.amd.com/en/products/specifications/processors.html?product-0=AMD+Ryzen%E2%84%A2+AI+9+HX+470&product-1=AMD+Ryzen%E2%84%A2+AI+9+HX+370)
+
+Live package power requires a Windows Energy Meter Interface CPU package channel. The EC temperature requires the corresponding Windows thermal zone. Hardware or drivers that omit a reading display a dash. [Windows Energy Meter Interface](https://learn.microsoft.com/en-us/windows-hardware/drivers/powermeter/energy-meter-interface)
 
 ### If the dashboard is empty
 

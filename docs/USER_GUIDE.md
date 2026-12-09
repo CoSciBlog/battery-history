@@ -34,7 +34,7 @@ Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansic
 
 Halte im Verlaufsdiagramm **Strg** gedrückt und drehe das Mausrad nach oben zum Hineinzoomen oder nach unten zum Herauszoomen. Der Zoom bleibt innerhalb des gewählten Zeitraums. Mit dem Mausrad allein scrollst du die Seite.
 
-Im Akkustandsdiagramm der Übersicht und im Verlauf zeigt die gestrichelte Linie die geschätzte Restlaufzeit in Stunden. Lies sie an der rechten Achse ab. Im Verlauf kannst du **Geschätzte Restlaufzeit** auch als einzelne Messgröße wählen. Die Schätzung basiert auf verfügbarer Restenergie und Entladeleistung oder auf einer von Windows beziehungsweise vom Akkutreiber gemeldeten Restlaufzeit. Werte liegen nur für den Akkubetrieb vor. Für bereits verdichtete ältere Zeiträume kann die Schätzung fehlen. Die Legende ordnet den Farben Messreihen und eingeblendete Ereignisse zu.
+Im Akkustandsdiagramm der Übersicht und im Verlauf zeigen gestrichelte Linien die geschätzte Restlaufzeit im Akkubetrieb und die Restladezeit beim Laden. Lies die Werte in Stunden an der rechten Achse ab. Unter **Messgröße** im Verlauf kannst du beide Schätzungen auch einzeln wählen. Die Legende unterscheidet aktives Laden von Netzbetrieb ohne Laden. Ein voll geladener Akku am Netzteil liefert weiterhin Messwerte wie 100 % Akkustand und 0 W Akkuleistung. Für bereits verdichtete ältere Zeiträume können die Schätzwerte fehlen.
 
 ### Automatische Sessions
 
@@ -43,6 +43,8 @@ Im laufenden Betrieb trennt Battery History **Akkubetrieb**, **Laden** und **Net
 Nach einem erkannten Herunterfahren ergänzt Battery History beim nächsten Start die **Ausschaltzeit** anhand der verfügbaren Windows-Startzeit. Liegt eine bekannte Startzeit vor der ersten Messung, erscheint die Zeit dazwischen als **Eingeschaltet**. Diese Abschnitte verwenden Zeitangaben aus Windows und enthalten gegebenenfalls keine Akkumessungen. [Windows-Meldung zum Sitzungsende](https://learn.microsoft.com/en-us/windows/win32/shutdown/wm-endsession)
 
 Wähle eine Session, um Beginn, Ende, Dauer, Akkustand, verfügbare Energiewerte und den CSV-Export zu öffnen.
+
+Die Balken in der Liste zeigen Beginn und Dauer auf einer gemeinsamen Zeitachse. Die Zeitachse richtet sich nach den Sessions der angezeigten Seite und berücksichtigt die Filter. Eine laufende Session reicht bis zur zuletzt erfassten Dauer. Sehr kurze Sessions erscheinen als Markierung. Unter dem Session-Typ stehen die genauen Zeiten.
 
 ### Akkuverlauf als CSV exportieren
 
@@ -56,7 +58,9 @@ Bei älteren Daten kennzeichnet `interval_end_utc` ein verdichtetes Intervall. D
 
 ## Infobereich und Benachrichtigungen
 
-Das Symbol im Infobereich öffnet die kompakte Ansicht oder das Hauptfenster. Im Tray-Kontextmenü stehen Übersicht, Aufzeichnung pausieren oder fortsetzen, Einstellungen und Beenden zur Verfügung. Beim Überfahren zeigt der Hinweis Akkustand, Entladerate in Watt, geschätzte Restlaufzeit und Beginn der aktuellen Session. Fehlende Werte erscheinen als Strich. In den Einstellungen kannst du die Darstellungsart und die Einblendverzögerung wählen.
+Mit einem Rechtsklick auf das Infobereich-Symbol öffnest du das Menü **Energiesparpläne**. Windows liefert auch selbst erstellte Pläne. Ein Häkchen kennzeichnet den aktuell aktiven Plan. Mit einem Klick auf einen Eintrag wechselst du den Plan.
+
+Beim Überfahren zeigt das Tray-Popup Akkustand, Entladerate, Restlaufzeit und Sessionbeginn. Dazu kommen die Hersteller-TDP, die aktuelle CPU-Package-Leistung und die EC-Temperatur, sofern verfügbar. Für CPUs ohne automatische TDP-Erkennung kannst du unter **Einstellungen → Weitere Einstellungen → Infobereich → Hinweis im Infobereich** den Herstellerwert in Watt eintragen. Fehlende Werte erscheinen als Strich.
 
 Benachrichtigungen werden unter Einstellungen je Regel aktiviert. Schwellen und Sperrzeiten sind einstellbar. Windows berücksichtigt Fokus- und Ruhemodi.
 

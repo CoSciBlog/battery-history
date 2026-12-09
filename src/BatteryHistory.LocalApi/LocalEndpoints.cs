@@ -108,7 +108,8 @@ internal static class LocalEndpoints
                 {
                     HistoryMetric.Percent or HistoryMetric.Health or HistoryMetric.Wear => "%",
                     HistoryMetric.PowerW => "W", HistoryMetric.VoltageV => "V", HistoryMetric.CurrentA => "A",
-                    HistoryMetric.TemperatureC => "°C", HistoryMetric.EstimatedRuntimeHours => "h", _ => "Wh"
+                    HistoryMetric.TemperatureC => "°C",
+                    HistoryMetric.EstimatedRuntimeHours or HistoryMetric.EstimatedChargingHours => "h", _ => "Wh"
                 };
                 query = Operation(CollectorOperation.Series) with { Metric = metric, BatteryId = battery.Length == 0 ? null : battery };
                 break;

@@ -41,7 +41,7 @@ public sealed partial class SqliteHistoryStore
         var width = Math.Max(1L, (long)Math.Ceiling((until - from).TotalMilliseconds / limit));
         var sessions = metric is HistoryMetric.ChargedWh or HistoryMetric.DischargedWh;
         var source = sessions ? SessionEnergy(metric, batteryId) : SampleValues(metric, batteryId);
-        var unavailable = metric == HistoryMetric.EstimatedRuntimeHours
+        var unavailable = metric is HistoryMetric.EstimatedRuntimeHours or HistoryMetric.EstimatedChargingHours
             ? "max(CASE WHEN value IS NULL THEN utc END) OVER (ORDER BY utc ROWS UNBOUNDED PRECEDING)" : "NULL";
         using var connection = database.Open(readOnly: true);
         using var interrupt = cancellationToken.Register(() => SQLitePCL.raw.sqlite3_interrupt(connection.Handle!));
@@ -94,17 +94,24 @@ public sealed partial class SqliteHistoryStore
 
         cancellationToken.ThrowIfCancellationRequested();
         using var markers = Command(connection, null, """
+            WITH power_phases AS (
+                SELECT start_utc, coalesce(end_utc,(SELECT max(utc) FROM samples),start_utc) AS observed_end,
+                    CASE WHEN power=$batteryPower THEN 'DischargingPhase'
+                         WHEN charge IN ($charging,$mixed) THEN 'ChargingPhase' ELSE 'MainsPhase' END AS kind
+                FROM energy_sessions WHERE machine=$awake AND power IN ($batteryPower,$mainsPower)
+            )
             SELECT start, stop, kind FROM (
                 SELECT start_utc AS start, end_utc AS stop, 'Gap' AS kind FROM measurement_gaps
                     WHERE start_utc < $until AND end_utc >= $from
                 UNION ALL SELECT utc, NULL, kind FROM system_events WHERE utc >= $from AND utc < $until
                 UNION ALL SELECT start_utc, NULL, 'Session' FROM energy_sessions WHERE start_utc >= $from AND start_utc < $until
-                UNION ALL SELECT min(start_utc,coalesce(end_utc,start_utc)), max(start_utc,coalesce(end_utc,$until)),
-                    CASE charge WHEN 2 THEN 'ChargingPhase' ELSE 'DischargingPhase' END
-                    FROM energy_sessions WHERE charge IN (2,3) AND min(start_utc,coalesce(end_utc,start_utc)) < $until
-                        AND max(start_utc,coalesce(end_utc,$until)) >= $from
+                UNION ALL SELECT min(start_utc,observed_end), max(start_utc,observed_end), kind
+                    FROM power_phases WHERE observed_end <> start_utc
+                        AND min(start_utc,observed_end) < $until AND max(start_utc,observed_end) >= $from
             ) ORDER BY start DESC LIMIT 96;
-            """, ("$from", Milliseconds(from)), ("$until", Milliseconds(until)));
+            """, ("$from", Milliseconds(from)), ("$until", Milliseconds(until)),
+            ("$awake", (int)MachinePowerState.Awake), ("$batteryPower", (int)PowerSource.Battery),
+            ("$mainsPower", (int)PowerSource.External), ("$charging", (int)ChargeState.Charging), ("$mixed", (int)ChargeState.Mixed));
         using var markerReader = markers.ExecuteReader();
         var result = new List<HistoryMarker>();
         while (markerReader.Read())
@@ -135,6 +142,7 @@ public sealed partial class SqliteHistoryStore
             HistoryMetric.TemperatureC when battery is not null => "r.temperature_c",
             HistoryMetric.EstimatedRuntimeHours => RuntimeHoursSql("s.power_source", remaining, power,
                 battery is null ? "s.system_remaining_seconds" : "r.driver_seconds", preferReported: battery is not null),
+            HistoryMetric.EstimatedChargingHours => ChargingHoursSql("s.power_source", full, remaining, power),
             _ => "NULL"
         };
         return $"SELECT s.utc, {value} FROM {source} WHERE s.utc >= $from AND s.utc < $until";
@@ -146,6 +154,15 @@ public sealed partial class SqliteHistoryStore
         var reportedHours = $"CASE WHEN {reported} >= 0 THEN {reported} / 3600.0 END";
         var hours = preferReported ? $"coalesce({reportedHours},{calculatedHours})" : $"coalesce({calculatedHours},{reportedHours})";
         return $"CASE WHEN {source} = {(int)PowerSource.Battery} AND {hours} BETWEEN 0 AND {MaximumRuntimeHours} THEN {hours} END";
+    }
+
+    private static string ChargingHoursSql(string source, string full, string remaining, string power)
+    {
+        var hours = $"(1.0 * ({full} - {remaining}) / {power})";
+        return $"""
+            CASE WHEN {source} = {(int)PowerSource.External} AND {remaining} >= 0 AND {power} > 0
+                AND {hours} BETWEEN 0 AND {MaximumRuntimeHours} THEN {hours} END
+            """;
     }
 
     private static string SessionEnergy(HistoryMetric metric, string? battery)

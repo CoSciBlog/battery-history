@@ -11,6 +11,6 @@
 - Boottyp, Hibernate und Modern Standby hängen von Windows-Ereignissen und Treiberunterstützung ab. Physische Schlaf-/Startwechsel wurden auf diesem Host nicht ausgelöst.
 - Physischer Explorer-Neustart, mehrere Monitore mit gemischter DPI-Skalierung und Touch-Abnahme stehen aus. Die native WinUI-Prüfung des Infobereichs läuft in der vorhandenen Windows-11-Sitzung.
 - Die Ereignisansicht zeigt bis zu 128 zusammengeführte Einträge je Abfrage. Alte Reihen sind in Zeitintervallen verdichtet. Statistik und Vergleiche kennzeichnen Zeiträume mit geringer Abdeckung.
-- CPU-/GPU-Leistung fehlt als verlässlich verfügbare Quellen. Hardware- und Netzwerkgrenzen, ausstehende Plattform- und Performanceprüfungen stehen im [Teil-3-Bericht](reports/PART_03_REPORT.md).
+- Die Live-Anzeige im Tray benötigt einen Windows-Energiemesskanal für das CPU-Package und eine EC-Temperaturzone. Die automatische Hersteller-TDP ist für Ryzen AI 9 HX 370 und HX 470 hinterlegt. Für andere Modelle steht eine manuelle Angabe bereit. Weitere Hardwaregrenzen stehen im [Teil-3-Bericht](reports/PART_03_REPORT.md).
 - GitHub Actions sind lokal vorbereitet. Ein gehosteter Lauf benötigt das Repository auf GitHub.
 - Der Berichtsimport verarbeitet das Windows-Akkuberichtsschema in XML. HTML und SleepStudy bleiben weitergehende Formate.

@@ -139,6 +139,49 @@ public sealed class HistoryRecordingTests : IDisposable
     }
 
     [Fact]
+    public void ChargingEstimatesAndMainsPeriodsUseRecordedSamples()
+    {
+        var history = new SqliteHistoryStore(new SqliteDatabase(Path.Combine(_root.FullName, "charging.sqlite")));
+        history.Initialize();
+        var start = Sample(0);
+        var charging = OnMains(5, 25, 20, ChargeState.Charging);
+        var stillCharging = OnMains(10, 30, 20, ChargeState.Charging);
+        var full = OnMains(15, 50, 0, ChargeState.Idle);
+        var stillFull = OnMains(20, 50, 0, ChargeState.Idle);
+        var engine = new SessionEngine(new RecordingOptions { ChargeConfirmations = 1 });
+        history.WriteBatch(new[] { start, charging, stillCharging, full, stillFull }.Select(engine.Record).ToArray(), stillFull.Utc);
+        var token = TestContext.Current.CancellationToken;
+        var end = stillFull.Utc.AddMinutes(2);
+
+        var estimates = history.ReadSeries(start.Utc, end, HistoryMetric.EstimatedChargingHours, null, 128, token);
+        Assert.Equal([1.25, 1], estimates.Points.Select(point => point.Mean));
+        Assert.Equal([1.25, 1], history.ReadSeries(start.Utc, end, HistoryMetric.EstimatedChargingHours, "test", 128, token)
+            .Points.Select(point => point.Mean));
+        Assert.Empty(history.ReadSeries(full.Utc, end, HistoryMetric.EstimatedChargingHours, null, 128, token).Points);
+        Assert.Contains(estimates.Markers, marker => marker.Kind == "ChargingPhase" && marker.At == charging.Utc && marker.End == full.Utc);
+        Assert.Contains(estimates.Markers, marker => marker.Kind == "MainsPhase" && marker.At == full.Utc && marker.End == stillFull.Utc);
+        Assert.Equal(100, history.ReadSeries(start.Utc, end, HistoryMetric.Percent, null, 128, token).Points[^1].Mean);
+        Assert.Equal(0, history.ReadSeries(start.Utc, end, HistoryMetric.PowerW, null, 128, token).Points[^1].Mean);
+
+        history.CompactTelemetry(start.Utc.AddDays(8), new(1, 2, 3, 4), 20, token);
+        Assert.Empty(history.ReadBatteryHistory(start.Utc, end, 10));
+        var compacted = Assert.Single(history.ReadSeries(start.Utc, end, HistoryMetric.EstimatedChargingHours, null, 128, token).Points);
+        Assert.Equal(2, compacted.Count);
+        Assert.Equal(1, compacted.Minimum);
+        Assert.Equal(1.25, compacted.Maximum);
+        Assert.Equal(5, compacted.CoveredSeconds);
+        Assert.Equal(1.25, compacted.Mean);
+
+        Observation OnMains(int offset, double remaining, double watts, ChargeState state)
+        {
+            var sample = Sample(offset);
+            var battery = sample.Snapshot.Batteries[0] with { RemainingWh = remaining, PowerW = watts, Charge = state };
+            return sample with { Snapshot = sample.Snapshot with
+                { Power = PowerSource.External, Batteries = [battery], Total = BatteryMath.Aggregate([battery], null, false) } };
+        }
+    }
+
+    [Fact]
     public void SessionNotesRoundTripAndRespectPagingFilters()
     {
         var db = new SqliteDatabase(Path.Combine(_root.FullName, "annotations.sqlite"));

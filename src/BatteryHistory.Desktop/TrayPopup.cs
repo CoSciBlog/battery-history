@@ -9,7 +9,7 @@ using global::Windows.Foundation;
 
 namespace BatteryHistory.Desktop;
 
-internal sealed class TrayPopup : Window
+internal sealed class TrayPopup : Window, IDisposable
 {
     private readonly ShellViewModel _model;
     private readonly NotificationArea _tray;
@@ -17,7 +17,9 @@ internal sealed class TrayPopup : Window
     private readonly DispatcherQueueTimer _timer;
     private readonly StackPanel _content = new() { Spacing = 5, Padding = new(12) };
     private readonly TextBlock[] _rows = [new(), new(), new(), new()];
+    private readonly TextBlock _cpu = new() { TextWrapping = TextWrapping.Wrap, LineHeight = 24 };
     private readonly Button _openDashboard = new();
+    private CancellationTokenSource? _cpuPolling;
     private ScreenRectangle _icon;
     private ScreenRectangle _work;
     private double _scale;
@@ -45,6 +47,7 @@ internal sealed class TrayPopup : Window
             row.TextWrapping = TextWrapping.Wrap;
             _content.Children.Add(row);
         }
+        _content.Children.Add(_cpu);
         _openDashboard.Content = model.Text("Dashboard");
         _openDashboard.Click += (_, _) => { Hide(); main.ShowPage("Dashboard"); };
         _content.Children.Add(_openDashboard);
@@ -59,7 +62,12 @@ internal sealed class TrayPopup : Window
         _timer = DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(220);
         _timer.Tick += (_, _) => CheckPointer();
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) =>
+        {
+            IsOpen = false;
+            _timer.Stop();
+            StopCpuPolling();
+        };
         Activated += (_, args) =>
         {
             if (IsOpen && !_passive && args.WindowActivationState == WindowActivationState.Deactivated)
@@ -76,6 +84,12 @@ internal sealed class TrayPopup : Window
     }
 
     internal bool IsOpen { get; private set; }
+
+    public void Dispose()
+    {
+        Close();
+        GC.SuppressFinalize(this);
+    }
 
     internal void Show(bool passive)
     {
@@ -96,6 +110,12 @@ internal sealed class TrayPopup : Window
         _scale = NotificationArea.Dpi(_handle) / 96d;
         IsOpen = true;
         SetRows(_model.TraySummaryRows());
+        if (_cpuPolling is null)
+        {
+            _cpu.Text = CpuText(default);
+            _cpuPolling = new();
+            _ = PollCpuAsync(_cpuPolling);
+        }
         Position();
         AppWindow.Show(activateWindow: !passive);
         if (!passive)
@@ -109,7 +129,54 @@ internal sealed class TrayPopup : Window
             return;
         IsOpen = false;
         _timer.Stop();
+        StopCpuPolling();
         AppWindow.Hide();
+    }
+
+    private void StopCpuPolling()
+    {
+        _cpuPolling?.Cancel();
+        _cpuPolling = null;
+    }
+
+    private async Task PollCpuAsync(CancellationTokenSource polling)
+    {
+        try
+        {
+            var token = polling.Token;
+            while (!token.IsCancellationRequested)
+            {
+                var readings = await Task.Run(() => WindowsCpuTraySensors.ReadAsync(token), token);
+                token.ThrowIfCancellationRequested();
+                var text = CpuText(readings);
+                if (_cpu.Text != text)
+                {
+                    _cpu.Text = text;
+                    Position();
+                }
+                await Task.Delay(TimeSpan.FromSeconds(4), token);
+            }
+        }
+        catch (OperationCanceledException) when (polling.IsCancellationRequested) { }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            Serilog.Log.Debug("Tray CPU readings unavailable ({ErrorType})", exception.GetType().Name);
+        }
+        finally
+        {
+            if (ReferenceEquals(_cpuPolling, polling))
+                _cpuPolling = null;
+            polling.Dispose();
+        }
+    }
+
+    private string CpuText(CpuTrayReadings readings)
+    {
+        var tdp = _model.Preferences.CpuTdpWatts > 0 ? _model.Preferences.CpuTdpWatts : readings.RatedTdpWatts;
+        return string.Join('\n',
+            _model.Format("TooltipRow", _model.Text("TrayCpuTdp"), _model.Number(tdp, "W")),
+            _model.Format("TooltipRow", _model.Text("TrayCpuPower"), _model.Number(readings.PackageWatts, "W")),
+            _model.Format("TooltipRow", _model.Text("TrayCpuTemperature"), _model.Number(readings.EcTemperatureCelsius, "°C")));
     }
 
     internal void UpdateRows(string[] rows)

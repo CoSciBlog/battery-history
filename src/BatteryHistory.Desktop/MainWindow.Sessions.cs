@@ -20,13 +20,12 @@ public sealed partial class MainWindow
         var period = PeriodPicker(14);
         var kind = Picker(T("SessionType"), kinds.Select(item => T(item.Item2)));
         var (customDates, from, until) = CustomDates();
-        var list = new ListView { MaxHeight = 510, SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
+        var timeline = new SessionTimeline(ViewModel, SessionType, OpenSession);
         var label = Text("");
         var work = _pageWork!.Token;
         var page = 0;
         var loaded = false;
         Guid? lastSession = null;
-        SessionDetails[] rows = [];
 
         var previous = new Button { Content = T("Previous"), IsEnabled = false };
         var next = new Button { Content = T("Next"), IsEnabled = false };
@@ -40,9 +39,8 @@ public sealed partial class MainWindow
             var response = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage,
                 dates.Start, dates.End, pageSize, Filter: new(selection, Page: page)), token);
             token.ThrowIfCancellationRequested();
-            rows = response.Items;
-            list.ItemsSource = rows.Select((item, index) => new SessionListRow(index, SessionRow(item))).ToArray();
-            label.Text = rows.Length == 0 ? T("NoSessions") : ViewModel.Format("Page", page + 1);
+            timeline.Update(response.Items.Select(item => item.Session));
+            label.Text = response.Items.Length == 0 ? T("NoSessions") : ViewModel.Format("Page", page + 1);
             previous.IsEnabled = page > 0;
             next.IsEnabled = response.HasNext;
             lastSession = liveSession;
@@ -78,24 +76,15 @@ public sealed partial class MainWindow
         };
         kind.SelectionChanged += async (_, _) => await ReloadFirstPage();
 
-        list.ItemClick += (_, args) =>
-        {
-            if (args.ClickedItem is SessionListRow item && item.Index < rows.Length)
-                OpenSession(rows[item.Index].Session.Id);
-        };
         PageContent.Children.Add(Wrap(period, kind));
         PageContent.Children.Add(custom);
-        PageContent.Children.Add(list);
+        PageContent.Children.Add(timeline);
         PageContent.Children.Add(Wrap(previous, label, next));
 
+        _renderLive = () => timeline.UpdateActive(ViewModel.Overview?.Session);
         _refreshVisible = token => period.SelectedIndex != 15 &&
             (!loaded || page == 0 && lastSession != ViewModel.Overview?.Session?.Id) ? Load(token) : Task.CompletedTask;
         _ = QueryAsync(Load, work);
-    }
-
-    private sealed record SessionListRow(int Index, string Label)
-    {
-        public override string ToString() => Label;
     }
 
     private string SessionRow(SessionDetails detail)

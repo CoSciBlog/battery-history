@@ -92,6 +92,7 @@
   <data name="SessionType" xml:space="preserve"><value>Session type</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Battery {0} → {1}</value></data>
+  <data name="SessionTimeline" xml:space="preserve"><value>Session timeline</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session boundary</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Measurement gap</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} most recent markers in this period</value></data>
@@ -187,6 +188,12 @@
   <data name="ExitDesktop" xml:space="preserve"><value>Exit desktop</value></data>
   <data name="InvalidSettings" xml:space="preserve"><value>Check the ranges, colors and selected fields.</value></data>
   <data name="TooltipRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TrayPowerPlans" xml:space="preserve"><value>Power plans</value></data>
+  <data name="TrayPowerPlanFailed" xml:space="preserve"><value>Windows could not activate the selected power plan.</value></data>
+  <data name="TrayCpuTdp" xml:space="preserve"><value>CPU TDP</value></data>
+  <data name="TrayCpuPower" xml:space="preserve"><value>CPU package power</value></data>
+  <data name="TrayCpuTemperature" xml:space="preserve"><value>CPU temperature (EC)</value></data>
+  <data name="TrayCpuTdpSetting" xml:space="preserve"><value>CPU TDP in watts (0 = automatic)</value></data>
   <data name="AppThemeSystem" xml:space="preserve"><value>Use Windows setting</value></data>
   <data name="AppThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="AppThemeDark" xml:space="preserve"><value>Dark</value></data>
@@ -202,6 +209,7 @@
   <data name="TrayDisplayCharging" xml:space="preserve"><value>Remaining charging time</value></data>
   <data name="HistoryMetricPercent" xml:space="preserve"><value>Battery level</value></data>
   <data name="HistoryMetricEstimatedRuntimeHours" xml:space="preserve"><value>Estimated remaining runtime</value></data>
+  <data name="HistoryMetricEstimatedChargingHours" xml:space="preserve"><value>Estimated time to full charge</value></data>
   <data name="ChartGap" xml:space="preserve"><value>Measurement gap</value></data>
   <data name="ChartEvents" xml:space="preserve"><value>Session boundaries and system events</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Remaining capacity</value></data>

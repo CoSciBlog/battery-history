@@ -59,11 +59,12 @@ public sealed partial class MainWindow
         var criticalColor = ColorEntry("CriticalColor", preferences.CriticalColor);
         var rich = new CheckBox { Content = T("RichTooltip"), IsChecked = preferences.RichTooltip };
         var hover = Numeric("TooltipDelay", preferences.TooltipDelay, 150, 1500);
+        var tdp = Numeric("TrayCpuTdpSetting", preferences.CpuTdpWatts, 0, 1000);
         var work = _pageWork!.Token;
 
         PageContent.Children.Add(Panel(Section(T("TrayDisplay"), Wrap(display, warning, critical),
             Wrap(normalColor, warningColor, criticalColor))));
-        PageContent.Children.Add(Panel(Section(T("TrayTooltip"), rich, hover)));
+        PageContent.Children.Add(Panel(Section(T("TrayTooltip"), rich, hover, tdp)));
         PageContent.Children.Add(Button(T("Save"), async (_, _) => await QueryAsync(_ =>
         {
             var next = preferences with
@@ -75,7 +76,8 @@ public sealed partial class MainWindow
                 WarningColor = warningColor.Text,
                 CriticalColor = criticalColor.Text,
                 RichTooltip = rich.IsChecked == true,
-                TooltipDelay = Integer(hover)
+                TooltipDelay = Integer(hover),
+                CpuTdpWatts = tdp.Value
             };
             if (SaveDesktopPreferences(next))
             {
