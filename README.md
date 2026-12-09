@@ -2,7 +2,7 @@
 
 Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal in SQLite auf. Du kannst nachsehen, wie schnell sich der Akku entlädt, wie sich seine Kapazität entwickelt und welche Messwerte während einer Session vorlagen. Die Oberfläche verwendet WinUI 3 und ist auf Deutsch und Englisch verfügbar.
 
-**Aktueller Quellstand `0.1.0-alpha.4`** · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
+**Aktuelle Alpha `0.1.0-alpha.4`** · [GitHub-Release für Windows x64](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.4) · [Änderungsverlauf](CHANGELOG.md) · [Kompatibilität](docs/COMPATIBILITY.md)
 
 ## Funktionen
 
@@ -30,13 +30,11 @@ Battery History zeichnet unter Windows den Akkuverlauf und Energiesessions lokal
 | Portable ZIP | Das vollständige Archiv in einen beschreibbaren Ordner entpacken und `BatteryHistory.Desktop.exe` starten. Die Aufzeichnung läuft weiter, solange Battery History im Infobereich aktiv ist. |
 | Setup | Installiert für das angemeldete Windows-Konto. Standardmäßig startet Battery History bei der Anmeldung im Infobereich. Die App startet ihre Akkuaufzeichnung selbst. |
 
-Die Alpha-Pakete enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Der lokale x64-Build liegt unter `artifacts/release/0.1.0-alpha.4/x64/` und wurde unter Windows 11 geprüft. Setup-Installation, Windows 10 und die Laufzeitprüfung für x86 und ARM64 stehen für diesen Stand aus. Die Pakete sind unsigniert. [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
+Die Alpha-Pakete sind für Windows x64 verfügbar und enthalten die erforderlichen .NET- und Windows-App-SDK-Laufzeiten. Der x64-Build wurde unter Windows 11 geprüft. Setup-Installation, Windows 10 und die Laufzeitprüfung für x86 und ARM64 stehen für diesen Stand aus. Die Pakete sind unsigniert. [GitHub-Release mit Prüfsummen](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.4) · [Benutzeranleitung](docs/USER_GUIDE.md) · [Build-Status](docs/BUILD_STATUS.md)
 
 ### Anzeige bleibt leer
 
 Prüfe unter **Einstellungen → Weitere Einstellungen → Erweiterte Einstellungen → Über Battery History** die vollständige Version. Die ältere Dienstversion `0.1.0-alpha.3` kann bei getrennter oder verweigerter Collector-Verbindung keine Messwerte anzeigen. Für einen Test der Erfassung kannst du das aktuelle portable Paket in einen eigenen Ordner entpacken und starten. Für den Wechsel zur neuen Benutzerinstallation deinstalliere zuerst die Dienstversion. Sichere bei Bedarf den bisherigen Verlauf. [Wechsel von der Dienstversion](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
-
-Das GitHub-Release `0.1.0-alpha.3` enthält die frühere Dienstversion. [Früheres GitHub-Release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.3)
 
 Die Anwendung benötigt keine Registrierung und sendet keine externe Telemetrie. Die REST-API ist beim ersten Start deaktiviert. [Datenschutz](docs/PRIVACY.md)
 
