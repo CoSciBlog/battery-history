@@ -1,5 +1,13 @@
 # Build-Status
 
+## 10.12.2026 – 0.1.0-alpha.10
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit physischem Akku, Infobereich und CSV-Export bestanden. Die Sichtprüfung bestätigte die vollständige Versionszeile in der geöffneten Sidebar und die Symbolleiste beim Einklappen. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
+
 ## 09.12.2026 – 0.1.0-alpha.9
 
 | Prüfung | Ergebnis |

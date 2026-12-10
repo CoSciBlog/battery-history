@@ -1,3 +1,4 @@
+using System.Reflection;
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
@@ -114,7 +115,16 @@ public sealed partial class MainWindow : Window, IDisposable
         })
             Navigation.MenuItems.Add(NavItem(key, glyph));
         Navigation.FooterMenuItems.Add(NavItem("Settings", "\uE713"));
-        Navigation.PaneTitle = T("AppTitle");
+        PaneAppTitle.Text = T("AppTitle");
+        PaneVersion.Text = VersionLabel();
+    }
+
+    private string VersionLabel()
+    {
+        var assembly = typeof(MainWindow).Assembly;
+        var buildVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var version = buildVersion?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3) ?? T("Unknown");
+        return ViewModel.Format("Version", version);
     }
 
     private NavigationViewItem NavItem(string key, string glyph) => new()

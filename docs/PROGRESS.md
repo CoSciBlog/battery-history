@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 10.12.2026 – Versionsanzeige in der Seitenleiste
+
+Die geöffnete Seitenleiste zeigt die vollständige Version unter dem App-Namen. Seitenleiste und Info-Seite beziehen die Version aus denselben Assembly-Metadaten.
+
 ## 09.12.2026 – Energiesparpläne und CPU-Werte im Infobereich
 
 Das Kontextmenü liest die Windows-Energiesparpläne beim Öffnen, markiert den aktiven Plan und aktiviert den gewählten Plan über Windows. Das Tray-Popup zeigt Hersteller-TDP, gemessene CPU-Package-Leistung und die Temperatur der EC-Zone. Live-Sensoren werden nur bei geöffnetem Popup abgefragt. Für weitere CPU-Modelle lässt sich die Hersteller-TDP in den Tray-Einstellungen eingeben.

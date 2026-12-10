@@ -2,7 +2,7 @@
 
 Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Current alpha `0.1.0-alpha.9`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.9) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.10`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.10) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Features
 
@@ -34,7 +34,7 @@ Battery History records battery measurements and power sessions on Windows in a 
 | Portable ZIP | Extract the full archive to a writable folder and run `BatteryHistory.Desktop.exe`. Recording continues while Battery History is active in the system tray. |
 | Setup | Installs for the signed-in Windows account. By default, Battery History starts in the system tray at sign-in and begins recording. |
 
-Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.9) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.10) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
 
 ### Tray CPU readings
 
@@ -44,7 +44,7 @@ Live package power requires a Windows Energy Meter Interface CPU package channel
 
 ### If the dashboard is empty
 
-Check the full version under **Settings → More settings → Advanced settings → About Battery History**. In the older service-based version `0.1.0-alpha.3`, a disconnected or denied collector connection leaves the dashboard empty. To check recording independently, extract the current portable ZIP to a separate folder and run it. To switch to the user installation, back up any history you want to keep and uninstall the service-based version first. [Migration guide (German)](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
+Check the full version below **Battery History** in the expanded sidebar or on the **About Battery History** page. In the older service-based version `0.1.0-alpha.3`, a disconnected or denied collector connection leaves the dashboard empty. To check recording independently, extract the current portable ZIP to a separate folder and run it. To switch to the user installation, back up any history you want to keep and uninstall the service-based version first. [Migration guide (German)](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
 
 Battery History requires no account and sends no external telemetry. The optional REST API is disabled by default. [Privacy (German)](docs/PRIVACY.md)
 

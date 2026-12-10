@@ -14,6 +14,13 @@
             BackRequested="NavigationBackRequested"
             ItemInvoked="NavigationInvoked"
             SelectionChanged="NavigationChanged">
+            <NavigationView.PaneHeader>
+                <StackPanel Margin="4,0,8,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="PaneAppTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="PaneVersion" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </NavigationView.PaneHeader>
             <Grid RowDefinitions="Auto,*">
                 <StackPanel Margin="22,16,22,10" Spacing="6">
                     <TextBlock Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}"

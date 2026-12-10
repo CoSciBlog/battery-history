@@ -1,8 +1,8 @@
-# Battery History 0.1.0-alpha.9
+# Battery History 0.1.0-alpha.10
 
-The December 9, 2026 alpha adds a Windows power plan switcher and CPU readings to the notification area. The Sessions page adds a timeline, and the Dashboard and History charts distinguish charging from AC power and show estimated time to full charge when available. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.9) · [Changelog](../CHANGELOG.md)
+The December 10, 2026 alpha displays the full installed version below the app name in the expanded sidebar. The sidebar and About page read the version from the same assembly metadata. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.10) · [Changelog](../CHANGELOG.md)
 
-The release includes an installer and a portable ZIP for x64, x86, and ARM64, along with a combined `SHA256SUMS-0.1.0-alpha.9.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
+The release includes an installer and a portable ZIP for x64, x86, and ARM64, along with a combined `SHA256SUMS-0.1.0-alpha.10.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
 
 The packages were built with .NET SDK 10.0.405 and Inno Setup 7.1.1. They bundle .NET and ASP.NET Core 10.0.16 and Windows App SDK 2.7.0.
 

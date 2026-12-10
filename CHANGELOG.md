@@ -1,5 +1,9 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.10 – 2026-12-10
+
+- The sidebar shows the full installed version below the Battery History name.
+
 ## 0.1.0-alpha.9 – 2026-12-09
 
 - Right-click the tray icon to switch Windows power plans. The menu marks the active plan and includes custom plans.

@@ -106,6 +106,11 @@ public sealed partial class MainWindow
             }
 
             var versionIndex = Array.IndexOf(commandLine, "--verify-version");
+            Require(PaneAppTitle.Text == T("AppTitle") && PaneVersion.Text == VersionLabel(),
+                "The sidebar header displays the application name and version");
+            if (versionIndex >= 0)
+                Require(versionIndex < commandLine.Length - 1 &&
+                    PaneVersion.Text == ViewModel.Format("Version", commandLine[versionIndex + 1]), "Sidebar release version");
             foreach (var (page, section, back) in new[]
             {
                 ("Live", "Dashboard", "Dashboard"),

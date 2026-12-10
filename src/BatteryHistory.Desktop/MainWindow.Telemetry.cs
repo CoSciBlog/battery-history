@@ -1,4 +1,3 @@
-using System.Reflection;
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
 using Microsoft.UI.Xaml;
@@ -251,10 +250,7 @@ public sealed partial class MainWindow
     private void BuildAbout()
     {
         PageContent.Children.Add(Section(T("AppTitle"), Text(T("AboutBody")), Text(T("PrivacyBody"), secondary: true)));
-        var assembly = typeof(MainWindow).Assembly;
-        var buildVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        var version = buildVersion?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3) ?? T("Unknown");
-        PageContent.Children.Add(Text(ViewModel.Format("Version", version)));
+        PageContent.Children.Add(Text(VersionLabel()));
     }
 
     private string SessionType(EnergySession item) => T(item.GetPhase() switch
