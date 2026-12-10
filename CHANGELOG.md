@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.11 – 2026-12-10
+
+- The Dashboard battery chart starts at the first reading available within the last 12 hours.
+- Live Monitor and Current Session have their own sidebar entries.
+- A shared timeline above the Sessions list shows up to 12 hours of color-coded session phases.
+- Release downloads include versioned Setup installers for x64, x86, and ARM64 and a SHA-256 checksum file.
+
 ## 0.1.0-alpha.10 – 2026-12-10
 
 - The sidebar shows the full installed version below the Battery History name.

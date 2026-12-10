@@ -16,7 +16,6 @@ function Get-ReleaseArtifactNames {
     $arch = $Architecture.ToLowerInvariant()
     return @{
         Setup = "BatteryHistory-Setup-$script:ProjectVersion-$arch.exe"
-        Portable = "BatteryHistory-Portable-$script:ProjectVersion-$arch.zip"
         Checksums = "SHA256SUMS-$script:ProjectVersion.txt"
     }
 }

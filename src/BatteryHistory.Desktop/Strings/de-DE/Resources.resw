@@ -12,6 +12,7 @@
   <data name="CollectorUnavailable" xml:space="preserve"><value>Keine Verbindung zur Akkuaufzeichnung</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Übersicht</value></data>
   <data name="DashboardHistoryTitle" xml:space="preserve"><value>Akkustand der letzten 12 Stunden</value></data>
+  <data name="DashboardHistoryRangeTitle" xml:space="preserve"><value>Akkustand der letzten {0}</value></data>
   <data name="Live" xml:space="preserve"><value>Live-Monitor</value></data>
   <data name="History" xml:space="preserve"><value>Verlauf</value></data>
   <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
@@ -36,7 +37,7 @@
   <data name="DashboardContext" xml:space="preserve"><value>{0} · {1} · Zuletzt gemessen {2}</value></data>
   <data name="DesignWh" xml:space="preserve"><value>Designkapazität</value></data>
   <data name="Energy" xml:space="preserve"><value>Energie und Leistung</value></data>
-  <data name="CurrentSession" xml:space="preserve"><value>Aktuelle Session</value></data>
+  <data name="CurrentSession" xml:space="preserve"><value>Aktuelle Sitzung</value></data>
   <data name="NoCurrentSession" xml:space="preserve"><value>Es läuft keine Aufzeichnungssession.</value></data>
   <data name="NoSessions" xml:space="preserve"><value>Keine Sessions entsprechen den Filtern.</value></data>
   <data name="NoEvents" xml:space="preserve"><value>Keine Ereignisse in diesem Zeitraum.</value></data>
@@ -89,12 +90,12 @@
   <data name="Page" xml:space="preserve"><value>Seite {0}</value></data>
   <data name="Next" xml:space="preserve"><value>Nächste Seite</value></data>
   <data name="Previous" xml:space="preserve"><value>Vorige Seite</value></data>
-  <data name="OpenSession" xml:space="preserve"><value>Session öffnen</value></data>
   <data name="SessionDetails" xml:space="preserve"><value>Session-Details</value></data>
   <data name="SessionType" xml:space="preserve"><value>Session-Typ</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Akku {0} → {1}</value></data>
-  <data name="SessionTimeline" xml:space="preserve"><value>Session-Zeitachse</value></data>
+  <data name="SessionTimeline" xml:space="preserve"><value>Sessions der letzten 12 Stunden</value></data>
+  <data name="NoRecentSessions" xml:space="preserve"><value>In den letzten 12 Stunden wurden keine Sessions aufgezeichnet.</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session-Grenze</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Messlücke</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} neueste Markierungen in diesem Zeitraum</value></data>

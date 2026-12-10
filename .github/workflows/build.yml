@@ -73,14 +73,17 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - name: Compile local release deliverables
+      - name: Build and verify the release installer
         shell: pwsh
         run: |
           $compiler = ./scripts/Get-InstallerCompiler.ps1
           ./scripts/Publish.ps1 -Architecture ${{ matrix.architecture }} -Compiler $compiler
-      - name: Upload packages and checksums to this workflow run
+          ./scripts/Test-ReleaseArtifacts.ps1 -Architecture ${{ matrix.architecture }}
+      - name: Upload the installer and checksum
         uses: actions/upload-artifact@v6
         with:
           name: alpha-release-${{ matrix.architecture }}
-          path: artifacts/release/
+          path: |
+            artifacts/release/*/*/BatteryHistory-Setup-*.exe
+            artifacts/release/*/*/SHA256SUMS-*.txt
           if-no-files-found: error

@@ -1,5 +1,21 @@
 # Build-Status
 
+## 10.12.2026 – 0.1.0-alpha.11
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku, Tray und CSV-Export bestanden. Geprüft wurden der verkürzte Diagrammzeitraum, erhaltene Messlücken, beide neuen Navigationseinträge und die aktuelle Sitzung. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
+
+## 10.12.2026 – 12-Stunden-Zeitachse für Sessions
+
+Der x64-Debug-Build lief ohne Warnungen und Fehler. Alle 64 Tests mit Coverage und der WinUI-Smoke-Test unter Windows 11 mit einem physischen Akku waren erfolgreich. Der Smoke-Test prüfte das kürzere Zeitfenster, ausgesparte Lücken, die Zwölf-Stunden-Grenze, die Aktualisierung einer laufenden Session und die getrennte Liste. Die Zeitachse und der Aufruf der Session-Details wurden mit farbigen Testdaten im WinUI-Fenster geprüft.
+
+## 10.12.2026 – Release-Pakete als Installer
+
+Der neue Release-Ablauf erzeugte im isolierten x64-Test genau eine versionierte Setup-EXE und die zugehörige SHA-256-Datei. Geprüft wurden PE-Zielarchitektur des Installationsinhalts, Setup-Version, Signaturstatus und Prüfsumme. Der x64-Debug-Build lief ohne Warnungen und Fehler. Alle 64 Tests mit Coverage waren erfolgreich.
+
 ## 10.12.2026 – 0.1.0-alpha.10
 
 | Prüfung | Ergebnis |

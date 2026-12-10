@@ -145,15 +145,16 @@ public sealed partial class HistoryChart : UserControl
             Legend.Visibility = Visibility.Visible;
         }
         var includeDay = (range.End - range.Start).TotalHours >= 20;
+        var shortCompactRange = compact && range.End - range.Start < TimeSpan.FromMinutes(5);
         _time = new Axis
         {
             MinLimit = range.Start.ToUnixTimeMilliseconds(),
             MaxLimit = range.End.ToUnixTimeMilliseconds(),
-            Labeler = value => model.Time(DateTimeOffset.FromUnixTimeMilliseconds((long)value), includeDay),
+            Labeler = value => model.Time(DateTimeOffset.FromUnixTimeMilliseconds((long)value), includeDay, shortCompactRange),
             LabelsPaint = new SolidColorPaint(foreground),
             TextSize = compact ? 10 : 12,
             UnitWidth = Math.Max(1, (range.End - range.Start).TotalMilliseconds / CollectorProtocol.MaximumPageSize),
-            MinStep = compact ? TimeSpan.FromMinutes(5).TotalMilliseconds : TimeSpan.FromSeconds(5).TotalMilliseconds
+            MinStep = compact && !shortCompactRange ? TimeSpan.FromMinutes(5).TotalMilliseconds : TimeSpan.FromSeconds(5).TotalMilliseconds
         };
         Plot.XAxes = [_time];
         var valueAxis = new Axis

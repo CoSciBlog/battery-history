@@ -1,5 +1,13 @@
 # Projektfortschritt
 
+## 10.12.2026 – Übersicht und direkte Navigation
+
+Das Übersichtsdiagramm beginnt beim ersten verfügbaren Messwert innerhalb der letzten zwölf Stunden. Live-Monitor und aktuelle Sitzung haben eigene Einträge in der Seitenleiste. Die aktuelle Sitzung zeigt ihre Details und aktualisiert den Akkuverlauf während der Aufzeichnung.
+
+## 10.12.2026 – Gemeinsame Zeitachse für Sessions
+
+Ein Zeitbalken oberhalb der Session-Liste zeigt bis zu zwölf Stunden mit farbigen Betriebsphasen. Die Achse beginnt am ersten verfügbaren Eintrag im Zeitfenster und lässt Lücken zwischen Sessions sichtbar. Die Liste enthält Zeitpunkt, Dauer und Akkuwerte mit eigener Filterung und Blätterfunktion.
+
 ## 10.12.2026 – Versionsanzeige in der Seitenleiste
 
 Die geöffnete Seitenleiste zeigt die vollständige Version unter dem App-Namen. Seitenleiste und Info-Seite beziehen die Version aus denselben Assembly-Metadaten.

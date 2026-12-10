@@ -1,5 +1,6 @@
 using BatteryHistory.Application;
 using BatteryHistory.Contracts;
+using BatteryHistory.Domain;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -21,16 +22,24 @@ public sealed partial class MainWindow
         var kind = Picker(T("SessionType"), kinds.Select(item => T(item.Item2)));
         var (customDates, from, until) = CustomDates();
         var timeline = new SessionTimeline(ViewModel, SessionType, OpenSession);
+        var list = new ListView { MaxHeight = 510, SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
+        list.ItemClick += (_, args) =>
+        {
+            if (args.ClickedItem is StackPanel { Tag: Guid id })
+                OpenSession(id);
+        };
         var label = Text("");
         var work = _pageWork!.Token;
         var page = 0;
         var loaded = false;
+        var timelineLoaded = false;
         Guid? lastSession = null;
+        Guid? lastTimelineSession = null;
 
         var previous = new Button { Content = T("Previous"), IsEnabled = false };
         var next = new Button { Content = T("Next"), IsEnabled = false };
 
-        async Task Load(CancellationToken token)
+        async Task LoadList(CancellationToken token)
         {
             if (!ReadWindow(period, from, until, out var dates))
                 return;
@@ -39,12 +48,39 @@ public sealed partial class MainWindow
             var response = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage,
                 dates.Start, dates.End, pageSize, Filter: new(selection, Page: page)), token);
             token.ThrowIfCancellationRequested();
-            timeline.Update(response.Items.Select(item => item.Session));
+            list.ItemsSource = response.Items.Select(item => SessionListItem(item.Session)).ToArray();
             label.Text = response.Items.Length == 0 ? T("NoSessions") : ViewModel.Format("Page", page + 1);
             previous.IsEnabled = page > 0;
             next.IsEnabled = response.HasNext;
             lastSession = liveSession;
             loaded = true;
+        }
+
+        async Task LoadTimeline(CancellationToken token)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var liveSession = ViewModel.Overview?.Session?.Id;
+            var recent = new Dictionary<Guid, EnergySession>();
+            for (var index = 0; ; index++)
+            {
+                var response = await ViewModel.RequestAsync<SessionPage>(new(CollectorProtocol.Version, CollectorOperation.SessionPage,
+                    now - SessionTimeline.Lookback, now.AddMilliseconds(1), pageSize, Filter: new(Page: index)), token);
+                token.ThrowIfCancellationRequested();
+                foreach (var item in response.Items)
+                    recent.TryAdd(item.Session.Id, item.Session);
+                if (!response.HasNext)
+                    break;
+            }
+            timeline.Update(recent.Values, now);
+            lastTimelineSession = liveSession;
+            timelineLoaded = true;
+        }
+
+        async Task Load(CancellationToken token)
+        {
+            await LoadList(token);
+            if (!timelineLoaded)
+                await LoadTimeline(token);
         }
 
         Task ReloadFirstPage()
@@ -76,15 +112,49 @@ public sealed partial class MainWindow
         };
         kind.SelectionChanged += async (_, _) => await ReloadFirstPage();
 
+        PageContent.Children.Add(Panel(Section(T("SessionTimeline"), timeline)));
         PageContent.Children.Add(Wrap(period, kind));
         PageContent.Children.Add(custom);
-        PageContent.Children.Add(timeline);
+        PageContent.Children.Add(list);
         PageContent.Children.Add(Wrap(previous, label, next));
 
-        _renderLive = () => timeline.UpdateActive(ViewModel.Overview?.Session);
-        _refreshVisible = token => period.SelectedIndex != 15 &&
-            (!loaded || page == 0 && lastSession != ViewModel.Overview?.Session?.Id) ? Load(token) : Task.CompletedTask;
+        _renderLive = () =>
+        {
+            var active = ViewModel.Overview?.Session;
+            if (timelineLoaded)
+                timeline.Advance(DateTimeOffset.UtcNow, active);
+            if (active is not null && list.Items.OfType<StackPanel>().FirstOrDefault(item => Equals(item.Tag, active.Id)) is { } row)
+                UpdateSessionListItem(row, active);
+        };
+        _refreshVisible = async token =>
+        {
+            var active = ViewModel.Overview?.Session?.Id;
+            if (!timelineLoaded || lastTimelineSession != active)
+                await LoadTimeline(token);
+            if (period.SelectedIndex != 15 && (!loaded || page == 0 && lastSession != active))
+                await LoadList(token);
+        };
         _ = QueryAsync(Load, work);
+    }
+
+    private StackPanel SessionListItem(EnergySession session)
+    {
+        var row = new StackPanel
+        {
+            Tag = session.Id, Margin = new(0, 7, 0, 7), Spacing = 2,
+            Children = { Text("", "BodyStrongTextBlockStyle"), Text(""), Text("", "CaptionTextBlockStyle") }
+        };
+        UpdateSessionListItem(row, session);
+        return row;
+    }
+
+    private void UpdateSessionListItem(StackPanel row, EnergySession session)
+    {
+        ((TextBlock)row.Children[0]).Text = $"{SessionType(session)} · {Duration(session.ElapsedSeconds)}";
+        ((TextBlock)row.Children[1]).Text = ViewModel.SessionTimes(session);
+        var battery = (TextBlock)row.Children[2];
+        battery.Visibility = session.StartPercent.HasValue || session.EndPercent.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        battery.Text = ViewModel.Format("SessionBatteryRow", N(session.StartPercent, "%"), N(session.EndPercent, "%"));
     }
 
     private string SessionRow(SessionDetails detail)
@@ -95,6 +165,61 @@ public sealed partial class MainWindow
         return item.StartPercent.HasValue || item.EndPercent.HasValue
             ? summary + Environment.NewLine + ViewModel.Format("SessionBatteryRow", N(item.StartPercent, "%"), N(item.EndPercent, "%"))
             : summary;
+    }
+
+    private void BuildCurrentSession()
+    {
+        var work = _pageWork!.Token;
+        var empty = Text("");
+        PageContent.Children.Add(empty);
+        Guid? shownId = null;
+        HistoryChart? chart = null;
+        var lastHistory = DateTimeOffset.MinValue;
+
+        void ClearSession()
+        {
+            if (chart is not null)
+            {
+                PageContent.Children.Clear();
+                PageContent.Children.Add(empty);
+                chart = null;
+                shownId = null;
+            }
+            empty.Text = T(ViewModel.Overview is null || ViewModel.ConnectionError is not null
+                ? "WaitingForCollector" : "NoCurrentSession");
+        }
+
+        async Task Refresh(CancellationToken token)
+        {
+            if (ViewModel.ConnectionError is not null || ViewModel.Overview?.Session is not { } item)
+            {
+                ClearSession();
+                return;
+            }
+            if (shownId != item.Id || chart is null)
+            {
+                PageContent.Children.Clear();
+                chart = AddSessionDetails(item, work);
+                shownId = item.Id;
+                lastHistory = DateTimeOffset.MinValue;
+            }
+            else
+                PageContent.Children[1] = SessionSummary(item);
+
+            var now = DateTimeOffset.UtcNow;
+            if (now >= lastHistory && now - lastHistory < TimeSpan.FromMinutes(1))
+                return;
+            await RefreshSessionHistoryAsync(chart, item, token);
+            lastHistory = now;
+        }
+
+        _renderLive = () =>
+        {
+            if (ViewModel.ConnectionError is not null)
+                ClearSession();
+        };
+        _refreshVisible = Refresh;
+        _ = QueryAsync(Refresh, work, showProgress: false);
     }
 
     private void OpenSession(Guid id)
@@ -116,26 +241,38 @@ public sealed partial class MainWindow
             var detail = await ViewModel.RequestAsync<SessionDetails>(new(CollectorProtocol.Version,
                 CollectorOperation.SessionDetails, SessionId: id), token);
             token.ThrowIfCancellationRequested();
-            var item = detail.Session;
-            PageContent.Children.Add(Button(T("ExportSession"), async (_, _) =>
-                await SaveHistoryExportAsync(new(CollectorProtocol.Version, SessionId: id), work)));
-            PageContent.Children.Add(Cards((T("SessionType"), SessionType(item)),
-                (T("Started"), Date(item.StartedAt)), (T("Ended"), item.EndedAt is null ? T("Ongoing") : Date(item.EndedAt)),
-                (T("Duration"), Duration(item.ElapsedSeconds)), (T("StartPercent"), N(item.StartPercent, "%")),
-                (T("EndPercent"), N(item.EndPercent, "%")),
-                (T("HistoryMetricDischargedWh"), N(SessionEnergy(item, charging: false), "Wh")),
-                (T("HistoryMetricChargedWh"), N(SessionEnergy(item, charging: true), "Wh"))));
-            var rangeStart = item.StartedAt;
-            var rangeEnd = item.EndedAt ?? DateTimeOffset.UtcNow;
-            if (rangeStart > rangeEnd)
-                (rangeStart, rangeEnd) = (rangeEnd, rangeStart);
-            var range = new HistoryWindow(rangeStart, rangeEnd.AddMilliseconds(1));
-            var percent = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
-            token.ThrowIfCancellationRequested();
-            var levelChart = new HistoryChart { Height = 255 };
-            PageContent.Children.Add(Panel(levelChart));
-            levelChart.Update(ViewModel, HistoryMetric.Percent, range, percent, ViewModel.Preferences.ChartDisplay, false, false, true);
+            var chart = AddSessionDetails(detail.Session, work);
+            await RefreshSessionHistoryAsync(chart, detail.Session, token);
         }, work);
+    }
+
+    private HistoryChart AddSessionDetails(EnergySession item, CancellationToken work)
+    {
+        PageContent.Children.Add(Button(T("ExportSession"), async (_, _) =>
+            await SaveHistoryExportAsync(new(CollectorProtocol.Version, SessionId: item.Id), work)));
+        PageContent.Children.Add(SessionSummary(item));
+        var chart = new HistoryChart { Height = 255 };
+        PageContent.Children.Add(Panel(chart));
+        return chart;
+    }
+
+    private Grid SessionSummary(EnergySession item) => Cards((T("SessionType"), SessionType(item)),
+        (T("Started"), Date(item.StartedAt)), (T("Ended"), item.EndedAt is null ? T("Ongoing") : Date(item.EndedAt)),
+        (T("Duration"), Duration(item.ElapsedSeconds)), (T("StartPercent"), N(item.StartPercent, "%")),
+        (T("EndPercent"), N(item.EndPercent, "%")),
+        (T("HistoryMetricDischargedWh"), N(SessionEnergy(item, charging: false), "Wh")),
+        (T("HistoryMetricChargedWh"), N(SessionEnergy(item, charging: true), "Wh")));
+
+    private async Task RefreshSessionHistoryAsync(HistoryChart chart, EnergySession item, CancellationToken token)
+    {
+        var start = item.StartedAt;
+        var end = item.EndedAt ?? DateTimeOffset.UtcNow;
+        if (start > end)
+            (start, end) = (end, start);
+        var range = new HistoryWindow(start, end.AddMilliseconds(1));
+        var percent = await ViewModel.SeriesAsync(range, HistoryMetric.Percent, null, token);
+        token.ThrowIfCancellationRequested();
+        chart.Update(ViewModel, HistoryMetric.Percent, range, percent, ViewModel.Preferences.ChartDisplay, false, false, true);
     }
 
     private NumberBox Numeric(string key, double value, double minimum, double maximum) => new()

@@ -13,26 +13,15 @@ public sealed partial class MainWindow
     {
         var summary = new DashboardHeader();
         var history = new HistoryChart { Height = 220 };
-        var historyTitle = T("DashboardHistoryTitle");
-        var details = PageButton("Live");
         var retry = Button(T("Refresh"), async (_, _) => await PollAsync());
         var diagnostics = PageButton("Diagnostics");
-        var session = Button(T("OpenSession"), (_, _) =>
-        {
-            if (ViewModel.Overview?.Session is { } current)
-                OpenSession(current.Id);
-        });
+        var recovery = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { retry, diagnostics } };
         PageContent.Children.Add(summary);
-        PageContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { details, session, retry, diagnostics } });
+        PageContent.Children.Add(recovery);
         PageContent.Children.Add(Panel(history));
 
-        void DrawHistory(HistoryWindow range, HistorySeries? series, HistorySeries? runtime = null, HistorySeries? chargingTime = null) =>
-            history.Update(ViewModel, HistoryMetric.Percent, range, series, ChartDisplay.Area,
-                minimum: false, maximum: false, markers: true, compact: true, title: historyTitle, runtime: runtime,
-                chargingTime: chargingTime);
-
         var openedAt = DateTimeOffset.UtcNow;
-        DrawHistory(new(openedAt.AddHours(-12), openedAt), null);
+        DrawDashboardHistory(history, new(openedAt.AddHours(-12), openedAt), null);
         var lastRefresh = DateTimeOffset.MinValue;
         async Task RefreshHistory(CancellationToken token)
         {
@@ -44,7 +33,7 @@ public sealed partial class MainWindow
             var runtime = await ViewModel.ReadOptionalSeriesAsync(range, HistoryMetric.EstimatedRuntimeHours, null, token);
             var chargingTime = await ViewModel.ReadOptionalSeriesAsync(range, HistoryMetric.EstimatedChargingHours, null, token);
             token.ThrowIfCancellationRequested();
-            DrawHistory(range, series, runtime, chargingTime);
+            DrawDashboardHistory(history, range, series, runtime, chargingTime);
             lastRefresh = now;
         }
         _refreshVisible = RefreshHistory;
@@ -56,14 +45,28 @@ public sealed partial class MainWindow
             var offline = ViewModel.ConnectionError is not null;
             summary.UpdateSummary(ViewModel, overview?.Live, overview?.Session);
             summary.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
-            details.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
-            session.Visibility = overview?.Session is null || offline ? Visibility.Collapsed : Visibility.Visible;
-            retry.Visibility = frame is null || offline ? Visibility.Visible : Visibility.Collapsed;
+            recovery.Visibility = frame is null || offline ? Visibility.Visible : Visibility.Collapsed;
             diagnostics.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
         };
         _renderLive();
         if (!_smokeTest && _showing && ViewModel.Overview is not null && ViewModel.ConnectionError is null)
             _ = QueryAsync(RefreshHistory, _pageWork!.Token, showProgress: false);
+    }
+
+    private void DrawDashboardHistory(HistoryChart chart, HistoryWindow range, HistorySeries? series,
+        HistorySeries? runtime = null, HistorySeries? chargingTime = null)
+    {
+        var first = (series?.Points ?? []).Concat(runtime?.Points ?? []).Concat(chargingTime?.Points ?? [])
+            .Select(point => point.Start).Where(start => start < range.End)
+            .DefaultIfEmpty(range.Start).Min();
+        var title = T("DashboardHistoryTitle");
+        if (first > range.Start)
+        {
+            range = range with { Start = first };
+            title = ViewModel.Format("DashboardHistoryRangeTitle", Duration(Math.Ceiling((range.End - first).TotalSeconds)));
+        }
+        chart.Update(ViewModel, HistoryMetric.Percent, range, series, ChartDisplay.Area, minimum: false,
+            maximum: false, markers: true, compact: true, title: title, runtime: runtime, chargingTime: chargingTime);
     }
 
     private void BuildLivePage()
@@ -136,7 +139,6 @@ public sealed partial class MainWindow
                     (T("Duration"), Duration(session.ElapsedSeconds)), (T("StartPercent"), N(session.StartPercent, "%")),
                     (T("HistoryMetricDischargedWh"), N(SessionEnergy(session, charging: false), "Wh")),
                     (T("HistoryMetricChargedWh"), N(SessionEnergy(session, charging: true), "Wh"))));
-                current.Children.Add(Button(T("OpenSession"), (_, _) => OpenSession(session.Id)));
             }
             else
                 current.Children.Add(Text(T("NoCurrentSession")));
@@ -253,7 +255,9 @@ public sealed partial class MainWindow
         PageContent.Children.Add(Text(VersionLabel()));
     }
 
-    private string SessionType(EnergySession item) => T(item.GetPhase() switch
+    private string SessionType(EnergySession item) => SessionType(item.GetPhase());
+
+    private string SessionType(SessionPhase phase) => T(phase switch
     {
         SessionPhase.OnBattery => "PowerSourceBattery",
         SessionPhase.Charging => "SessionKindCharging",

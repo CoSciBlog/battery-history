@@ -12,6 +12,7 @@
   <data name="CollectorUnavailable" xml:space="preserve"><value>Battery recorder unavailable</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="DashboardHistoryTitle" xml:space="preserve"><value>Battery level over the last 12 hours</value></data>
+  <data name="DashboardHistoryRangeTitle" xml:space="preserve"><value>Battery level over the last {0}</value></data>
   <data name="Live" xml:space="preserve"><value>Live monitor</value></data>
   <data name="History" xml:space="preserve"><value>History</value></data>
   <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
@@ -87,12 +88,12 @@
   <data name="Page" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Next" xml:space="preserve"><value>Next page</value></data>
   <data name="Previous" xml:space="preserve"><value>Previous page</value></data>
-  <data name="OpenSession" xml:space="preserve"><value>Open session</value></data>
   <data name="SessionDetails" xml:space="preserve"><value>Session details</value></data>
   <data name="SessionType" xml:space="preserve"><value>Session type</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Battery {0} → {1}</value></data>
-  <data name="SessionTimeline" xml:space="preserve"><value>Session timeline</value></data>
+  <data name="SessionTimeline" xml:space="preserve"><value>Sessions in the last 12 hours</value></data>
+  <data name="NoRecentSessions" xml:space="preserve"><value>No sessions were recorded in the last 12 hours.</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session boundary</value></data>
   <data name="MeasurementGap" xml:space="preserve"><value>Measurement gap</value></data>
   <data name="EventCount" xml:space="preserve"><value>{0} most recent markers in this period</value></data>

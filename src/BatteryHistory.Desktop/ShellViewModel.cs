@@ -54,6 +54,15 @@ public sealed partial class ShellViewModel : ObservableObject
     public string Date(DateTimeOffset? value) => value?.ToLocalTime().ToString("g", _culture) ?? Text("Unknown");
     public string Time(DateTimeOffset value, bool includeDay, bool includeSeconds = false) =>
         value.ToLocalTime().ToString(includeDay ? includeSeconds ? "G" : "g" : includeSeconds ? "T" : "t", _culture);
+
+    internal string SessionTimes(EnergySession session)
+    {
+        var start = Time(session.StartedAt, includeDay: true, includeSeconds: true);
+        var end = session.EndedAt is { } ended
+            ? Time(ended, includeDay: ended.LocalDateTime.Date != session.StartedAt.LocalDateTime.Date, includeSeconds: true)
+            : Text("Ongoing");
+        return $"{start} – {end}";
+    }
     public string Duration(double? seconds, bool hoursAndMinutesOnly = false)
     {
         if (seconds is not double value || !double.IsFinite(value) || value < 0 || value > 315_576_000_000)

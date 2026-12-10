@@ -2,15 +2,15 @@
 
 Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Current alpha `0.1.0-alpha.10`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.10) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.11`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.11) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Features
 
 - Live readings and history for one or more batteries, including charge level, power, capacity, battery health, and available runtime estimates.
-- A dashboard with the last 12 hours of battery level, Windows uptime, and the duration of the current session.
+- A dashboard with up to 12 hours of battery level, starting at the first available reading. It also shows Windows uptime and the duration of the current session.
 - Battery charts distinguish charging from AC power and show estimated remaining runtime or time to full charge on a separate hours axis. Color legends explain the series and markers.
-- Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods, with horizontal bars showing when each session started and ended.
-- Dashboard, History, Sessions, Batteries, and Settings. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
+- Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods. A shared timeline above the session list shows up to 12 hours of activity.
+- Open **Live Monitor** and **Current Session** from the sidebar. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
 - CSV export for all battery history, a selected date range, or one session.
 - Right-click the tray icon and choose **Power plans** to switch Windows power plans. A check mark identifies the current plan.
 - The tray popup shows battery level, discharge rate, remaining time, session start, rated CPU TDP, live CPU package power, and embedded-controller temperature when available. Windows notifications can be configured per rule.
@@ -27,14 +27,9 @@ Battery History records battery measurements and power sessions on Windows in a 
 
 ![Battery power history in the WinUI app](docs/screenshots/verlauf.jpg)
 
-## Install or run
+## Install
 
-| Package | How to use it |
-| --- | --- |
-| Portable ZIP | Extract the full archive to a writable folder and run `BatteryHistory.Desktop.exe`. Recording continues while Battery History is active in the system tray. |
-| Setup | Installs for the signed-in Windows account. By default, Battery History starts in the system tray at sign-in and begins recording. |
-
-Choose x64, x86, or ARM64 to match your Windows installation. The versioned downloads bundle the required .NET and Windows App SDK runtimes. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.10) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+Download the versioned Setup installer for your Windows architecture (x64, x86, or ARM64). It bundles the required .NET and Windows App SDK runtimes and installs for the signed-in user. By default, Battery History starts recording in the system tray at sign-in. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.11) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
 
 ### Tray CPU readings
 
@@ -44,7 +39,7 @@ Live package power requires a Windows Energy Meter Interface CPU package channel
 
 ### If the dashboard is empty
 
-Check the full version below **Battery History** in the expanded sidebar or on the **About Battery History** page. In the older service-based version `0.1.0-alpha.3`, a disconnected or denied collector connection leaves the dashboard empty. To check recording independently, extract the current portable ZIP to a separate folder and run it. To switch to the user installation, back up any history you want to keep and uninstall the service-based version first. [Migration guide (German)](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
+Check the full version below **Battery History** in the expanded sidebar or on the **About Battery History** page. In the older service-based version `0.1.0-alpha.3`, a disconnected or denied collector connection leaves the dashboard empty. To switch to the user installation, back up any history you want to keep and uninstall the service-based version first. [Migration guide (German)](docs/USER_GUIDE.md#von-der-dienstversion-wechseln)
 
 Battery History requires no account and sends no external telemetry. The optional REST API is disabled by default. [Privacy (German)](docs/PRIVACY.md)
 

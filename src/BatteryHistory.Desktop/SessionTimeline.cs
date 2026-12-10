@@ -2,175 +2,187 @@ using BatteryHistory.Domain;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 
 namespace BatteryHistory.Desktop;
 
 internal sealed class SessionTimeline : UserControl
 {
-    private const double BarHeight = 12;
+    internal static readonly TimeSpan Lookback = TimeSpan.FromHours(12);
+
     private readonly ShellViewModel _model;
-    private readonly Func<EnergySession, string> _phaseLabel;
-    private readonly ListView _list;
-    private readonly Grid _header;
-    private readonly TextBlock[] _ticks;
-    private Row[] _rows = [];
+    private readonly Func<SessionPhase, string> _phaseLabel;
+    private readonly Action<Guid> _openSession;
+    private readonly Canvas _track = new() { Height = 26 };
+    private readonly StackPanel _chart = new() { Spacing = 6, Visibility = Visibility.Collapsed };
+    private readonly TextBlock _empty = new() { Visibility = Visibility.Collapsed };
+    private readonly TextBlock[] _ticks = [new(), new(), new()];
+    private readonly RichTextBlock _legend = new() { FontSize = 12 };
+    private Segment[] _segments = [];
+    private Segment[] _visible = [];
+    private SessionPhase[] _legendPhases = [];
     private DateTimeOffset _start;
     private DateTimeOffset _end;
 
-    internal SessionTimeline(ShellViewModel model, Func<EnergySession, string> phaseLabel, Action<Guid> openSession)
+    internal SessionTimeline(ShellViewModel model, Func<SessionPhase, string> phaseLabel, Action<Guid> openSession)
     {
         _model = model;
         _phaseLabel = phaseLabel;
-        _list = new ListView { MaxHeight = 510, SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
-        var itemStyle = new Style(typeof(ListViewItem));
-        itemStyle.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-        itemStyle.Setters.Add(new Setter(PaddingProperty, new Thickness(0)));
-        _list.ItemContainerStyle = itemStyle;
-        _list.ItemClick += (_, args) =>
+        _openSession = openSession;
+        _empty.Text = model.Text("NoRecentSessions");
+        _empty.TextWrapping = TextWrapping.Wrap;
+        var resources = Microsoft.UI.Xaml.Application.Current.Resources;
+        _empty.Foreground = (Brush)resources["TextFillColorSecondaryBrush"];
+        _legend.Foreground = _empty.Foreground;
+        _chart.Children.Add(new Border
         {
-            if (args.ClickedItem is Grid { Tag: Guid id })
-                openSession(id);
-        };
-
-        _header = TimelineGrid();
-        _header.Visibility = Visibility.Collapsed;
-        var scale = new Grid();
-        _ticks = new TextBlock[3];
+            Background = (Brush)resources["ControlFillColorSecondaryBrush"],
+            CornerRadius = new(4), Child = _track
+        });
+        var axis = new Grid { ColumnSpacing = 8 };
         for (var index = 0; index < _ticks.Length; index++)
         {
-            var alignment = index switch { 0 => TextAlignment.Left, 1 => TextAlignment.Center, _ => TextAlignment.Right };
-            var tick = new TextBlock { FontSize = 12, TextAlignment = alignment, TextWrapping = TextWrapping.Wrap };
-            scale.ColumnDefinitions.Add(new ColumnDefinition());
+            var tick = _ticks[index];
+            tick.FontSize = 12;
+            tick.Foreground = _empty.Foreground;
+            tick.TextWrapping = TextWrapping.Wrap;
+            tick.TextAlignment = index switch { 0 => TextAlignment.Left, 1 => TextAlignment.Center, _ => TextAlignment.Right };
+            axis.ColumnDefinitions.Add(new ColumnDefinition());
             Grid.SetColumn(tick, index);
-            scale.Children.Add(tick);
-            _ticks[index] = tick;
+            axis.Children.Add(tick);
         }
-        var axis = new StackPanel { Spacing = 4, Children = { scale,
-            new Border { Height = 1, Background = (Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"] } } };
-        Grid.SetColumn(axis, 1);
-        _header.Children.Add(axis);
-        AutomationProperties.SetName(scale, model.Text("SessionTimeline"));
-        Content = new StackPanel { Spacing = 4, Children = { _header, _list } };
+        _chart.Children.Add(axis);
+        _chart.Children.Add(_legend);
+        Content = new StackPanel { Children = { _chart, _empty } };
+        AutomationProperties.SetName(_track, model.Text("SessionTimeline"));
+        _track.SizeChanged += (_, _) => PositionBars();
         ActualThemeChanged += (_, _) =>
         {
-            foreach (var row in _rows)
-                ApplyColor(row);
+            foreach (var segment in _segments)
+                segment.Bar.Background = PhaseBrush(segment.Session.GetPhase());
+            BuildLegend();
         };
     }
 
-    internal void Update(IEnumerable<EnergySession> sessions)
+    internal void Update(IEnumerable<EnergySession> sessions, DateTimeOffset now)
     {
-        _rows = sessions.Select(CreateRow).ToArray();
-        _list.ItemsSource = _rows.Select(row => row.Root).ToArray();
-        _header.Visibility = _rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        if (_rows.Length > 0)
-            UpdateScale();
+        _track.Children.Clear();
+        _segments = sessions.OrderBy(Start).Select(session =>
+        {
+            var bar = new Border { Height = _track.Height, Background = PhaseBrush(session.GetPhase()) };
+            var segment = new Segment(session, bar);
+            bar.Tapped += (_, _) => _openSession(segment.Session.Id);
+            SetBarLabel(segment);
+            _track.Children.Add(bar);
+            return segment;
+        }).ToArray();
+        Advance(now);
     }
 
-    internal void UpdateActive(EnergySession? active)
+    internal void Advance(DateTimeOffset now, EnergySession? active = null)
     {
-        if (active is null || _rows.FirstOrDefault(row => row.Session.Id == active.Id && row.Session.EndedAt is null) is not { } current ||
-            current.Session.ElapsedSeconds == active.ElapsedSeconds && current.Session.EndPercent == active.EndPercent)
+        if (active is not null &&
+            _segments.FirstOrDefault(segment => segment.Session.Id == active.Id && segment.Session.EndedAt is null) is { } current &&
+            current.Session != active)
+        {
+            current.Session = active;
+            SetBarLabel(current);
+        }
+
+        _end = now;
+        var cutoff = now - Lookback;
+        _visible = _segments.Where(segment =>
+        {
+            var start = Start(segment.Session);
+            var end = End(segment.Session);
+            var visible = start <= now && (end > cutoff || end == cutoff && start == end);
+            segment.Bar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            return visible;
+        }).ToArray();
+        var hasEntries = _visible.Length > 0;
+        _chart.Visibility = hasEntries ? Visibility.Visible : Visibility.Collapsed;
+        _empty.Visibility = hasEntries ? Visibility.Collapsed : Visibility.Visible;
+        if (!hasEntries)
             return;
 
-        current.Session = active;
-        UpdateText(current);
-        UpdateScale();
-    }
-
-    private Row CreateRow(EnergySession session)
-    {
-        var root = TimelineGrid();
-        root.Tag = session.Id;
-        var heading = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-        var times = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var battery = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
-        root.Children.Add(new StackPanel { Margin = new(0, 7, 0, 7), Spacing = 2, Children = { heading, times, battery } });
-
-        var track = new Canvas { Height = BarHeight, VerticalAlignment = VerticalAlignment.Center };
-        var bar = new Border { Height = BarHeight, CornerRadius = new(3) };
-        track.Children.Add(bar);
-        Grid.SetColumn(track, 1);
-        root.Children.Add(track);
-
-        var row = new Row(root, heading, times, battery, track, bar) { Session = session };
-        track.SizeChanged += (_, _) => PositionBar(row);
-        UpdateText(row);
-        ApplyColor(row);
-        return row;
-    }
-
-    private void UpdateText(Row row)
-    {
-        var item = row.Session;
-        var start = _model.Time(item.StartedAt, includeDay: true, includeSeconds: true);
-        var end = item.EndedAt is DateTimeOffset ended
-            ? _model.Time(ended, includeDay: ended.LocalDateTime.Date != item.StartedAt.LocalDateTime.Date, includeSeconds: true)
-            : _model.Text("Ongoing");
-        var duration = _model.Duration(item.ElapsedSeconds);
-        row.Heading.Text = $"{_phaseLabel(item)} · {duration}";
-        row.Times.Text = $"{start} – {end}";
-        row.Battery.Visibility = item.StartPercent.HasValue || item.EndPercent.HasValue ? Visibility.Visible : Visibility.Collapsed;
-        row.Battery.Text = _model.Format("SessionBatteryRow", _model.Number(item.StartPercent, "%"), _model.Number(item.EndPercent, "%"));
-        var tooltip = $"{row.Heading.Text}{Environment.NewLine}{row.Times.Text}";
-        AutomationProperties.SetName(row.Root, tooltip);
-        ToolTipService.SetToolTip(row.Root, tooltip);
-    }
-
-    private void UpdateScale()
-    {
-        _start = _rows.Min(row => Start(row.Session));
-        _end = _rows.Max(row => End(row.Session));
-        if (_end == _start)
-            _start = new DateTimeOffset(Math.Max(0, _end.UtcTicks - TimeSpan.TicksPerMinute), TimeSpan.Zero);
+        _start = _visible.Min(segment => Start(segment.Session));
+        if (_start < cutoff)
+            _start = cutoff;
         var span = _end - _start;
         var includeDay = _start.LocalDateTime.Date != _end.LocalDateTime.Date;
         var includeSeconds = span < TimeSpan.FromMinutes(2);
         _ticks[0].Text = _model.Time(_start, includeDay, includeSeconds);
-        _ticks[1].Text = _model.Time(_start.AddTicks(span.Ticks / 2), includeDay, includeSeconds);
-        _ticks[2].Text = _model.Time(_end, includeDay, includeSeconds);
-        foreach (var row in _rows)
-            PositionBar(row);
-    }
-
-    private void PositionBar(Row row)
-    {
-        var width = row.Track.ActualWidth;
-        var span = Math.Max(1, (_end - _start).Ticks);
-        var left = (Start(row.Session) - _start).Ticks / (double)span * width;
-        var length = (End(row.Session) - Start(row.Session)).Ticks / (double)span * width;
-        if (length < 3)
+        _ticks[1].Text = span > TimeSpan.Zero ? _model.Time(_start.AddTicks(span.Ticks / 2), includeDay, includeSeconds) : "";
+        _ticks[2].Text = span > TimeSpan.Zero ? _model.Time(_end, includeDay, includeSeconds) : "";
+        var phases = _visible.Select(segment => segment.Session.GetPhase()).Distinct().Order().ToArray();
+        if (!_legendPhases.SequenceEqual(phases))
         {
-            length = Math.Min(3, width);
-            left = Math.Clamp(left - length / 2, 0, width - length);
+            _legendPhases = phases;
+            BuildLegend();
         }
-        Canvas.SetLeft(row.Bar, left);
-        row.Bar.Width = length;
+        PositionBars();
     }
 
-    private void ApplyColor(Row row)
+    private void PositionBars()
+    {
+        var width = _track.ActualWidth;
+        var span = Math.Max(1, (_end - _start).Ticks);
+        foreach (var segment in _visible)
+        {
+            var start = Start(segment.Session);
+            var end = End(segment.Session);
+            var left = Math.Clamp((start - _start).Ticks / (double)span, 0, 1) * width;
+            var right = Math.Clamp((end - _start).Ticks / (double)span, 0, 1) * width;
+            var length = right - left;
+            if (length < 3)
+            {
+                length = Math.Min(3, width);
+                left = Math.Clamp(left - length / 2, 0, width - length);
+            }
+            Canvas.SetLeft(segment.Bar, left);
+            segment.Bar.Width = length;
+        }
+    }
+
+    private void SetBarLabel(Segment segment)
+    {
+        var session = segment.Session;
+        var label = $"{_phaseLabel(session.GetPhase())} · {_model.Duration(session.ElapsedSeconds)}{Environment.NewLine}{_model.SessionTimes(session)}";
+        ToolTipService.SetToolTip(segment.Bar, label);
+        AutomationProperties.SetName(segment.Bar, label);
+    }
+
+    private void BuildLegend()
+    {
+        var paragraph = new Paragraph();
+        foreach (var phase in _legendPhases)
+        {
+            if (paragraph.Inlines.Count != 0)
+                paragraph.Inlines.Add(new Run { Text = " " });
+            paragraph.Inlines.Add(new Run { Text = "■", Foreground = PhaseBrush(phase) });
+            paragraph.Inlines.Add(new Run { Text = "\u00A0" + _phaseLabel(phase) });
+        }
+        _legend.Blocks.Clear();
+        _legend.Blocks.Add(paragraph);
+    }
+
+    private SolidColorBrush PhaseBrush(SessionPhase phase)
     {
         var dark = ActualTheme == ElementTheme.Dark;
-        var color = row.Session.GetPhase() switch
+        var color = phase switch
         {
             SessionPhase.Charging => dark ? 0x5DD6BCu : 0x087B68u,
             SessionPhase.OnBattery => dark ? 0x75B8FFu : 0x255BA7u,
             SessionPhase.OnMains => dark ? 0x9CC0D8u : 0x446F89u,
-            SessionPhase.Sleeping or SessionPhase.ModernStandby => dark ? 0xB3ADFFu : 0x634BB5u,
+            SessionPhase.Sleeping => dark ? 0xB3ADFFu : 0x634BB5u,
+            SessionPhase.ModernStandby => dark ? 0x7FE0E5u : 0x167382u,
             SessionPhase.Hibernate => dark ? 0xD6A9E9u : 0x8952A1u,
-            _ => dark ? 0xB7BBBEu : 0x626971u
+            SessionPhase.Awake => dark ? 0xF1BB75u : 0x9A590Cu,
+            SessionPhase.Off => dark ? 0xB7BBBEu : 0x626971u,
+            _ => dark ? 0xDF9BAAu : 0xA94F62u
         };
-        row.Bar.Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255,
-            (byte)(color >> 16), (byte)(color >> 8), (byte)color));
-    }
-
-    private static Grid TimelineGrid()
-    {
-        var grid = new Grid { Margin = new(12, 0, 12, 0), ColumnSpacing = 16 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new(2, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new(3, GridUnitType.Star) });
-        return grid;
+        return new(global::Windows.UI.Color.FromArgb(255, (byte)(color >> 16), (byte)(color >> 8), (byte)color));
     }
 
     private static DateTimeOffset Start(EnergySession session) =>
@@ -185,8 +197,9 @@ internal sealed class SessionTimeline : UserControl
             ? start.AddSeconds(session.ElapsedSeconds) : start;
     }
 
-    private sealed record Row(Grid Root, TextBlock Heading, TextBlock Times, TextBlock Battery, Canvas Track, Border Bar)
+    private sealed class Segment(EnergySession session, Border bar)
     {
-        internal required EnergySession Session { get; set; }
+        internal EnergySession Session { get; set; } = session;
+        internal Border Bar { get; } = bar;
     }
 }

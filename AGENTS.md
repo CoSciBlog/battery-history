@@ -28,7 +28,7 @@ Verwende klare englische C#-Bezeichner, das Präfix `BatteryHistory.` für Names
 
 ## Prüfung und Abschluss
 
-Verfasse die Haupt-README und neue GitHub-Release-Notizen auf Englisch.
+Verfasse die Haupt-README und neue GitHub-Release-Notizen auf Englisch. Erstelle für neue Releases ausschließlich versionierte Setup-EXE-Dateien für x64, x86 und ARM64 sowie SHA-256-Prüfsummen.
 
 ```powershell
 ./scripts/Check-Environment.ps1

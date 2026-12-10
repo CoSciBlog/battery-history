@@ -111,7 +111,8 @@ public sealed partial class MainWindow : Window, IDisposable
         Navigation.FooterMenuItems.Clear();
         foreach (var (key, glyph) in new (string, string)[]
         {
-            ("Dashboard", "\uE80F"), ("History", "\uE81C"), ("Sessions", "\uEA37"), ("Batteries", "\uEBA0")
+            ("Dashboard", "\uE80F"), ("Live", "\uE9D9"), ("History", "\uE81C"),
+            ("Sessions", "\uEA37"), ("CurrentSession", "\uE916"), ("Batteries", "\uEBA0")
         })
             Navigation.MenuItems.Add(NavItem(key, glyph));
         Navigation.FooterMenuItems.Add(NavItem("Settings", "\uE713"));
@@ -169,7 +170,6 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         var (section, parent) = key switch
         {
-            "Live" => ("Dashboard", "Dashboard"),
             "Statistics" or "Compare" or "EnergyAnalysis" or "Events" => ("History", "History"),
             "Health" or "PackComparison" or "Hardware" => ("Batteries", "Batteries"),
             "TraySettings" or "NotificationSettings" or "ReportsAndBackups" or "AdvancedSettings" => ("Settings", "Settings"),
@@ -244,6 +244,7 @@ public sealed partial class MainWindow : Window, IDisposable
             case "EnergyAnalysis": BuildAnalysisPage(statistics: false); break;
             case "Health": BuildHistoryPage(HistoryMetric.Health); break;
             case "Sessions": BuildSessions(); break;
+            case "CurrentSession": BuildCurrentSession(); break;
             case "Events": BuildEvents(); break;
             case "Batteries":
                 PageContent.Children.Add(Wrap(PageButton("Health"), PageButton("PackComparison"), PageButton("Hardware")));

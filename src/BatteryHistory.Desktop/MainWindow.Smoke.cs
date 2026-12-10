@@ -68,6 +68,11 @@ public sealed partial class MainWindow
                     await Task.Delay(50, _lifetime.Token);
                 Require(PageContent.Children.OfType<Button>().Any(button => Equals(button.Content, T("ExportSession"))) &&
                     PageContent.Children.Count == 3, "Session details show the summary, battery chart, and CSV export");
+                GoTo("CurrentSession");
+                Require(ViewModel.PageTitle == T("CurrentSession") && !Navigation.IsBackEnabled &&
+                    (ViewModel.Overview?.Session is null || PageContent.Children.OfType<Button>()
+                        .Any(button => Equals(button.Content, T("ExportSession")))),
+                    "The sidebar opens the current session");
                 var args = Environment.GetCommandLineArgs();
                 var importIndex = Array.IndexOf(args, "--verify-report");
                 if (importIndex >= 0 && importIndex < args.Length - 1)
@@ -88,10 +93,12 @@ public sealed partial class MainWindow
 
             VerifyHistoryZoom();
             VerifyMainsHistory();
+            VerifyDashboardHistoryWindow();
 
             var sections = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().ToArray();
-            Require(sections.Select(item => item.Tag).SequenceEqual(new object[] { "Dashboard", "History", "Sessions", "Batteries", "Settings" }),
-                "Five main navigation sections");
+            Require(sections.Select(item => item.Tag).SequenceEqual(
+                new object[] { "Dashboard", "Live", "History", "Sessions", "CurrentSession", "Batteries", "Settings" }),
+                "The sidebar includes live monitoring and the current session");
             foreach (var item in sections)
             {
                 Navigation.SelectedItem = item;
@@ -113,7 +120,6 @@ public sealed partial class MainWindow
                     PaneVersion.Text == ViewModel.Format("Version", commandLine[versionIndex + 1]), "Sidebar release version");
             foreach (var (page, section, back) in new[]
             {
-                ("Live", "Dashboard", "Dashboard"),
                 ("Statistics", "History", "History"), ("Compare", "History", "History"),
                 ("EnergyAnalysis", "History", "History"), ("Events", "History", "History"),
                 ("Health", "Batteries", "Batteries"), ("PackComparison", "Batteries", "Batteries"), ("Hardware", "Batteries", "Batteries"),
@@ -191,6 +197,9 @@ public sealed partial class MainWindow
         var empty = (TextBlock)chart.FindName("Empty");
         Require(title.Text == T("DashboardHistoryTitle") && empty.Visibility == Visibility.Visible,
             "The dashboard includes a 12-hour battery history card with an empty state");
+        Require(PageContent.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<Button>())
+            .Select(button => button.Content).SequenceEqual(new object[] { T("Refresh"), T("Diagnostics") }),
+            "The dashboard retains its connection recovery actions");
 
         var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         await _refreshVisible!(_pageWork!.Token);
@@ -201,8 +210,33 @@ public sealed partial class MainWindow
         var axis = plot.XAxes.Single();
         Require(plot.Visibility == Visibility.Visible && plot.Series.Any() && empty.Visibility == Visibility.Collapsed &&
             axis.MaxLimit >= before && axis.MaxLimit <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() &&
-            axis.MaxLimit - axis.MinLimit == TimeSpan.FromHours(12).TotalMilliseconds &&
-            plot.YAxes.First().MaxLimit == 100, "The dashboard displays battery percentage over the last 12 hours");
+            axis.MaxLimit - axis.MinLimit is > 0 and <= 43_200_000 &&
+            plot.YAxes.First().MaxLimit == 100, "The dashboard displays up to 12 hours of battery percentage");
+    }
+
+    private void VerifyDashboardHistoryWindow()
+    {
+        var chart = new HistoryChart();
+        var end = DateTimeOffset.UtcNow;
+        var window = new HistoryWindow(end.AddHours(-12), end);
+        var first = end.AddHours(-4);
+        var point = new HistoryPoint(first, first.AddMinutes(2), 80, 78, 82, 5, false);
+        var afterGap = new HistoryPoint(end.AddHours(-1), end.AddHours(-1), 44, 44, 44, 1, true);
+        DrawDashboardHistory(chart, window, new([point, afterGap], [new(window.Start, first.AddHours(1), "DischargingPhase")]));
+        var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+        var axis = plot.XAxes.Single();
+        var readings = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.First();
+        Require(axis.MinLimit == first.ToUnixTimeMilliseconds() && axis.MaxLimit == end.ToUnixTimeMilliseconds() &&
+            ((TextBlock)chart.FindName("TitleText")).Text == ViewModel.Format("DashboardHistoryRangeTitle", Duration(4 * 3600)) &&
+            readings.Values!.Any(value => value is null) &&
+            plot.Sections.Single() is LiveChartsCore.SkiaSharpView.RectangularSection band && band.Xi == axis.MinLimit,
+            "Dashboard history starts at the first recording and retains its internal gap");
+
+        var runtimeStart = end.AddHours(-5);
+        var runtime = new HistoryPoint(runtimeStart, runtimeStart, 2, 2, 2, 1, false);
+        DrawDashboardHistory(chart, window, new([point], []), runtime: new([runtime], []));
+        Require(plot.XAxes.Single().MinLimit == runtimeStart.ToUnixTimeMilliseconds(),
+            "Dashboard history includes earlier measurements in a runtime series");
     }
 
     private void VerifyHistoryZoom()
@@ -237,29 +271,44 @@ public sealed partial class MainWindow
 
     private async Task VerifySessionTimelineAsync(EnergySession session, CancellationToken token)
     {
-        var timeline = PageContent.Children.OfType<SessionTimeline>().Single();
-        var list = ((StackPanel)timeline.Content).Children.OfType<ListView>().Single();
+        var card = (Border)PageContent.Children[0];
+        var timeline = ((StackPanel)card.Child).Children.OfType<SessionTimeline>().Single();
+        var list = PageContent.Children.OfType<ListView>().Single();
+        var chart = ((StackPanel)timeline.Content).Children.OfType<StackPanel>().Single();
+        var track = (Canvas)chart.Children.OfType<Border>().Single().Child;
         var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
-        while (list.Items.Count == 0 && DateTimeOffset.UtcNow < deadline)
+        while ((list.Items.Count == 0 || track.Children.Count == 0 || track.ActualWidth == 0) && DateTimeOffset.UtcNow < deadline)
             await Task.Delay(50, token);
-        Require(list.Items.OfType<Grid>().Any(row => row.Tag is Guid), "Sessions list renders its collector results on the timeline");
+        Require(track.Children.Count > 0 && track.ActualWidth > 0 && list.Items.Count > 0 && list.Items.All(item =>
+            item is StackPanel { Tag: Guid } row && row.Children.All(child => child is TextBlock)),
+            "The collector timeline appears above a text-only session list");
 
-        var start = DateTimeOffset.UtcNow.AddHours(-4);
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddHours(-4);
         var first = session with { Id = Guid.NewGuid(), StartedAt = start, EndedAt = start.AddHours(1), ElapsedSeconds = 3600 };
         var active = session with { Id = Guid.NewGuid(), StartedAt = start.AddHours(2), EndedAt = null, ElapsedSeconds = 3600 };
         var point = session with { Id = Guid.NewGuid(), StartedAt = start.AddHours(1), EndedAt = start.AddHours(1), ElapsedSeconds = 0 };
-        timeline.Update([active, point, first]);
-        var tracks = list.Items.OfType<Grid>().Select(row => row.Children.OfType<Canvas>().Single()).ToArray();
-        deadline = DateTimeOffset.UtcNow.AddSeconds(5);
-        while (tracks.Any(track => track.ActualWidth == 0) && DateTimeOffset.UtcNow < deadline)
-            await Task.Delay(50, token);
-        var bar = (Border)tracks[0].Children[0];
-        var width = tracks[0].ActualWidth;
-        Require(width > 0 && Math.Abs(Canvas.GetLeft(bar) - width * 2 / 3) < 1 && Math.Abs(bar.Width - width / 3) < 1 &&
-            ((Border)tracks[1].Children[0]).Width >= 3, "Session bars use shared start and end times and show zero-length sessions");
-        timeline.UpdateActive(active with { ElapsedSeconds = 7200 });
-        Require(Math.Abs(Canvas.GetLeft(bar) - width / 2) < 1 && Math.Abs(bar.Width - width / 2) < 1,
-            "The active session extends on the timeline without reloading the list");
+        var old = first with { Id = Guid.NewGuid(), StartedAt = now.AddHours(-16), EndedAt = now.AddHours(-14) };
+        var listCount = list.Items.Count;
+        timeline.Update([active, point, first, old], now);
+        var bars = track.Children.OfType<Border>().ToArray();
+        var width = track.ActualWidth;
+        Require(bars[0].Visibility == Visibility.Collapsed && Canvas.GetLeft(bars[1]) == 0 &&
+            Math.Abs(bars[1].Width - width / 4) < 1 && bars[2].Width >= 3 &&
+            Math.Abs(Canvas.GetLeft(bars[3]) - width / 2) < 1 && Math.Abs(bars[3].Width - width / 4) < 1,
+            "The timeline trims leading empty hours, retains internal gaps and marks zero-length sessions");
+        timeline.Advance(now, active with { ElapsedSeconds = 7200 });
+        Require(Math.Abs(Canvas.GetLeft(bars[3]) - width / 2) < 1 && Math.Abs(bars[3].Width - width / 2) < 1 &&
+            list.Items.Count == listCount, "The active session extends on the timeline without reloading the list");
+
+        var crossing = old with { EndedAt = now.AddHours(-10) };
+        timeline.Update([active, crossing], now);
+        var clipped = (Border)track.Children[0];
+        Require(Canvas.GetLeft(clipped) == 0 && Math.Abs(clipped.Width - width / 6) < 1,
+            "Sessions crossing the 12-hour boundary are clipped to that boundary");
+        timeline.Update([old], now);
+        Require(chart.Visibility == Visibility.Collapsed && list.Items.Count == listCount,
+            "The empty timeline keeps the session list available");
     }
 
     private void VerifyMainsHistory()

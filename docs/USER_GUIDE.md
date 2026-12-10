@@ -14,7 +14,7 @@ Beim Schließen des Fensters läuft die Aufzeichnung standardmäßig im Infobere
 2. Deinstalliere die alte Version über **Installierte Apps**, damit Windows den alten Dienst entfernt. Die Daten dieser Version bleiben unter `%ProgramData%\BatteryHistory` erhalten.
 3. Installiere die neue Version im gewünschten Benutzerkonto und lasse die App am Ende des Setups geschlossen. Erstelle bei Bedarf den Ordner `%LocalAppData%\BatteryHistory\data`. Wenn dort noch keine Datenbank liegt, kopiere die SQLite-Sicherung als `battery-history.sqlite` dorthin. Falls du keine Sicherung erstellen konntest, kopiere nach der Deinstallation die Datei `%ProgramData%\BatteryHistory\data\battery-history.sqlite` und die zugehörige Datei `battery-history.sqlite-wal`, sofern vorhanden. Starte anschließend Battery History.
 
-## Portabler Betrieb
+## Portabler Betrieb älterer ZIP-Versionen
 
 Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbaren Ordner und starte `BatteryHistory.Desktop.exe`. Die portable App startet den Collector selbst. Beim Schließen in den Infobereich läuft die Messung weiter. Beim Beenden über das Tray-Menü endet sie. [Portabler Betrieb](PORTABLE.md)
 
@@ -24,9 +24,11 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 | Hauptbereich | Verwendung |
 | --- | --- |
-| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Die Akkukarte zeigt außerdem Sessiondauer und Windows-Systemlaufzeit in Stunden und Minuten. Darunter zeigt ein Diagramm den Akkustand der letzten 12 Stunden. Der Live-Monitor zeigt zusätzliche Messwerte. |
+| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Die Akkukarte zeigt außerdem Sessiondauer und Windows-Systemlaufzeit. Das Diagramm zeigt bis zu zwölf Stunden und beginnt beim ersten vorhandenen Messwert. |
+| Live-Monitor | Aktuelle Akku- und Systemmesswerte prüfen. |
 | Verlauf | Zeitreihen ansehen. Unter **Weitere Auswertungen** stehen Statistiken, Vergleiche, Energieanalyse und das Ereignisprotokoll. |
 | Sessions | Betriebsphasen ansehen und nach Zeitraum oder Betriebsart filtern. Wähle **Laden**, um die Ladehistorie zu sehen. |
+| Aktuelle Sitzung | Details, Akkuverlauf und CSV-Export der laufenden Sitzung öffnen. |
 | Akkus | Einzelne Akkus, Akkugesundheit, Akkuvergleich und Hardware anzeigen. |
 | Einstellungen | Darstellung und Startverhalten ändern. **Weitere Einstellungen** führt zu Infobereich, Benachrichtigungen und Sicherungen. Geräteoptionen, Aufzeichnung, REST-API und Diagnose liegen unter **Erweiterte Einstellungen**. |
 
@@ -44,7 +46,7 @@ Nach einem erkannten Herunterfahren ergänzt Battery History beim nächsten Star
 
 Wähle eine Session, um Beginn, Ende, Dauer, Akkustand, verfügbare Energiewerte und den CSV-Export zu öffnen.
 
-Die Balken in der Liste zeigen Beginn und Dauer auf einer gemeinsamen Zeitachse. Die Zeitachse richtet sich nach den Sessions der angezeigten Seite und berücksichtigt die Filter. Eine laufende Session reicht bis zur zuletzt erfassten Dauer. Sehr kurze Sessions erscheinen als Markierung. Unter dem Session-Typ stehen die genauen Zeiten.
+Oberhalb der Session-Liste zeigt ein gemeinsamer Zeitbalken die letzten zwölf Stunden. Falls zu Beginn Einträge fehlen, startet er bei der ersten vorhandenen Session. Farben kennzeichnen die Betriebsphasen. Lücken im Verlauf bleiben sichtbar. Wähle einen Balken oder einen Listeneintrag, um die Session zu öffnen. Zeitraum und Session-Typ filtern die darunterliegende Liste.
 
 ### Akkuverlauf als CSV exportieren
 
