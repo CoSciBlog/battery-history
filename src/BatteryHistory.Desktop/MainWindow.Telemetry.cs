@@ -7,18 +7,29 @@ namespace BatteryHistory.Desktop;
 
 public sealed partial class MainWindow
 {
-    private readonly Queue<BatterySnapshot> _liveFrames = new();
+    private static readonly TimeSpan DashboardPowerWindow = TimeSpan.FromMinutes(5);
+    private readonly Queue<(DateTimeOffset At, double? Watts)> _dashboardPower = new();
 
     private void BuildDashboard()
     {
         var summary = new DashboardHeader();
         var history = new HistoryChart { Height = 220 };
+        var power = new HistoryChart { Height = 255 };
+        var (energyCards, energy) = DashboardCards("HistoryMetricPowerW", "Average", "Peak", "RemainingTime",
+            "ChargingTime", "Health", "HistoryMetricWear");
+        var (sessionCards, sessionValues) = DashboardCards("SessionType", "Started", "Duration", "StartPercent",
+            "HistoryMetricDischargedWh", "HistoryMetricChargedWh");
+        var sessionStatus = Text("", secondary: true);
         var retry = Button(T("Refresh"), async (_, _) => await PollAsync());
         var diagnostics = PageButton("Diagnostics");
         var recovery = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { retry, diagnostics } };
         PageContent.Children.Add(summary);
         PageContent.Children.Add(recovery);
         PageContent.Children.Add(Panel(history));
+        PageContent.Children.Add(Text(T("DashboardPowerWindow"), secondary: true));
+        PageContent.Children.Add(Panel(power));
+        PageContent.Children.Add(Section(T("Energy"), energyCards));
+        PageContent.Children.Add(Section(T("CurrentSession"), sessionCards, sessionStatus));
 
         var openedAt = DateTimeOffset.UtcNow;
         DrawDashboardHistory(history, new(openedAt.AddHours(-12), openedAt), null);
@@ -47,6 +58,33 @@ public sealed partial class MainWindow
             summary.Visibility = frame is null ? Visibility.Collapsed : Visibility.Visible;
             recovery.Visibility = frame is null || offline ? Visibility.Visible : Visibility.Collapsed;
             diagnostics.Visibility = offline ? Visibility.Visible : Visibility.Collapsed;
+
+            var live = offline ? null : overview?.Live;
+            StoreDashboardPower(live);
+            DrawDashboardPower(power, DateTimeOffset.UtcNow, overview?.Recording.SampleSeconds ?? 5, live is not null);
+            var total = live?.Snapshot.Total;
+            var session = live is null ? null : overview?.Session;
+            var health = BatteryMath.Health(total?.FullWh, total?.DesignWh);
+            energy[0].Text = N(total?.PowerW, "W");
+            energy[1].Text = N(session?.AverageW, "W");
+            energy[2].Text = N(Peak(session), "W");
+            energy[3].Text = Duration(total?.RemainingSeconds ?? live?.Snapshot.SystemRemainingSeconds);
+            energy[4].Text = Duration(total?.ChargingSeconds);
+            energy[5].Text = N(health, "%");
+            energy[6].Text = N(health is double percent ? Math.Max(0, 100 - percent) : null, "%");
+            sessionCards.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+            sessionStatus.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
+            if (session is null)
+                sessionStatus.Text = T(live is null ? "WaitingForCollector" : "NoCurrentSession");
+            else
+            {
+                sessionValues[0].Text = SessionType(session);
+                sessionValues[1].Text = Date(session.StartedAt);
+                sessionValues[2].Text = Duration(session.ElapsedSeconds);
+                sessionValues[3].Text = N(session.StartPercent, "%");
+                sessionValues[4].Text = N(SessionEnergy(session, charging: false), "Wh");
+                sessionValues[5].Text = N(SessionEnergy(session, charging: true), "Wh");
+            }
         };
         _renderLive();
         if (!_smokeTest && _showing && ViewModel.Overview is not null && ViewModel.ConnectionError is null)
@@ -69,105 +107,53 @@ public sealed partial class MainWindow
             maximum: false, markers: true, compact: true, title: title, runtime: runtime, chargingTime: chargingTime);
     }
 
-    private void BuildLivePage()
+    private (Grid Cards, TextBlock[] Values) DashboardCards(params string[] labels)
     {
-        var header = new DashboardHeader();
-        var telemetry = new StackPanel { Spacing = 14 };
-        var hardware = new StackPanel { Spacing = 8 };
-        var chart = new HistoryChart { Height = 255 };
-        PageContent.Children.Add(header);
-        PageContent.Children.Add(Panel(chart));
-        PageContent.Children.Add(hardware);
-        PageContent.Children.Add(telemetry);
-        const HistoryMetric chartMetric = HistoryMetric.PowerW;
-        var work = _pageWork!.Token;
-        PageContent.Children.Insert(1, Text(T("LiveWindow"), secondary: true));
-
-        var lastHardware = DateTimeOffset.MinValue;
-        _refreshVisible = async token =>
-        {
-            var now = DateTimeOffset.UtcNow;
-            if (now - lastHardware < TimeSpan.FromSeconds(15))
-                return;
-            await ViewModel.ReadHardwareAsync(token);
-            token.ThrowIfCancellationRequested();
-            lastHardware = now;
-            hardware.Children.Clear();
-            hardware.Children.Add(Section(T("Hardware"), Cards(
-                (ViewModel.EnumText(HardwareMetric.CpuUsage), HardwareSummary(HardwareProvider.Cpu, HardwareMetric.CpuUsage)),
-                (ViewModel.EnumText(HardwareMetric.GpuUsage), HardwareSummary(HardwareProvider.Gpu, HardwareMetric.GpuUsage)),
-                (ViewModel.EnumText(HardwareMetric.RamUsage), HardwareSummary(HardwareProvider.Ram, HardwareMetric.RamUsage)),
-                (ViewModel.EnumText(HardwareMetric.DisplayRefresh), HardwareSummary(HardwareProvider.Display, HardwareMetric.DisplayRefresh))),
-                Button(T("EnergyAnalysis"), (_, _) => GoTo("EnergyAnalysis"))));
-        };
-
-        _renderLive = () =>
-        {
-            var overview = ViewModel.Overview;
-            var frame = overview?.Live?.Snapshot;
-            var session = overview?.Session;
-            header.Update(ViewModel, frame);
-            StoreLiveFrame(frame);
-            var total = frame?.Total;
-            var health = BatteryMath.Health(total?.FullWh, total?.DesignWh);
-            var machine = overview?.Live?.Machine;
-            var power = total?.PowerW;
-            var range = new HistoryWindow(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddSeconds(1));
-            var points = _liveFrames.Select(sample => sample.Total.PowerW is double watts
-                ? new HistoryPoint(sample.CapturedAt, sample.CapturedAt, watts, watts, watts, 1, false) : null)
-                .OfType<HistoryPoint>().ToArray();
-            chart.Update(ViewModel, chartMetric, range, new(points, []), ViewModel.Preferences.ChartDisplay,
-                minimum: false, maximum: false, markers: false);
-
-            telemetry.Children.Clear();
-            if (frame is null)
-            {
-                telemetry.Children.Add(Text(T("WaitingForCollector"), secondary: true));
-                return;
-            }
-
-            telemetry.Children.Add(Section(T("Energy"), Cards(
-                (T("HistoryMetricPowerW"), N(power, "W")),
-                (T("Average"), N(session?.AverageW, "W")), (T("Peak"), N(Peak(session), "W")),
-                (T("RemainingTime"), Duration(total?.RemainingSeconds ?? frame.SystemRemainingSeconds)),
-                (T("ChargingTime"), Duration(total?.ChargingSeconds)),
-                (T("Health"), N(health, "%")), (T("HistoryMetricWear"), N(health is double h ? Math.Max(0, 100 - h) : null, "%")))));
-            var current = Section(T("CurrentSession"));
-            if (session is not null)
-            {
-                current.Children.Add(Cards((T("SessionType"), SessionType(session)), (T("Started"), Date(session.StartedAt)),
-                    (T("Duration"), Duration(session.ElapsedSeconds)), (T("StartPercent"), N(session.StartPercent, "%")),
-                    (T("HistoryMetricDischargedWh"), N(SessionEnergy(session, charging: false), "Wh")),
-                    (T("HistoryMetricChargedWh"), N(SessionEnergy(session, charging: true), "Wh"))));
-            }
-            else
-                current.Children.Add(Text(T("NoCurrentSession")));
-            telemetry.Children.Add(current);
-            telemetry.Children.Add(Section(T("System"), Cards((T("Boot"), Date(machine?.BootAt)),
-                (T("Uptime"), Duration(machine?.UptimeMilliseconds / 1000d)), (T("Source"), ViewModel.EnumText(frame.Source)),
-                (T("Quality"), ViewModel.Quality(frame.Total.Quality)))));
-            var batterySection = Section(ViewModel.Format("BatteryCount", frame.Batteries.Length));
-            foreach (var battery in frame.Batteries)
-                batterySection.Children.Add(RenderBattery(battery));
-            telemetry.Children.Add(batterySection);
-        };
-
-        _renderLive();
-        if (!_smokeTest && ViewModel.Overview is not null)
-            _ = QueryAsync(_refreshVisible!, work, showProgress: false);
+        var values = labels.Select(_ => Text("", "BodyStrongTextBlockStyle")).ToArray();
+        return (Wrap(labels.Select((label, index) => MakeCard(T(label), values[index])).ToArray()), values);
     }
 
-    private void StoreLiveFrame(BatterySnapshot? frame)
+    private void StoreDashboardPower(Observation? live)
     {
-        if (frame is null)
+        if (live is null)
             return;
-        if (_liveFrames.Count > 0 && _liveFrames.Last().CapturedAt > frame.CapturedAt)
-            _liveFrames.Clear();
-        if (_liveFrames.Count == 0 || _liveFrames.Last().CapturedAt != frame.CapturedAt)
-            _liveFrames.Enqueue(frame);
-        while (_liveFrames.Count > 72 || _liveFrames.TryPeek(out var oldest) &&
-            frame.CapturedAt - oldest.CapturedAt > TimeSpan.FromMinutes(5))
-            _liveFrames.Dequeue();
+        var at = live.Utc;
+        if (_dashboardPower.Count > 0 && _dashboardPower.Last().At > at)
+            _dashboardPower.Clear();
+        if (_dashboardPower.Count == 0 || _dashboardPower.Last().At != at)
+        {
+            var watts = live is { IncludeSample: true, Machine.State: MachinePowerState.Awake }
+                ? live.Snapshot.Total.PowerW : null;
+            _dashboardPower.Enqueue((at, watts));
+        }
+        while (_dashboardPower.Count > 301 || _dashboardPower.TryPeek(out var oldest) && at - oldest.At > DashboardPowerWindow)
+            _dashboardPower.Dequeue();
+    }
+
+    private void DrawDashboardPower(HistoryChart chart, DateTimeOffset now, int sampleSeconds, bool connected)
+    {
+        var range = new HistoryWindow(now - DashboardPowerWindow, now);
+        var points = new List<HistoryPoint>();
+        if (connected)
+        {
+            var breakBefore = false;
+            var maximumGap = TimeSpan.FromSeconds(Math.Max(15, 2 * sampleSeconds));
+            foreach (var (at, power) in _dashboardPower)
+            {
+                if (at < range.Start || at > range.End)
+                    continue;
+                if (power is not double watts || !double.IsFinite(watts))
+                {
+                    breakBefore = true;
+                    continue;
+                }
+                var gap = points.Count > 0 && (breakBefore || at - points[^1].At > maximumGap);
+                points.Add(new(at, at, watts, watts, watts, 1, gap));
+                breakBefore = false;
+            }
+        }
+        chart.Update(ViewModel, HistoryMetric.PowerW, range, new([.. points], []),
+            ViewModel.Preferences.ChartDisplay, minimum: false, maximum: false, markers: false);
     }
 
     private Border RenderBattery(BatteryReading battery)

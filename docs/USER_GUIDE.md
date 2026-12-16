@@ -24,8 +24,7 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 | Hauptbereich | Verwendung |
 | --- | --- |
-| Übersicht | Akkustand, aktuelle Leistung, Restzeit und Sessionbeginn prüfen. Die Akkukarte zeigt außerdem Sessiondauer und Windows-Systemlaufzeit. Das Diagramm zeigt bis zu zwölf Stunden und beginnt beim ersten vorhandenen Messwert. |
-| Live-Monitor | Aktuelle Akku- und Systemmesswerte prüfen. |
+| Übersicht | Akkustandsverlauf von bis zu zwölf Stunden und ein Diagramm der letzten fünf Minuten Akkuleistung ansehen. **Energie und Leistung** zeigt Leistung, Restzeiten und Akkugesundheit. **Aktuelle Sitzung** zeigt Betriebsart, Beginn, Dauer, Startladestand und Energiewerte. Die Akkukarte zeigt auch die Windows-Systemlaufzeit. |
 | Verlauf | Zeitreihen ansehen. Unter **Weitere Auswertungen** stehen Statistiken, Vergleiche, Energieanalyse und das Ereignisprotokoll. |
 | Sessions | Betriebsphasen ansehen und nach Zeitraum oder Betriebsart filtern. Wähle **Laden**, um die Ladehistorie zu sehen. |
 | Aktuelle Sitzung | Details, Akkuverlauf und CSV-Export der laufenden Sitzung öffnen. |
@@ -37,6 +36,8 @@ Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansic
 Halte im Verlaufsdiagramm **Strg** gedrückt und drehe das Mausrad nach oben zum Hineinzoomen oder nach unten zum Herauszoomen. Der Zoom bleibt innerhalb des gewählten Zeitraums. Mit dem Mausrad allein scrollst du die Seite.
 
 Im Akkustandsdiagramm der Übersicht und im Verlauf zeigen gestrichelte Linien die geschätzte Restlaufzeit im Akkubetrieb und die Restladezeit beim Laden. Lies die Werte in Stunden an der rechten Achse ab. Unter **Messgröße** im Verlauf kannst du beide Schätzungen auch einzeln wählen. Die Legende unterscheidet aktives Laden von Netzbetrieb ohne Laden. Ein voll geladener Akku am Netzteil liefert weiterhin Messwerte wie 100 % Akkustand und 0 W Akkuleistung. Für bereits verdichtete ältere Zeiträume können die Schätzwerte fehlen.
+
+Im **Verlauf** verlängert eine schattierte Laufzeitprognose die Zeitachse bei **Akkustand** und **Geschätzte Restlaufzeit** bis auf null Stunden. Über dem Diagramm stehen die geschätzte Dauer und der voraussichtliche Endzeitpunkt für den gewählten Akku. Die Schätzung setzt gleichbleibenden Verbrauch voraus und erscheint bei aktuellen Entladedaten in Zeiträumen bis zur Gegenwart.
 
 ### Automatische Sessions
 
@@ -59,6 +60,8 @@ Wähle anschließend Speicherort und Dateiname. Jede Zeile enthält einen Messwe
 Bei älteren Daten kennzeichnet `interval_end_utc` ein verdichtetes Intervall. Die Zeile enthält Mittelwert, Minimum, Maximum, Anzahl der zugrunde liegenden Werte und gemessene Zeitabdeckung in Sekunden. Überschneidet ein verdichtetes Intervall die gewählte Grenze, enthält die CSV dessen vollständige Statistik mit den ursprünglichen Zeitgrenzen. Einzelwerte werden aus diesen Intervallen nicht rekonstruiert.
 
 ## Infobereich und Benachrichtigungen
+
+Battery History prüft den von Windows gemeldeten Akkustand für das Symbol etwa alle zwei Sekunden. Die Anzeige läuft auch bei minimiertem oder in den Infobereich ausgeblendetem Fenster weiter.
 
 Mit einem Rechtsklick auf das Infobereich-Symbol öffnest du das Menü **Energiesparpläne**. Windows liefert auch selbst erstellte Pläne. Ein Häkchen kennzeichnet den aktuell aktiven Plan. Mit einem Klick auf einen Eintrag wechselst du den Plan.
 

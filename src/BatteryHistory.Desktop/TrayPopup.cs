@@ -91,7 +91,7 @@ internal sealed class TrayPopup : Window, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    internal void Show(bool passive)
+    internal void Show(bool passive, string[] rows)
     {
         if (IsOpen && !_passive && passive || !_tray.TryGetPlacement(out _icon, out _work))
             return;
@@ -109,7 +109,7 @@ internal sealed class TrayPopup : Window, IDisposable
         NotificationArea.PlacePopup(_handle, _icon.CenterX, _icon.CenterY, 20, 20);
         _scale = NotificationArea.Dpi(_handle) / 96d;
         IsOpen = true;
-        SetRows(_model.TraySummaryRows());
+        SetRows(rows);
         if (_cpuPolling is null)
         {
             _cpu.Text = CpuText(default);

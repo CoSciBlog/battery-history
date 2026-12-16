@@ -39,12 +39,12 @@ public sealed partial class NotificationArea : IDisposable
             throw new InvalidOperationException("The window could not receive taskbar events.");
     }
 
-    public void Update(byte[] png, string text, bool rich)
+    public bool Update(byte[] png, string text, bool rich)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var icon = CreateIconFromResource(png, (uint)png.Length, true, 0x00030000, 0, 0, 0);
         if (icon == 0)
-            return;
+            return false;
         try
         {
             var data = Data();
@@ -57,12 +57,12 @@ public sealed partial class NotificationArea : IDisposable
             if (!IsRegistered)
             {
                 if (!ShellNotifyIcon(0, ref data))
-                    return;
+                    return false;
                 data.Version = 4;
                 if (!ShellNotifyIcon(4, ref data))
                 {
                     ShellNotifyIcon(2, ref data);
-                    return;
+                    return false;
                 }
                 IsRegistered = true;
             }
@@ -71,6 +71,7 @@ public sealed partial class NotificationArea : IDisposable
                 DestroyIcon(_icon);
             _icon = icon;
             icon = 0;
+            return true;
         }
         finally
         {

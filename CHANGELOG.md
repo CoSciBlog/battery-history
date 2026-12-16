@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.12 – 2026-12-16
+
+- History extends the remaining-runtime curve to the estimated end of battery operation and displays the expected duration and local end time.
+- The Dashboard includes a five-minute live battery power chart, Energy and power cards, and a Current Session summary. These replace the separate Live Monitor page.
+- The tray icon checks the Windows battery percentage every two seconds, including while the main window is minimized or hidden.
+- Collapsing the sidebar gives the cards and charts the available width and aligns them with the page heading.
+
 ## 0.1.0-alpha.11 – 2026-12-10
 
 - The Dashboard battery chart starts at the first reading available within the last 12 hours.

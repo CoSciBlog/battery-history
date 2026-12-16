@@ -21,8 +21,8 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </NavigationView.PaneHeader>
-            <Grid RowDefinitions="Auto,*">
-                <StackPanel Margin="22,16,22,10" Spacing="6">
+            <Grid RowDefinitions="Auto,*" Margin="22,16,22,0">
+                <StackPanel x:Name="PageHeader" Margin="0,0,0,10" Spacing="6">
                     <TextBlock Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}"
                                Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1"
                                TextWrapping="Wrap" />
@@ -31,9 +31,9 @@
                     <InfoBar x:Name="PageNotice" IsClosable="True" IsOpen="False" />
                     <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" />
                 </StackPanel>
-                <ScrollViewer x:Name="PageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="PageContent" Margin="22,4,22,24" Spacing="16"
-                                MaxWidth="1250" HorizontalAlignment="Stretch" />
+                <ScrollViewer x:Name="PageScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                              HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
+                    <StackPanel x:Name="PageContent" Margin="0,4,0,24" Spacing="16" />
                 </ScrollViewer>
             </Grid>
         </NavigationView>

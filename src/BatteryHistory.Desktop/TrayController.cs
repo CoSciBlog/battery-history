@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
@@ -18,6 +19,9 @@ internal sealed class TrayController : IDisposable
     private readonly NotificationArea? _tray;
     private readonly DispatcherQueueTimer _hover;
     private readonly DispatcherQueueTimer _click;
+    private readonly DispatcherQueueTimer _batteryRefresh;
+    private Func<int?> _readBatteryPercent = WindowsBatteryProvider.ReadSystemBatteryPercent;
+    private int? _systemBatteryPercent;
     private TrayPopup? _popup;
     private IconState? _displayed;
     private bool _disposed;
@@ -34,11 +38,15 @@ internal sealed class TrayController : IDisposable
         _click.IsRepeating = false;
         _click.Interval = TimeSpan.FromMilliseconds(NotificationArea.DoubleClickMilliseconds);
         _click.Tick += (_, _) => ShowPopup(passive: false);
+        _batteryRefresh = window.DispatcherQueue.CreateTimer();
+        _batteryRefresh.Interval = TimeSpan.FromSeconds(2);
+        _batteryRefresh.Tick += (_, _) => RefreshBatteryPercent();
         try
         {
             _tray = new(WinRT.Interop.WindowNative.GetWindowHandle(window), action =>
                 window.DispatcherQueue.TryEnqueue(() => Receive(action)), endSession);
-            Update();
+            RefreshBatteryPercent();
+            _batteryRefresh.Start();
         }
         catch (InvalidOperationException exception)
         {
@@ -55,13 +63,47 @@ internal sealed class TrayController : IDisposable
         ShowPopup(passive);
         var correct = _popup?.IsOpen == true && _popup.AppWindow.IsVisible &&
             _popup.Content is ScrollViewer { Content: StackPanel content } &&
-            content.Children.OfType<TextBlock>().Take(4).Select(row => row.Text).SequenceEqual(_model.TraySummaryRows()) &&
+            content.Children.OfType<TextBlock>().Take(4).Select(row => row.Text)
+                .SequenceEqual(_model.TraySummaryRows(SystemPercent(_model.Overview?.Live?.Snapshot))) &&
             content.Children.Count == 6 && content.Children[4] is TextBlock cpu &&
             cpu.Text.StartsWith(_model.Text("TrayCpuTdp"), StringComparison.Ordinal) && content.Children[5] is Button button &&
             button.Visibility == (passive ? Visibility.Collapsed : Visibility.Visible);
         _popup?.Hide();
         return correct;
     }
+
+    internal async Task<bool> VerifyBatteryRefreshWhileHiddenAsync(CancellationToken token)
+    {
+        var read = _readBatteryPercent;
+        var expected = _displayed?.Percent == 73 ? 74 : 73;
+        _readBatteryPercent = () => expected;
+        try
+        {
+            var elapsed = Stopwatch.StartNew();
+            while (_displayed?.Percent != expected && elapsed.Elapsed < TimeSpan.FromSeconds(5))
+                await Task.Delay(50, token);
+            return _displayed?.Percent == expected && IsRegistered && !_window.AppWindow.IsVisible;
+        }
+        finally
+        {
+            _readBatteryPercent = read;
+            RefreshBatteryPercent();
+        }
+    }
+
+    private void RefreshBatteryPercent()
+    {
+        if (_disposed)
+            return;
+        var percent = _readBatteryPercent();
+        if (percent == _systemBatteryPercent && _displayed is not null && IsRegistered)
+            return;
+        _systemBatteryPercent = percent;
+        Update();
+    }
+
+    private int? SystemPercent(BatterySnapshot? snapshot) =>
+        snapshot?.Source == BatterySource.Demo ? null : _systemBatteryPercent;
 
     internal void Update()
     {
@@ -72,7 +114,9 @@ internal sealed class TrayController : IDisposable
         var total = snapshot?.Total;
         var dpi = NotificationArea.TaskbarDpi();
         var dark = SystemDark();
-        var percent = total?.Percent is double p ? (int?)Math.Clamp(Math.Round(p), 0, 100) : null;
+        var systemPercent = SystemPercent(snapshot);
+        var percent = systemPercent ?? (total?.Percent is double p && double.IsFinite(p)
+            ? (int?)Math.Clamp(Math.Round(p), 0, 100) : null);
         var number = preferences.TrayDisplay switch
         {
             TrayDisplay.Power => total?.PowerW is double watts ? watts.ToString("+0;-0;0", CultureInfo.InvariantCulture) : "–",
@@ -81,15 +125,13 @@ internal sealed class TrayController : IDisposable
             _ => percent?.ToString(CultureInfo.InvariantCulture) ?? "–"
         };
         var passive = preferences.RichTooltip && !_richUnavailable;
-        var rows = _model.TraySummaryRows();
+        var rows = _model.TraySummaryRows(systemPercent);
         var hint = string.Join('\n', rows);
-        var state = new IconState(preferences, percent, number, dark, dpi, passive, hint, _model.ConnectionError is not null);
+        var stale = _model.ConnectionError is not null && (systemPercent is null ||
+            preferences.TrayDisplay is TrayDisplay.Power or TrayDisplay.Remaining or TrayDisplay.Charging);
+        var state = new IconState(preferences, percent, number, dark, dpi, passive, hint, stale);
         if (!Equals(_displayed, state) || !IsRegistered)
-        {
-            var bytes = RenderIcon(state);
-            _tray.Update(bytes, hint, passive);
-            _displayed = state;
-        }
+            _displayed = _tray.Update(RenderIcon(state), hint, passive) ? state : null;
         _popup?.UpdateRows(rows);
     }
 
@@ -146,7 +188,7 @@ internal sealed class TrayController : IDisposable
         try
         {
             _popup ??= new(_model, _tray, _window);
-            _popup.Show(passive);
+            _popup.Show(passive, _model.TraySummaryRows(SystemPercent(_model.Overview?.Live?.Snapshot)));
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
@@ -270,6 +312,7 @@ internal sealed class TrayController : IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _batteryRefresh.Stop();
         _hover.Stop();
         _click.Stop();
         _popup?.Dispose();

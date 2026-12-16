@@ -41,6 +41,9 @@ internal static class BatteryNative
         internal byte SystemStatusFlag;
         internal uint BatteryLifeTime;
         internal uint BatteryFullLifeTime;
+
+        internal readonly bool BatteryAbsent => BatteryFlag != 255 && (BatteryFlag & 128) != 0;
+        internal readonly int? KnownBatteryPercent => !BatteryAbsent && BatteryLifePercent <= 100 ? BatteryLifePercent : null;
     }
 
     internal sealed class DeviceSet : SafeHandleMinusOneIsInvalid

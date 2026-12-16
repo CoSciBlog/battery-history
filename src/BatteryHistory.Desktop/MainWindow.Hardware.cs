@@ -161,15 +161,4 @@ public sealed partial class MainWindow
         ViewModel.EnumText(item.Provider), ViewModel.EnumText(item.Kind),
         item.Metric is HardwareMetric metric ? ViewModel.EnumText(metric) : "",
         item.Before ?? T("Unknown"), item.After ?? T("Unknown"));
-
-    private string HardwareSummary(HardwareProvider provider, HardwareMetric metric)
-    {
-        var frame = ViewModel.Hardware?.Frames.FirstOrDefault(value => value.Provider == provider && value.Status == ProviderAvailability.Available);
-        var reading = frame?.Values.FirstOrDefault(value => value.Metric == metric && value.Device.Length == 0)
-            ?? frame?.Values.FirstOrDefault(value => value.Metric == metric);
-        if (reading is null)
-            return T("Unknown");
-        return reading.Text ?? (metric is HardwareMetric.Connected or HardwareMetric.Enabled
-            ? T(reading.Number > 0 ? "ValueOn" : "ValueOff") : N(reading.Number, HardwareMetrics.Unit(metric)));
-    }
 }

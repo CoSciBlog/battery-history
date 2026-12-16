@@ -13,6 +13,9 @@ public sealed class WindowsBatteryProvider(TimeProvider clock, RecordingOptions 
     private readonly WmiBatteryProvider _wmi = new(clock, options);
     private readonly object _gate = new();
 
+    public static int? ReadSystemBatteryPercent() =>
+        BatteryNative.GetSystemPowerStatus(out var status) ? status.KnownBatteryPercent : null;
+
     public ValueTask<BatterySnapshot> ReadAsync(CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -27,8 +30,8 @@ public sealed class WindowsBatteryProvider(TimeProvider clock, RecordingOptions 
         var systemAvailable = BatteryNative.GetSystemPowerStatus(out var system);
         var power = !systemAvailable ? PowerSource.Unknown : system.AcLineStatus switch
         { 0 => PowerSource.Battery, 1 => PowerSource.External, _ => PowerSource.Unknown };
-        var absent = systemAvailable && system.BatteryFlag != 255 && (system.BatteryFlag & 128) != 0;
-        var percent = systemAvailable && !absent && system.BatteryLifePercent <= 100 ? (double?)system.BatteryLifePercent : null;
+        var absent = systemAvailable && system.BatteryAbsent;
+        var percent = systemAvailable ? system.KnownBatteryPercent : null;
         var seconds = systemAvailable && power == PowerSource.Battery
             ? BatteryNormalization.Known(system.BatteryLifeTime) : null;
         if (seconds is null && power == PowerSource.Battery && !absent)

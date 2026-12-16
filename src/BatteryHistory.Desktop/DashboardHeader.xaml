@@ -6,7 +6,7 @@
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
         <Grid x:Name="Layout" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto"
-              ColumnSpacing="22" RowSpacing="12" SizeChanged="LayoutChanged">
+              RowSpacing="12" SizeChanged="LayoutChanged">
             <StackPanel Spacing="6">
                 <TextBlock x:Name="Headline" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
                 <TextBlock x:Name="Level" FontSize="52" FontWeight="SemiBold" />

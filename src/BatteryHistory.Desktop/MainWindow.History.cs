@@ -30,16 +30,29 @@ public sealed partial class MainWindow
         HistorySeries? other = null;
         HistorySeries? runtime = null;
         HistorySeries? chargingTime = null;
+        HistoryRuntimeForecast? forecast = null;
         var shownMetric = initialMetric;
+        string? shownBattery = null;
+        var includesPresent = false;
+        var refreshedAt = DateTimeOffset.MinValue;
         var syncing = false;
         string? pendingBattery = null;
 
-        void Draw()
+        bool IsLivePeriod() => period.SelectedIndex is >= 0 and not (9 or 15);
+
+        HistoryRuntimeForecast? ReadForecast(DateTimeOffset now) =>
+            isHistory && includesPresent && IsLivePeriod() && ViewModel.ConnectionError is null &&
+            shownMetric is HistoryMetric.Percent or HistoryMetric.EstimatedRuntimeHours
+                ? HistoryRuntimeForecast.FromOverview(ViewModel.Overview, shownBattery, now, scope.Start)
+                : null;
+
+        void Draw(bool preserveZoom = false)
         {
+            forecast = ReadForecast(DateTimeOffset.UtcNow);
             chart.Update(ViewModel, shownMetric, scope, series, (ChartDisplay)Math.Max(0, display.SelectedIndex),
                 minimum.IsChecked == true, maximum.IsChecked == true, markers.IsChecked == true, comparison: other,
                 comparisonName: comparison.SelectedItem as string, includeMean: mean.IsChecked == true,
-                runtime: runtime, chargingTime: chargingTime);
+                runtime: runtime, chargingTime: chargingTime, forecast: forecast, preserveZoom: preserveZoom);
             var events = series?.Markers ?? [];
             details.Text = events.Length == 0 ? "" : ViewModel.Format("ChartMarkers",
                 events.Count(item => item.Kind == "Gap"), events.Count(item => item.Kind == "Session"));
@@ -66,9 +79,9 @@ public sealed partial class MainWindow
             syncing = false;
         }
 
-        async Task Load(CancellationToken token)
+        async Task LoadHistory(CancellationToken token, bool automatic)
         {
-            if (ViewModel.Catalog is null || period.SelectedIndex == 14)
+            if (ViewModel.Catalog is null || !automatic && period.SelectedIndex == 14)
             {
                 await ViewModel.RefreshCatalogAsync(token);
                 token.ThrowIfCancellationRequested();
@@ -76,6 +89,7 @@ public sealed partial class MainWindow
             }
             if (!ReadWindow(period, fromText, toText, out var range))
                 return;
+            var livePeriod = IsLivePeriod();
             var selectedMetric = (HistoryMetric)Math.Max(metric.SelectedIndex, 0);
             var battery = BatterySelection(batteries);
             var secondBattery = compare ? BatterySelection(comparison) : null;
@@ -85,6 +99,7 @@ public sealed partial class MainWindow
                 other = null;
                 runtime = null;
                 chargingTime = null;
+                includesPresent = false;
                 shownMetric = selectedMetric;
                 Draw();
                 Notice(InfoBarSeverity.Informational, T("SelectBattery"));
@@ -105,13 +120,22 @@ public sealed partial class MainWindow
             runtime = estimated;
             chargingTime = estimatedCharging;
             shownMetric = selectedMetric;
-            Draw();
+            shownBattery = battery;
+            includesPresent = livePeriod;
+            refreshedAt = DateTimeOffset.UtcNow;
+            Draw(preserveZoom: automatic);
         }
+
+        Task Load(CancellationToken token) => LoadHistory(token, automatic: false);
 
         async void Selection(object sender, SelectionChangedEventArgs args)
         {
             custom.Visibility = period.SelectedIndex == 15 ? Visibility.Visible : Visibility.Collapsed;
-            if (!syncing && period.SelectedIndex != 15)
+            if (syncing)
+                return;
+            if (forecast is not null && !IsLivePeriod())
+                Draw();
+            if (period.SelectedIndex != 15)
                 await QueryAsync(Load, pageToken);
         }
 
@@ -149,15 +173,21 @@ public sealed partial class MainWindow
                 else
                     await QueryAsync(Load, pageToken);
             }),
-            Button(T("ResetZoom"), (_, _) => chart.ResetZoom(scope))));
-        tools.Children.Add(Wrap(Button(T("ZoomIn"), (_, _) => chart.AdjustWindow(scope, .5, 0)),
-            Button(T("ZoomOut"), (_, _) => chart.AdjustWindow(scope, 2, 0)),
-            Button(T("PanEarlier"), (_, _) => chart.AdjustWindow(scope, 1, -.4)),
-            Button(T("PanLater"), (_, _) => chart.AdjustWindow(scope, 1, .4))));
+            Button(T("ResetZoom"), (_, _) => chart.ResetZoom())));
+        tools.Children.Add(Wrap(Button(T("ZoomIn"), (_, _) => chart.AdjustWindow(.5, 0)),
+            Button(T("ZoomOut"), (_, _) => chart.AdjustWindow(2, 0)),
+            Button(T("PanEarlier"), (_, _) => chart.AdjustWindow(1, -.4)),
+            Button(T("PanLater"), (_, _) => chart.AdjustWindow(1, .4))));
         tools.Children.Add(Text(T("HistoryHelp"), secondary: true));
         PageContent.Children.Add(new Expander { Header = T("ChartOptions"), Content = tools, HorizontalAlignment = HorizontalAlignment.Stretch });
         SyncCatalog();
         Draw();
+        if (isHistory)
+            _renderLive = () =>
+            {
+                if ((ReadForecast(DateTimeOffset.UtcNow) is null) != (forecast is null))
+                    Draw(preserveZoom: true);
+            };
         var initiallyConnected = ViewModel.Overview is not null && ViewModel.ConnectionError is null;
         _refreshVisible = async token =>
         {
@@ -165,6 +195,16 @@ public sealed partial class MainWindow
             {
                 await Load(token);
                 initiallyConnected = series is not null;
+            }
+            else if (forecast is not null && DateTimeOffset.UtcNow - refreshedAt >= TimeSpan.FromMinutes(1))
+            {
+                if (ViewModel.Overview?.Recording.Paused == true)
+                {
+                    refreshedAt = DateTimeOffset.UtcNow;
+                    Draw(preserveZoom: true);
+                }
+                else
+                    await LoadHistory(token, automatic: true);
             }
         };
         _ = QueryAsync(Load, pageToken);

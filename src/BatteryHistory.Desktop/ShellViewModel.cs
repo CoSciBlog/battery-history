@@ -75,7 +75,7 @@ public sealed partial class ShellViewModel : ObservableObject
             : Format("DurationMinutes", duration.Minutes, duration.Seconds);
     }
 
-    internal string[] TraySummaryRows()
+    internal string[] TraySummaryRows(int? systemPercent)
     {
         var overview = ConnectionError is null ? Overview : null;
         var snapshot = overview?.Live?.Snapshot;
@@ -83,7 +83,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var watts = total?.PowerW is double power && double.IsFinite(power) ? Math.Max(0, -power) : (double?)null;
         return
         [
-            Format("TooltipRow", Text("TrayBatteryLevel"), Number(total?.Percent, "%")),
+            Format("TooltipRow", Text("TrayBatteryLevel"), Number(systemPercent ?? total?.Percent, "%")),
             Format("TooltipRow", Text("TrayDischargeRate"), Number(watts, "W")),
             Format("TooltipRow", Text("TrayRemainingTime"), Duration(total?.RemainingSeconds ?? snapshot?.SystemRemainingSeconds)),
             Format("TooltipRow", Text("TraySessionStart"), Date(overview?.Session?.StartedAt))

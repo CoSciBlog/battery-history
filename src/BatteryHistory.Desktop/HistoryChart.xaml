@@ -4,7 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:LiveChartsCore.SkiaSharpView.WinUI">
     <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8" MinHeight="90">
-        <TextBlock x:Name="TitleText" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+        <StackPanel Spacing="4">
+            <TextBlock x:Name="TitleText" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="ForecastSummary" TextWrapping="Wrap" Visibility="Collapsed" />
+        </StackPanel>
         <charts:CartesianChart x:Name="Plot" Grid.Row="1" />
         <RichTextBlock x:Name="Legend" Grid.Row="2" IsTextSelectionEnabled="False" />
         <TextBlock x:Name="Summary" Grid.Row="3" TextWrapping="Wrap" />

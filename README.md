@@ -2,15 +2,16 @@
 
 Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Current alpha `0.1.0-alpha.11`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.11) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.12`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.12) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Features
 
 - Live readings and history for one or more batteries, including charge level, power, capacity, battery health, and available runtime estimates.
-- A dashboard with up to 12 hours of battery level, starting at the first available reading. It also shows Windows uptime and the duration of the current session.
+- A dashboard with up to 12 hours of battery history, a five-minute live battery power chart, and cards for energy, power, and the current session. It also shows Windows uptime.
 - Battery charts distinguish charging from AC power and show estimated remaining runtime or time to full charge on a separate hours axis. Color legends explain the series and markers.
+- History projects remaining battery runtime into the future and displays the estimated end time at the current usage rate.
 - Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods. A shared timeline above the session list shows up to 12 hours of activity.
-- Open **Live Monitor** and **Current Session** from the sidebar. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
+- Open **Current Session** from the sidebar for details and CSV export. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
 - CSV export for all battery history, a selected date range, or one session.
 - Right-click the tray icon and choose **Power plans** to switch Windows power plans. A check mark identifies the current plan.
 - The tray popup shows battery level, discharge rate, remaining time, session start, rated CPU TDP, live CPU package power, and embedded-controller temperature when available. Windows notifications can be configured per rule.
@@ -29,7 +30,7 @@ Battery History records battery measurements and power sessions on Windows in a 
 
 ## Install
 
-Download the versioned Setup installer for your Windows architecture (x64, x86, or ARM64). It bundles the required .NET and Windows App SDK runtimes and installs for the signed-in user. By default, Battery History starts recording in the system tray at sign-in. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.11) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+Download the versioned Setup installer for your Windows architecture (x64, x86, or ARM64). It bundles the required .NET and Windows App SDK runtimes and installs for the signed-in user. By default, Battery History starts recording in the system tray at sign-in. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.12) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
 
 ### Tray CPU readings
 

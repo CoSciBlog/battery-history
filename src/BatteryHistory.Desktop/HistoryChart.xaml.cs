@@ -31,10 +31,11 @@ public sealed partial class HistoryChart : UserControl
     internal void Update(ShellViewModel model, HistoryMetric metric, HistoryWindow range, HistorySeries? series,
         ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact = false,
         HistorySeries? comparison = null, string? comparisonName = null, bool includeMean = true, string? title = null,
-        HistorySeries? runtime = null, HistorySeries? chargingTime = null)
+        HistorySeries? runtime = null, HistorySeries? chargingTime = null, HistoryRuntimeForecast? forecast = null,
+        bool preserveZoom = false)
         => UpdateCore(model, title ?? model.EnumText(metric), ShellViewModel.Unit(metric), metric == HistoryMetric.Percent,
             metric is HistoryMetric.ChargedWh or HistoryMetric.DischargedWh, range, series, display, minimum, maximum, markers,
-            compact, comparison, comparisonName, includeMean, runtime, chargingTime);
+            compact, comparison, comparisonName, includeMean, runtime, chargingTime, forecast, preserveZoom);
 
     internal void UpdateHardware(ShellViewModel model, HardwareMetric metric, HistoryWindow range, HistorySeries? series,
         bool compact = false) => UpdateCore(model, model.EnumText(metric), HardwareMetrics.Unit(metric),
@@ -43,7 +44,7 @@ public sealed partial class HistoryChart : UserControl
     private void UpdateCore(ShellViewModel model, string title, string unit, bool percentage, bool isEnergy, HistoryWindow range,
         HistorySeries? series, ChartDisplay display, bool minimum, bool maximum, bool markers, bool compact,
         HistorySeries? comparison, string? comparisonName, bool includeMean, HistorySeries? runtime = null,
-        HistorySeries? chargingTime = null)
+        HistorySeries? chargingTime = null, HistoryRuntimeForecast? forecast = null, bool preserveZoom = false)
     {
         TitleText.Text = title;
         AutomationProperties.SetName(Plot, title);
@@ -52,12 +53,18 @@ public sealed partial class HistoryChart : UserControl
         var chargingPoints = chargingTime?.Points ?? [];
         var hasRuntime = runtimePoints.Length > 0;
         var hasChargingTime = chargingPoints.Length > 0;
-        var hasHoursOverlay = hasRuntime || hasChargingTime;
-        var hasData = points.Length > 0 || comparison?.Points.Length > 0 || hasHoursOverlay;
+        var forecastOnHoursAxis = percentage && forecast is not null;
+        var hasHoursOverlay = hasRuntime || hasChargingTime || forecastOnHoursAxis;
+        var hasData = points.Length > 0 || comparison?.Points.Length > 0 || hasHoursOverlay || forecast is not null;
         Empty.Visibility = hasData ? Visibility.Collapsed : Visibility.Visible;
         Empty.Text = model.Text("NoMeasurements");
         Plot.Visibility = hasData ? Visibility.Visible : Visibility.Collapsed;
-        _wheelRange = hasData && !compact ? range : null;
+        var plotRange = forecast is { } prediction && prediction.End > range.End ? range with { End = prediction.End } : range;
+        var previousRange = _wheelRange;
+        _wheelRange = hasData && !compact ? plotRange : null;
+        ForecastSummary.Visibility = forecast is null ? Visibility.Collapsed : Visibility.Visible;
+        ForecastSummary.Text = forecast is null ? "" : model.Format("HistoryForecastSummary",
+            model.Duration(forecast.Remaining.TotalSeconds), model.Date(forecast.End));
         Summary.Text = "";
         Summary.Visibility = Visibility.Collapsed;
         Legend.Blocks.Clear();
@@ -103,6 +110,26 @@ public sealed partial class HistoryChart : UserControl
         if (hasChargingTime)
             chartSeries.Add(MakeSeries(chargingPoints, point => point.Mean, model.Text("ChargingTime"),
                 chargingColor, ChartDisplay.Line, hoursOverlay: true));
+        if (forecast is not null)
+        {
+            var name = model.Text("HistoryForecast");
+            chartSeries.Add(new LineSeries<ObservablePoint?>
+            {
+                Name = name,
+                Values =
+                [
+                    new(forecast.Start.ToUnixTimeMilliseconds(), forecast.Hours),
+                    new(forecast.End.ToUnixTimeMilliseconds(), 0)
+                ],
+                ScalesYAt = forecastOnHoursAxis ? 1 : 0,
+                Stroke = new SolidColorPaint(runtimeColor, 3) { PathEffect = new DashEffect([10, 5]) },
+                LineSmoothness = 0, GeometrySize = 7, GeometryFill = new SolidColorPaint(runtimeColor),
+                GeometryStroke = null, Fill = null,
+                XToolTipLabelFormatter = point => model.Date(DateTimeOffset.FromUnixTimeMilliseconds((long)point.Coordinate.SecondaryValue)),
+                YToolTipLabelFormatter = point => FormatValue(point.Coordinate.PrimaryValue, forecastOnHoursAxis)
+            });
+            AddLegend(name, runtimeColor, runtimeColor.WithAlpha(22));
+        }
 
         Plot.Series = chartSeries;
         Plot.ZoomMode = compact ? ZoomAndPanMode.None : ZoomAndPanMode.PanX;
@@ -113,7 +140,7 @@ public sealed partial class HistoryChart : UserControl
         var visibleMarkers = markers ? (series?.Markers ?? runtime?.Markers ?? chargingTime?.Markers ?? [])
             .Where(marker => !compact || IsPowerPhase(marker.Kind))
             .Where(marker => (marker.End ?? marker.At) >= range.Start && marker.At < range.End).ToArray() : [];
-        Plot.Sections = visibleMarkers
+        var sections = visibleMarkers
             .Select(marker => new RectangularSection
         {
             Xi = Math.Max(range.Start.ToUnixTimeMilliseconds(), marker.At.ToUnixTimeMilliseconds()),
@@ -128,7 +155,15 @@ public sealed partial class HistoryChart : UserControl
             },
             Stroke = IsPowerPhase(marker.Kind) ? null
                 : new SolidColorPaint(marker.Kind == "Gap" ? gap.WithAlpha(100) : eventLine, 1)
-        }).ToArray();
+        }).ToList();
+        if (forecast is not null)
+            sections.Add(new RectangularSection
+            {
+                Xi = forecast.Start.ToUnixTimeMilliseconds(),
+                Xj = forecast.End.ToUnixTimeMilliseconds(),
+                Fill = new SolidColorPaint(runtimeColor.WithAlpha(22))
+            });
+        Plot.Sections = sections;
         if (visibleMarkers.Any(marker => marker.Kind == "ChargingPhase"))
             AddLegend(model.Text("SessionKindCharging"), line, chargeBand);
         if (visibleMarkers.Any(marker => marker.Kind == "DischargingPhase"))
@@ -144,12 +179,25 @@ public sealed partial class HistoryChart : UserControl
             Legend.Blocks.Add(legend);
             Legend.Visibility = Visibility.Visible;
         }
-        var includeDay = (range.End - range.Start).TotalHours >= 20;
+        var includeDay = (plotRange.End - plotRange.Start).TotalHours >= 20 ||
+            forecast is not null && forecast.Start.LocalDateTime.Date != forecast.End.LocalDateTime.Date;
         var shortCompactRange = compact && range.End - range.Start < TimeSpan.FromMinutes(5);
+        var start = (double)plotRange.Start.ToUnixTimeMilliseconds();
+        var end = (double)plotRange.End.ToUnixTimeMilliseconds();
+        var left = start;
+        var right = end;
+        if (preserveZoom && previousRange is { } previous &&
+            _time is { MinLimit: double min, MaxLimit: double max } &&
+            (min > previous.Start.ToUnixTimeMilliseconds() || max < previous.End.ToUnixTimeMilliseconds()))
+        {
+            var width = Math.Clamp(max - min, Math.Min(end - start, 1000), end - start);
+            left = Math.Clamp(min, start, end - width);
+            right = left + width;
+        }
         _time = new Axis
         {
-            MinLimit = range.Start.ToUnixTimeMilliseconds(),
-            MaxLimit = range.End.ToUnixTimeMilliseconds(),
+            MinLimit = left,
+            MaxLimit = right,
             Labeler = value => model.Time(DateTimeOffset.FromUnixTimeMilliseconds((long)value), includeDay, shortCompactRange),
             LabelsPaint = new SolidColorPaint(foreground),
             TextSize = compact ? 10 : 12,
@@ -170,7 +218,8 @@ public sealed partial class HistoryChart : UserControl
         {
             Position = AxisPosition.End, MinLimit = 0,
             Labeler = value => model.Number(value, "h"),
-            LabelsPaint = new SolidColorPaint(hasRuntime && hasChargingTime ? foreground : hasRuntime ? runtimeColor : chargingColor),
+            LabelsPaint = new SolidColorPaint(hasChargingTime && (hasRuntime || forecastOnHoursAxis) ? foreground
+                : hasChargingTime ? chargingColor : runtimeColor),
             TextSize = compact ? 10 : 12,
             SeparatorsPaint = null
         }] : [valueAxis];
@@ -248,29 +297,29 @@ public sealed partial class HistoryChart : UserControl
 
     internal bool TryZoomWheel(VirtualKeyModifiers modifiers, int delta, double pointerX)
     {
-        if (_wheelRange is not { } range || (modifiers & VirtualKeyModifiers.Control) == 0 || delta == 0)
+        if (_wheelRange is null || (modifiers & VirtualKeyModifiers.Control) == 0 || delta == 0)
             return false;
 
         const double wheelDetent = 120;
         var chart = Plot.CoreChart;
         var width = chart.DrawMarginSize.Width;
         var anchor = width > 0 ? Math.Clamp((pointerX - chart.DrawMarginLocation.X) / width, 0, 1) : 0.5;
-        AdjustWindow(range, Math.Pow(0.8, delta / wheelDetent), 0, anchor);
+        AdjustWindow(Math.Pow(0.8, delta / wheelDetent), 0, anchor);
         return true;
     }
 
-    internal void ResetZoom(HistoryWindow range)
+    internal void ResetZoom()
     {
-        if (_time is not null)
+        if (_time is not null && _wheelRange is { } range)
         {
             _time.MinLimit = range.Start.ToUnixTimeMilliseconds();
             _time.MaxLimit = range.End.ToUnixTimeMilliseconds();
         }
     }
 
-    internal void AdjustWindow(HistoryWindow range, double zoom, double shift, double anchor = 0.5)
+    internal void AdjustWindow(double zoom, double shift, double anchor = 0.5)
     {
-        if (_time is null)
+        if (_time is null || _wheelRange is not { } range)
             return;
         var start = (double)range.Start.ToUnixTimeMilliseconds();
         var end = (double)range.End.ToUnixTimeMilliseconds();

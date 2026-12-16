@@ -1,5 +1,49 @@
 # Build-Status
 
+## 16.12.2026 – 0.1.0-alpha.12
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Release-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive Infobereich, ausgeblendeter Akkuanzeige, Seitenleisten-Layout und CSV-Export bestanden. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku und zeichnete nach dem Schließen des Desktops weiter auf. |
+
+## 16.12.2026 – Seitenlayout bei eingeklappter Navigation
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive Infobereich und CSV-Export bestanden. Der Test reproduzierte den horizontalen Versatz vor der Korrektur. Danach prüfte er die Ausrichtung von Übersicht und Verlauf, die zusätzliche Breite beim Einklappen und die gestapelten Akkuwerte im schmalen Fenster. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku und zeichnete nach dem Schließen des Desktops weiter auf. Die Layoutprüfung lief mit der Skalierung des Testbildschirms. |
+| x86 und ARM64 | Build und Laufzeit für diese Änderung offen. |
+
+## 16.12.2026 – Aktualisierung des Akkusymbols im Infobereich
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 bestanden. Ein simulierter Windows-Prozentwechsel wurde bei ausgeblendetem Hauptfenster von der Taskleiste angenommen. Beide Modi des Infobereich-Popups wurden geprüft. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku über WindowsBattery und zeichnete nach dem Schließen des Desktops weiter auf. Der Prozentwechsel im Symbol wurde mit einem Testwert ausgelöst. |
+| x86 und ARM64 | Build, Laufzeit und Hardware für diese Änderung offen. |
+
+## 16.12.2026 – Akkuleistung und aktuelle Sitzung in der Übersicht
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive CSV-Export bestanden. Geprüft wurden die Navigation, die neuen Karten, das Fünf-Minuten-Fenster, Vorzeichen und Messlücken im Leistungsdiagramm sowie dessen Leerzustand bei Verbindungsverlust. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku über WindowsBattery und zeichnete nach dem Schließen des Desktops weiter auf. |
+| x86 und ARM64 | Build, Laufzeit und Hardware für diese Änderung offen. |
+
+## 16.12.2026 – Laufzeitprognose im Verlauf
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive CSV-Export bestanden. Testdaten prüfen die Prognose auf beiden Stundenachsen, den Endpunkt bei null Stunden, den Zoom beim Aktualisieren und den historischen Bereich nach Wegfall der Prognose. |
+| Hardware x64 | Der separate Collector im Smoke-Test erfasste einen physischen Akku über WindowsBattery und zeichnete nach dem Schließen des Desktops weiter auf. Ein vollständiger Entladeversuch zur Prüfung der Prognosegenauigkeit steht aus. |
+| x86 und ARM64 | Build, Laufzeit und Hardware für diese Änderung offen. |
+
 ## 10.12.2026 – 0.1.0-alpha.11
 
 | Prüfung | Ergebnis |

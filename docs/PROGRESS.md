@@ -1,5 +1,21 @@
 # Projektfortschritt
 
+## 16.12.2026 – Seitenlayout bei eingeklappter Navigation
+
+Überschrift, Karten und Diagramme beginnen am selben Seitenrand. Beim Einklappen der Seitenleiste füllt der Inhalt den frei gewordenen Platz. Im schmalen Fenster stehen die Akkuwerte unter dem Ladestand, bei ausreichend Platz daneben.
+
+## 16.12.2026 – Akkustand im Infobereich
+
+Das Symbol prüft den von Windows gemeldeten Akkustand alle zwei Sekunden, auch bei ausgeblendetem oder minimiertem Hauptfenster. Falls Windows keinen Prozentwert liefert, verwendet es den Collector-Wert. Fehlgeschlagene Symbolaktualisierungen werden erneut versucht. [Windows-Systemenergiestatus](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getsystempowerstatus)
+
+## 16.12.2026 – Akkuleistung und aktuelle Sitzung in der Übersicht
+
+Die separate Seite Live-Monitor entfällt. Die Übersicht enthält ein Live-Diagramm für bis zu fünf Minuten Akkuleistung sowie Karten zu Energie, Leistung und der laufenden Sitzung. Die Sitzungsdetails einschließlich CSV-Export sind weiterhin über die Seitenleiste erreichbar. Hardware- und Einzelakkudaten stehen unter Akkus.
+
+## 16.12.2026 – Laufzeitprognose im Verlauf
+
+Bei Akkustand und geschätzter Restlaufzeit reicht die Zeitachse im Akkubetrieb bis zum voraussichtlichen Ende. Eine eigene Linie im schattierten Bereich zählt die geschätzte Restlaufzeit ab der letzten Messung bis auf null herunter. Der Verlauf zeigt Dauer und lokalen Endzeitpunkt für alle Akkus oder den gewählten Einzelakku. Die Schätzung verwendet den aktuellen Entladeverbrauch beziehungsweise die verfügbare Windows- oder Treiberschätzung. Vergangene und benutzerdefinierte Zeiträume behalten ihre Zeitgrenzen.
+
 ## 10.12.2026 – Übersicht und direkte Navigation
 
 Das Übersichtsdiagramm beginnt beim ersten verfügbaren Messwert innerhalb der letzten zwölf Stunden. Live-Monitor und aktuelle Sitzung haben eigene Einträge in der Seitenleiste. Die aktuelle Sitzung zeigt ihre Details und aktualisiert den Akkuverlauf während der Aufzeichnung.

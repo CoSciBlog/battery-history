@@ -81,24 +81,30 @@ public sealed partial class MainWindow
 
             if (Environment.GetCommandLineArgs().Contains("--verify-tray"))
             {
-                Require(_tray?.IsRegistered == true, "Tray icon registration");
-                Require(_tray!.VerifyPopup(passive: true), "Passive tray popup shows four rows");
-                Require(_tray.VerifyPopup(passive: false), "Tray summary shows four rows and the dashboard button");
+                var tray = _tray ?? throw new InvalidOperationException("Tray controller is unavailable.");
+                Require(tray.IsRegistered, "Tray icon registration");
+                Require(tray.VerifyPopup(passive: true), "Passive tray popup shows four rows");
+                Require(tray.VerifyPopup(passive: false), "Tray summary shows four rows and the dashboard button");
                 HideMain();
-                Require(!AppWindow.IsVisible && _tray?.IsRegistered == true, "Hide window while keeping the notification icon");
+                Require(!AppWindow.IsVisible && tray.IsRegistered, "Hide window while keeping the notification icon");
+                if (ViewModel.Overview?.Live?.Snapshot.Source != BatterySource.Demo)
+                    Require(await tray.VerifyBatteryRefreshWhileHiddenAsync(_lifetime.Token),
+                        "A new Windows battery percentage reaches the taskbar icon while the main window stays hidden");
                 ShowMain();
             }
             if (Environment.GetCommandLineArgs().Contains("--verify-notification"))
                 Require(_tray?.Notify(T("AppTitle"), T("NotificationTestMessage"), warning: false) == true, "Native notification accepted");
 
             VerifyHistoryZoom();
+            VerifyHistoryForecast();
             VerifyMainsHistory();
             VerifyDashboardHistoryWindow();
+            VerifyDashboardPowerWindow();
 
             var sections = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().ToArray();
             Require(sections.Select(item => item.Tag).SequenceEqual(
-                new object[] { "Dashboard", "Live", "History", "Sessions", "CurrentSession", "Batteries", "Settings" }),
-                "The sidebar includes live monitoring and the current session");
+                new object[] { "Dashboard", "History", "Sessions", "CurrentSession", "Batteries", "Settings" }),
+                "The sidebar opens the dashboard and current session directly");
             foreach (var item in sections)
             {
                 Navigation.SelectedItem = item;
@@ -162,8 +168,7 @@ public sealed partial class MainWindow
 
             ViewModel.Preferences = before;
             ViewModel.UpdateLanguage();
-            AppWindow.Resize(new(640, 480));
-            await Task.Delay(150, _lifetime.Token);
+            await VerifyPageLayoutAsync();
             Log.Information("Desktop smoke test passed");
         }
         catch (Exception exception) when (exception is InvalidOperationException or CollectorUnavailableException or
@@ -173,6 +178,58 @@ public sealed partial class MainWindow
             Log.Error("Desktop smoke test failed ({Check})", exception.Message);
         }
         finally { Quit(); }
+    }
+
+    private async Task VerifyPageLayoutAsync()
+    {
+        var scale = ThemeRoot.XamlRoot.RasterizationScale;
+        var token = _lifetime.Token;
+        AppWindow.Resize(new((int)(1580 * scale), (int)(660 * scale)));
+        GoTo("Dashboard");
+        await Task.Delay(350, token);
+        Navigation.IsPaneOpen = true;
+        await Task.Delay(350, token);
+        Require(Navigation.IsPaneOpen, "The sidebar opens at the wide test size");
+        VerifyWidth();
+        var expandedWidth = PageContent.ActualWidth;
+
+        Navigation.IsPaneOpen = false;
+        await Task.Delay(350, token);
+        Require(!Navigation.IsPaneOpen, "The sidebar collapses at the wide test size");
+        VerifyWidth();
+        Require(PageContent.ActualWidth > expandedWidth + 60,
+            "The dashboard uses the space freed by collapsing the sidebar");
+        VerifySummaryRow(0);
+
+        GoTo("History");
+        await Task.Delay(350, token);
+        VerifyWidth();
+
+        AppWindow.Resize(new((int)(640 * scale), (int)(480 * scale)));
+        GoTo("Dashboard");
+        await Task.Delay(350, token);
+        VerifyWidth();
+        VerifySummaryRow(1);
+
+        void VerifyWidth()
+        {
+            var origin = new global::Windows.Foundation.Point(0, 0);
+            var headerLeft = PageHeader.TransformToVisual(ThemeRoot).TransformPoint(origin).X;
+            var contentLeft = PageContent.TransformToVisual(ThemeRoot).TransformPoint(origin).X;
+            var rightGap = headerLeft + PageHeader.ActualWidth - contentLeft - PageContent.ActualWidth;
+            Require(Math.Abs(headerLeft - contentLeft) <= 1 && rightGap is >= -1 and <= 24 &&
+                PageContent.ActualWidth > 0 && PageScroll.HorizontalOffset == 0,
+                $"Page content fits below the header (pane open: {Navigation.IsPaneOpen}, heading: {headerLeft:0.#}, " +
+                $"content: {contentLeft:0.#}, right gap: {rightGap:0.#})");
+        }
+
+        void VerifySummaryRow(int row)
+        {
+            var summary = PageContent.Children.OfType<DashboardHeader>().Single();
+            if (summary.Visibility == Visibility.Visible)
+                Require(summary.FindName("Capacity") is Grid values && Grid.GetRow(values) == row,
+                    "The battery summary adapts its columns to the usable page width");
+        }
     }
 
     private async Task VerifyDashboardAsync(bool hasMeasurements)
@@ -192,7 +249,28 @@ public sealed partial class MainWindow
             ViewModel.Duration(null, hoursAndMinutesOnly: true) == T("Unknown"),
             "Dashboard durations show total hours and minutes, or unknown for a missing value");
 
-        var chart = PageContent.Children.OfType<Border>().Select(panel => panel.Child).OfType<HistoryChart>().Single();
+        var charts = PageContent.Children.OfType<Border>().Select(panel => panel.Child).OfType<HistoryChart>().ToArray();
+        var chart = charts.Single(item => ((TextBlock)item.FindName("TitleText")).Text == T("DashboardHistoryTitle"));
+        var power = charts.Single(item => ((TextBlock)item.FindName("TitleText")).Text == T("HistoryMetricPowerW"));
+        var powerPlot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)power.FindName("Plot");
+        if (overview.Live?.Snapshot.Total.PowerW is double watts && double.IsFinite(watts))
+            Require(powerPlot.Visibility == Visibility.Visible && powerPlot.Series.Any(),
+                "Live battery power is plotted on the dashboard");
+        var sections = PageContent.Children.OfType<StackPanel>().Where(panel => panel.Children.FirstOrDefault() is TextBlock).ToArray();
+        var energy = CardsInSection("Energy");
+        var session = CardsInSection("CurrentSession");
+        Require(energy.Length == 7 && energy[0] == N(overview.Live?.Snapshot.Total.PowerW, "W") &&
+            energy[1] == N(overview.Session?.AverageW, "W") && energy[2] == N(Peak(overview.Session), "W"),
+            "The dashboard energy section shows the current, average, and peak battery power");
+        if (overview.Session is { } active)
+            Require(session.SequenceEqual(new[] { SessionType(active), Date(active.StartedAt), Duration(active.ElapsedSeconds),
+                N(active.StartPercent, "%"), N(SessionEnergy(active, charging: false), "Wh"),
+                N(SessionEnergy(active, charging: true), "Wh") }), "The dashboard shows the six current-session values");
+        else
+            Require(sections.Single(panel => Heading(panel) == T("CurrentSession")).Children[2] is TextBlock
+                { Visibility: Visibility.Visible } status && status.Text == T("NoCurrentSession"),
+                "The dashboard indicates when there is no running session");
+
         var title = (TextBlock)chart.FindName("TitleText");
         var empty = (TextBlock)chart.FindName("Empty");
         Require(title.Text == T("DashboardHistoryTitle") && empty.Visibility == Visibility.Visible,
@@ -212,6 +290,10 @@ public sealed partial class MainWindow
             axis.MaxLimit >= before && axis.MaxLimit <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() &&
             axis.MaxLimit - axis.MinLimit is > 0 and <= 43_200_000 &&
             plot.YAxes.First().MaxLimit == 100, "The dashboard displays up to 12 hours of battery percentage");
+
+        static string Heading(StackPanel panel) => ((TextBlock)panel.Children[0]).Text;
+        string[] CardsInSection(string key) => ((Grid)sections.Single(panel => Heading(panel) == T(key)).Children[1])
+            .Children.OfType<Border>().Select(card => ((TextBlock)((StackPanel)card.Child).Children[1]).Text).ToArray();
     }
 
     private void VerifyDashboardHistoryWindow()
@@ -237,6 +319,47 @@ public sealed partial class MainWindow
         DrawDashboardHistory(chart, window, new([point], []), runtime: new([runtime], []));
         Require(plot.XAxes.Single().MinLimit == runtimeStart.ToUnixTimeMilliseconds(),
             "Dashboard history includes earlier measurements in a runtime series");
+    }
+
+    private void VerifyDashboardPowerWindow()
+    {
+        var savedPower = _dashboardPower.ToArray();
+        var preferences = ViewModel.Preferences;
+        try
+        {
+            _dashboardPower.Clear();
+            ViewModel.Preferences = preferences with { ChartDisplay = ChartDisplay.Area };
+            var now = DateTimeOffset.UtcNow;
+            var snapshot = new BatterySnapshot(now, PowerSource.Battery, BatteryPresence.Present, BatterySource.WindowsBattery,
+                [], new(null, null, null, null, null, DataQuality.Measured, ChargeState.Unknown), 0);
+            var machine = new MachineStatus(null, null, 0, MachinePowerState.Awake);
+            foreach (var (age, watts) in new (int, double?)[] { (301, -5), (10, -12), (5, null), (1, 4), (1, 4) })
+                StoreDashboardPower(new(snapshot with
+                {
+                    CapturedAt = now.AddSeconds(-age), Total = snapshot.Total with { PowerW = watts }
+                }, machine));
+
+            var chart = new HistoryChart();
+            DrawDashboardPower(chart, now, sampleSeconds: 5, connected: true);
+            var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+            var series = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.Single();
+            var values = series.Values!.ToArray();
+            var axis = plot.XAxes.Single();
+            Require(axis.MinLimit == now.AddMinutes(-5).ToUnixTimeMilliseconds() && axis.MaxLimit == now.ToUnixTimeMilliseconds() &&
+                values is [{ Y: -12 }, null, { Y: 4 }] &&
+                ((TextBlock)chart.FindName("Summary")).Text == ViewModel.Format("SeriesSummary", N(-4, "W"), N(-12, "W"), N(4, "W"), 2),
+                "The dashboard power chart shows the last five minutes of signed readings, keeping gaps and skipping duplicate samples");
+            DrawDashboardPower(chart, now, sampleSeconds: 5, connected: false);
+            Require(((TextBlock)chart.FindName("Empty")).Visibility == Visibility.Visible,
+                "The dashboard power chart shows an empty state while disconnected");
+        }
+        finally
+        {
+            _dashboardPower.Clear();
+            foreach (var item in savedPower)
+                _dashboardPower.Enqueue(item);
+            ViewModel.Preferences = preferences;
+        }
     }
 
     private void VerifyHistoryZoom()
@@ -267,6 +390,64 @@ public sealed partial class MainWindow
             axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel zooms out to the selected period");
         Require(chart.TryZoomWheel(VirtualKeyModifiers.Control, -120, 0) &&
             axis.MinLimit == initialMin && axis.MaxLimit == initialMax, "Ctrl+wheel cannot zoom out beyond the selected period");
+    }
+
+    private void VerifyHistoryForecast()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddHours(-2);
+        var recorded = now.AddSeconds(-5);
+        var range = new HistoryWindow(start, now.AddSeconds(1));
+        var battery = new BatteryReading("pack", BatterySource.WindowsBattery, DataQuality.Measured,
+            null, null, null, false, 60, 30, 50, null, -10, null, null, null, ChargeState.Discharging, 7200);
+        var snapshot = new BatterySnapshot(recorded, PowerSource.Battery, BatteryPresence.Present, battery.Source,
+            [battery], new(60, 60, 100, null, -15, DataQuality.Calculated, ChargeState.Discharging), 0);
+        var live = new Observation(snapshot, new(null, null, 0, MachinePowerState.Awake));
+        var overview = new CollectorOverview(live, null, new(0, null, 0), new(false, 5), null, "", "");
+        var forecast = HistoryRuntimeForecast.FromOverview(overview, null, now, start);
+        Require(forecast is { Hours: 4 } && forecast.Start == recorded && forecast.End == recorded.AddHours(4) &&
+            forecast.Remaining == forecast.End - now &&
+            HistoryRuntimeForecast.FromOverview(overview, battery.Id, now, start) is { Hours: 2 },
+            "The projected endpoint uses the latest system or selected battery runtime");
+        Require(HistoryRuntimeForecast.FromOverview(overview, "removed", now, start) is null &&
+            HistoryRuntimeForecast.FromOverview(overview, null, now.AddMinutes(1), start) is null &&
+            HistoryRuntimeForecast.FromOverview(overview with
+            {
+                Live = live with { Snapshot = snapshot with { Power = PowerSource.External } }
+            }, null, now, start) is null, "A removed battery, a stale sample or mains power suppresses the forecast");
+        Require(HistoryRuntimeForecast.FromOverview(overview with
+        {
+            Live = live with { Snapshot = snapshot with { Total = snapshot.Total with { PowerW = null }, SystemRemainingSeconds = 3600 } }
+        }, null, now, start) is { Hours: 1 }, "The system runtime is used when discharge power is unavailable");
+
+        var chart = new HistoryChart();
+        var point = new HistoryPoint(recorded, recorded, 60, 60, 60, 1, false);
+        var measured = new HistorySeries([point], []);
+        var summary = (TextBlock)chart.FindName("ForecastSummary");
+        var plot = (LiveChartsCore.SkiaSharpView.WinUI.CartesianChart)chart.FindName("Plot");
+        chart.Update(ViewModel, HistoryMetric.Percent, range, measured, ChartDisplay.Area, false, false, false,
+            forecast: forecast);
+        var projection = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.Last();
+        var end = recorded.AddHours(4).ToUnixTimeMilliseconds();
+        Require(projection.Name == T("HistoryForecast") && projection.ScalesYAt == 1 && plot.YAxes.Count() == 2 &&
+            projection.Values!.First() is { Y: 4 } && projection.Values!.Last() is { Y: 0 } endpoint && endpoint.X == end &&
+            plot.XAxes.Single().MaxLimit == end &&
+            plot.Sections.Single() is LiveChartsCore.SkiaSharpView.RectangularSection area && area.Xj == end &&
+            summary.Visibility == Visibility.Visible && summary.Text.Contains(Date(recorded.AddHours(4))) &&
+            ((TextBlock)chart.FindName("Summary")).Text == ViewModel.Format("SeriesSummary", N(60, "%"), N(60, "%"), N(60, "%"), 1),
+            "The forecast reaches zero on the hours axis and keeps projected points out of the measured summary");
+        chart.AdjustWindow(.5, 0);
+        var zoom = plot.XAxes.Single().MinLimit;
+        chart.Update(ViewModel, HistoryMetric.EstimatedRuntimeHours, range, null, ChartDisplay.Line, false, false, false,
+            forecast: forecast, preserveZoom: true);
+        projection = (LiveChartsCore.SkiaSharpView.LineSeries<LiveChartsCore.Defaults.ObservablePoint?>)plot.Series.Single();
+        Require(plot.XAxes.Single().MinLimit == zoom && plot.YAxes.Count() == 1 && projection.ScalesYAt == 0,
+            "The standalone runtime metric uses the primary axis and can keep the zoomed viewport");
+        chart.ResetZoom();
+        Require(plot.XAxes.Single().MaxLimit == end, "Reset zoom includes the full forecast");
+        chart.Update(ViewModel, HistoryMetric.Percent, range, measured, ChartDisplay.Line, false, false, false);
+        Require(plot.XAxes.Single().MaxLimit == range.End.ToUnixTimeMilliseconds() && !plot.Sections.Any() &&
+            summary.Visibility == Visibility.Collapsed, "Clearing the forecast restores the historical axis");
     }
 
     private async Task VerifySessionTimelineAsync(EnergySession session, CancellationToken token)

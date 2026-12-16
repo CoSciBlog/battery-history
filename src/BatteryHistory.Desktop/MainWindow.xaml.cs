@@ -111,7 +111,7 @@ public sealed partial class MainWindow : Window, IDisposable
         Navigation.FooterMenuItems.Clear();
         foreach (var (key, glyph) in new (string, string)[]
         {
-            ("Dashboard", "\uE80F"), ("Live", "\uE9D9"), ("History", "\uE81C"),
+            ("Dashboard", "\uE80F"), ("History", "\uE81C"),
             ("Sessions", "\uEA37"), ("CurrentSession", "\uE916"), ("Batteries", "\uEBA0")
         })
             Navigation.MenuItems.Add(NavItem(key, glyph));
@@ -233,7 +233,6 @@ public sealed partial class MainWindow : Window, IDisposable
         switch (page)
         {
             case "Dashboard": BuildDashboard(); break;
-            case "Live": BuildLivePage(); break;
             case "History":
                 PageContent.Children.Add(PageMenu("HistoryViews", "Statistics", "Compare", "EnergyAnalysis", "Events"));
                 BuildHistoryPage(HistoryMetric.Percent);
@@ -291,16 +290,19 @@ public sealed partial class MainWindow : Window, IDisposable
             var oldFrame = ViewModel.Overview?.Live?.Utc;
             await ViewModel.RefreshAsync(token);
             token.ThrowIfCancellationRequested();
-            StoreLiveFrame(ViewModel.Overview?.Live?.Snapshot);
             var isConnected = ViewModel.ConnectionError is null && ViewModel.Overview is not null;
+            if (isConnected)
+                StoreDashboardPower(ViewModel.Overview?.Live);
             _tray?.Update();
             if (_notifications is { } notifications)
                 _ = notifications.UpdateAsync(token);
-            if (_showing && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }
-                && (oldFrame != ViewModel.Overview?.Live?.Utc || wasConnected != isConnected || oldError != ViewModel.ConnectionError))
+            var changed = oldFrame != ViewModel.Overview?.Live?.Utc || wasConnected != isConnected ||
+                oldError != ViewModel.ConnectionError;
+            if (_showing && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized })
             {
-                _renderLive?.Invoke();
-                if (_refreshVisible is { } refresh && _pageWork is { } work && isConnected && _query is null)
+                if (changed || _page == "History")
+                    _renderLive?.Invoke();
+                if (changed && _refreshVisible is { } refresh && _pageWork is { } work && isConnected && _query is null)
                     await QueryAsync(refresh, work.Token, showProgress: false);
             }
         }
@@ -446,8 +448,10 @@ public sealed partial class MainWindow : Window, IDisposable
     }
 
     private static Grid Cards(params (string Label, string Value)[] values) =>
-        Wrap(values.Select(value => (FrameworkElement)Panel(new StackPanel
-        {
-            Spacing = 5, Children = { Text(value.Label, secondary: true), Text(value.Value, "BodyStrongTextBlockStyle") }
-        })).ToArray());
+        Wrap(values.Select(value => MakeCard(value.Label, Text(value.Value, "BodyStrongTextBlockStyle"))).ToArray());
+
+    private static Border MakeCard(string label, TextBlock value) => Panel(new StackPanel
+    {
+        Spacing = 5, Children = { Text(label, secondary: true), value }
+    });
 }

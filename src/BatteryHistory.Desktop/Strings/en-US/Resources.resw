@@ -13,7 +13,6 @@
   <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="DashboardHistoryTitle" xml:space="preserve"><value>Battery level over the last 12 hours</value></data>
   <data name="DashboardHistoryRangeTitle" xml:space="preserve"><value>Battery level over the last {0}</value></data>
-  <data name="Live" xml:space="preserve"><value>Live monitor</value></data>
   <data name="History" xml:space="preserve"><value>History</value></data>
   <data name="Sessions" xml:space="preserve"><value>Sessions</value></data>
   <data name="Batteries" xml:space="preserve"><value>Batteries</value></data>
@@ -29,12 +28,10 @@
   <data name="ConnectedBatteries" xml:space="preserve"><value>Connected batteries</value></data>
   <data name="KnownBatteries" xml:space="preserve"><value>Battery history</value></data>
   <data name="Battery" xml:space="preserve"><value>Battery</value></data>
-  <data name="BatteryCount" xml:space="preserve"><value>Detected batteries ({0})</value></data>
   <data name="BatteryDates" xml:space="preserve"><value>First seen {0} · Last seen {1}</value></data>
   <data name="OpenHealth" xml:space="preserve"><value>Open capacity history</value></data>
   <data name="RelativeUnits" xml:space="preserve"><value>The driver reports relative units.</value></data>
   <data name="TotalCharge" xml:space="preserve"><value>Battery level</value></data>
-  <data name="DashboardContext" xml:space="preserve"><value>{0} · {1} · Last read {2}</value></data>
   <data name="DesignWh" xml:space="preserve"><value>Design capacity</value></data>
   <data name="Energy" xml:space="preserve"><value>Energy and power</value></data>
   <data name="CurrentSession" xml:space="preserve"><value>Current session</value></data>
@@ -44,8 +41,10 @@
   <data name="NoBattery" xml:space="preserve"><value>Windows reports no battery.</value></data>
   <data name="NoMeasurements" xml:space="preserve"><value>No measurements for this selection.</value></data>
   <data name="WaitingForCollector" xml:space="preserve"><value>Waiting for a live sample from the local Collector.</value></data>
-  <data name="LiveWindow" xml:space="preserve"><value>This chart shows up to five minutes of live readings received while the desktop is open.</value></data>
+  <data name="DashboardPowerWindow" xml:space="preserve"><value>This chart shows up to five minutes of live readings received since the app started.</value></data>
   <data name="HistoryHelp" xml:space="preserve"><value>Hold Ctrl and scroll to zoom, or drag to pan. The legend explains the colored markers. Session energy is assigned to the session end time.</value></data>
+  <data name="HistoryForecast" xml:space="preserve"><value>Runtime forecast</value></data>
+  <data name="HistoryForecastSummary" xml:space="preserve"><value>About {0} remaining at the current usage rate · until {1}</value></data>
   <data name="SeriesSummary" xml:space="preserve"><value>Average {0} · Minimum {1} · Maximum {2} · {3:N0} readings</value></data>
   <data name="EnergySummary" xml:space="preserve"><value>Total {0} · Per-session minimum {1} · maximum {2} · {3:N0} sessions</value></data>
   <data name="EnergyInBucket" xml:space="preserve"><value>Energy per interval</value></data>
