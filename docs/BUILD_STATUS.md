@@ -5,8 +5,11 @@
 | Prüfung | Ergebnis |
 | --- | --- |
 | Build und Tests x64 | Umgebung und Restore geprüft. Release-Build mit 0 Warnungen und 0 Fehlern. Alle 64 Tests mit Coverage bestanden. |
-| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive Infobereich, ausgeblendeter Akkuanzeige, Seitenleisten-Layout und CSV-Export bestanden. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive Infobereich, Seitenleisten-Layout und CSV-Export bestanden. Der Setup-Payload bestand zusätzlich den Start im Hintergrund und die erneute Aktivierung. |
 | Hardware x64 | Der isolierte Collector erfasste einen physischen Akku und zeichnete nach dem Schließen des Desktops weiter auf. |
+| Laufzeit x86 | Der Setup-Payload bestand unter Windows 11 x64 in der 32-Bit-Kompatibilitätsschicht. Geprüft wurden Version, Hintergrundstart, erneute Aktivierung, Infobereich und WinUI-Navigation. |
+| Pakete x64, x86 und ARM64 | Drei unsignierte Installer erstellt. Setup-Version, SHA-256, PE-Zielarchitektur und Quellrevision der Payloads geprüft. Die gemeinsame SHA-256-Datei enthält genau die drei Installer. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
 
 ## 16.12.2026 – Seitenlayout bei eingeklappter Navigation
 
