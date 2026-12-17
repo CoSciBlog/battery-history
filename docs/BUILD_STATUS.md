@@ -6,6 +6,11 @@
 | --- | --- |
 | Build und Tests x64 | Umgebung und Restore geprüft. Release-Build mit 0 Warnungen und 0 Fehlern. Alle 71 Tests mit Coverage bestanden. |
 | Updateprüfung | Der anonyme Abruf der GitHub-API fand für Alpha 11 die neuere Alpha 12 und meldete für Alpha 12 keine neuere Version. Automatisierte Tests prüfen Versionsreihenfolge, Vorabversionen, Entwürfe und HTTP-Fehler. |
+| Laufzeit x64 | WinUI-Smoke-Test unter Windows 11 inklusive Update-Schaltfläche, Infobereich und CSV-Export bestanden. Der Setup-Payload bestand den Start im Hintergrund und die erneute Aktivierung. |
+| Laufzeit x86 | Der Setup-Payload bestand unter Windows 11 x64 in der 32-Bit-Kompatibilitätsschicht. Geprüft wurden Version, Hintergrundstart, erneute Aktivierung und WinUI-Navigation. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku und zeichnete nach dem Schließen des Desktops weiter auf. |
+| Pakete x64, x86 und ARM64 | Setup-Version, SHA-256, PE-Zielarchitektur und Quellrevision aller drei unsignierten Installer geprüft. Die gemeinsame SHA-256-Datei enthält genau die drei Installer. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
 
 ## 16.12.2026 – 0.1.0-alpha.12
 
