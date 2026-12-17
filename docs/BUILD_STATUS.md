@@ -1,5 +1,12 @@
 # Build-Status
 
+## 17.12.2026 – 0.1.0-alpha.13
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Release-Build mit 0 Warnungen und 0 Fehlern. Alle 71 Tests mit Coverage bestanden. |
+| Updateprüfung | Der anonyme Abruf der GitHub-API fand für Alpha 11 die neuere Alpha 12 und meldete für Alpha 12 keine neuere Version. Automatisierte Tests prüfen Versionsreihenfolge, Vorabversionen, Entwürfe und HTTP-Fehler. |
+
 ## 16.12.2026 – 0.1.0-alpha.12
 
 | Prüfung | Ergebnis |

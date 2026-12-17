@@ -1,8 +1,8 @@
-# Battery History 0.1.0-alpha.12
+# Battery History 0.1.0-alpha.13
 
-The December 16, 2026 alpha adds a forward battery-runtime forecast to History and brings live battery power, energy metrics, and the current session to the Dashboard. The tray icon refreshes more often, and collapsing the sidebar gives charts and cards the available space. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.12) · [Changelog](../CHANGELOG.md)
+Version 0.1.0-alpha.13 adds an on-demand update check to Settings. It compares the installed version with the GitHub releases and links to the newer version when available. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.13) · [Changelog](../CHANGELOG.md)
 
-The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.12.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
+The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.13.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
 
 The packages were built with .NET SDK 10.0.405 and Inno Setup 7.1.1. They bundle .NET and ASP.NET Core 10.0.16 and Windows App SDK 2.7.0.
 

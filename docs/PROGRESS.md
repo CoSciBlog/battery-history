@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 17.12.2026 – Updateprüfung in den Einstellungen
+
+Die manuelle Prüfung vergleicht die installierte Version mit den veröffentlichten GitHub-Releases und verlinkt bei Bedarf die zugehörige Release-Seite. Alpha-Installationen berücksichtigen Vorabversionen. [Benutzeranleitung](USER_GUIDE.md#nach-updates-suchen)
+
 ## 16.12.2026 – Seitenlayout bei eingeklappter Navigation
 
 Überschrift, Karten und Diagramme beginnen am selben Seitenrand. Beim Einklappen der Seitenleiste füllt der Inhalt den frei gewordenen Platz. Im schmalen Fenster stehen die Akkuwerte unter dem Ladestand, bei ausreichend Platz daneben.

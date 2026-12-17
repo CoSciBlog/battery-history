@@ -4,6 +4,8 @@ Battery History zeichnet Batteriezustände, Energie-Sessions, optionale Hardware
 
 Die lokale REST-API ist anfangs aus. Sie lauscht bei Aktivierung ausschließlich auf IPv4-Loopback und prüft das Token. Gehe mit dem Token wie mit einem Passwort um. [API](API.md)
 
+Die Updateprüfung ruft die öffentliche Release-Liste nur auf Knopfdruck bei der GitHub-API ab. Der Vergleich mit der installierten Version findet lokal statt. [Benutzeranleitung](USER_GUIDE.md#nach-updates-suchen)
+
 ## Daten löschen
 
 Beende Battery History vor der Offline-Wartung. Frühere Anwendungsdaten und Benchmarkläufe bleiben nach einem Update in der Datenbank. Die Bereiche `applications` und `benchmarks` löschen die jeweiligen früheren Aufzeichnungen.

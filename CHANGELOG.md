@@ -1,5 +1,10 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.13 – 2026-12-17
+
+- Check GitHub for newer Battery History releases from Settings. The app compares version numbers and links to the available release.
+- Alpha installations can find newer prereleases. Stable installations look for stable releases.
+
 ## 0.1.0-alpha.12 – 2026-12-16
 
 - History extends the remaining-runtime curve to the estimated end of battery operation and displays the expected duration and local end time.

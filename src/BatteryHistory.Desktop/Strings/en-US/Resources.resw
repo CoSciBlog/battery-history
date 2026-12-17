@@ -24,6 +24,15 @@
   <data name="Diagnostics" xml:space="preserve"><value>Diagnostics</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="About" xml:space="preserve"><value>About Battery History</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="UpdateChecking" xml:space="preserve"><value>Checking GitHub…</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="UpdateCurrent" xml:space="preserve"><value>No newer version is available.</value></data>
+  <data name="UpdateRateLimited" xml:space="preserve"><value>GitHub has reached its request limit. Try again later.</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>The update check could not be completed.</value></data>
+  <data name="OpenGitHubReleases" xml:space="preserve"><value>View releases on GitHub</value></data>
+  <data name="OpenUpdateRelease" xml:space="preserve"><value>Open the new release on GitHub</value></data>
   <data name="AboutBody" xml:space="preserve"><value>Battery History records and displays battery measurements and energy sessions on this Windows device.</value></data>
   <data name="ConnectedBatteries" xml:space="preserve"><value>Connected batteries</value></data>
   <data name="KnownBatteries" xml:space="preserve"><value>Battery history</value></data>

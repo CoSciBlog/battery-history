@@ -24,6 +24,15 @@
   <data name="Diagnostics" xml:space="preserve"><value>Diagnose</value></data>
   <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="About" xml:space="preserve"><value>Über Battery History</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Nach Updates suchen</value></data>
+  <data name="UpdateChecking" xml:space="preserve"><value>Suche auf GitHub …</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} ist verfügbar.</value></data>
+  <data name="UpdateCurrent" xml:space="preserve"><value>Es ist keine neuere Version verfügbar.</value></data>
+  <data name="UpdateRateLimited" xml:space="preserve"><value>GitHub hat das Anfragelimit erreicht. Versuche es später erneut.</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>Die Updateprüfung konnte nicht abgeschlossen werden.</value></data>
+  <data name="OpenGitHubReleases" xml:space="preserve"><value>Versionen auf GitHub ansehen</value></data>
+  <data name="OpenUpdateRelease" xml:space="preserve"><value>Neue Version auf GitHub öffnen</value></data>
   <data name="AboutBody" xml:space="preserve"><value>Battery History zeichnet Akkumesswerte und Energiesessions auf diesem Windows-Gerät auf und stellt sie dar.</value></data>
   <data name="ConnectedBatteries" xml:space="preserve"><value>Verbundene Akkus</value></data>
   <data name="KnownBatteries" xml:space="preserve"><value>Bekannte Akkus</value></data>

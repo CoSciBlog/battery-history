@@ -59,6 +59,12 @@ Wähle anschließend Speicherort und Dateiname. Jede Zeile enthält einen Messwe
 
 Bei älteren Daten kennzeichnet `interval_end_utc` ein verdichtetes Intervall. Die Zeile enthält Mittelwert, Minimum, Maximum, Anzahl der zugrunde liegenden Werte und gemessene Zeitabdeckung in Sekunden. Überschneidet ein verdichtetes Intervall die gewählte Grenze, enthält die CSV dessen vollständige Statistik mit den ursprünglichen Zeitgrenzen. Einzelwerte werden aus diesen Intervallen nicht rekonstruiert.
 
+## Nach Updates suchen
+
+Wähle **Einstellungen → Updates → Nach Updates suchen**. Wenn eine neuere Version gefunden wird, führt der Link zur Release-Seite mit den Installern und Prüfsummen. Eine installierte Alpha berücksichtigt auch neuere Vorabversionen. Eine stabile Installation berücksichtigt stabile Releases.
+
+Die Prüfung läuft auf Knopfdruck. Du wählst auf GitHub den Installer für deine Architektur und startest die Installation selbst.
+
 ## Infobereich und Benachrichtigungen
 
 Battery History prüft den von Windows gemeldeten Akkustand für das Symbol etwa alle zwei Sekunden. Die Anzeige läuft auch bei minimiertem oder in den Infobereich ausgeblendetem Fenster weiter.

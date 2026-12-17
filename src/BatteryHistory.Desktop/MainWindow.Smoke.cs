@@ -116,6 +116,14 @@ public sealed partial class MainWindow
                 if (Equals(item.Tag, "History") && commandLine.Contains("--verify-export"))
                     Require(PageContent.Children.OfType<DropDownButton>().Any(button => Equals(button.Content, T("ExportHistory")) &&
                         button.Flyout is MenuFlyout { Items.Count: 2 }), "History export menu");
+                if (Equals(item.Tag, "Settings"))
+                {
+                    var updatePanel = PageContent.Children.OfType<Border>().Select(panel => panel.Child).OfType<StackPanel>()
+                        .Single(panel => panel.Children.FirstOrDefault() is TextBlock heading && heading.Text == T("Updates"));
+                    Require(updatePanel.Children.OfType<Button>().Any(button => Equals(button.Content, T("CheckForUpdates"))) &&
+                        updatePanel.Children.OfType<HyperlinkButton>().Single().NavigateUri == GitHubUpdateChecker.ReleasesPage,
+                        "Settings offers an on-demand update check and a link to GitHub releases");
+                }
             }
 
             var versionIndex = Array.IndexOf(commandLine, "--verify-version");

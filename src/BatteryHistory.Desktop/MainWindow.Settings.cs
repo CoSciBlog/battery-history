@@ -45,6 +45,7 @@ public sealed partial class MainWindow
             }
             return Task.CompletedTask;
         }, work)));
+        AddUpdateSettings(work);
     }
 
     private void BuildTraySettings()

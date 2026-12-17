@@ -120,12 +120,13 @@ public sealed partial class MainWindow : Window, IDisposable
         PaneVersion.Text = VersionLabel();
     }
 
-    private string VersionLabel()
+    private string VersionLabel() => ViewModel.Format("Version", InstalledVersion() ?? T("Unknown"));
+
+    private static string? InstalledVersion()
     {
         var assembly = typeof(MainWindow).Assembly;
         var buildVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        var version = buildVersion?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3) ?? T("Unknown");
-        return ViewModel.Format("Version", version);
+        return buildVersion?.Split('+', 2)[0] ?? assembly.GetName().Version?.ToString(3);
     }
 
     private NavigationViewItem NavItem(string key, string glyph) => new()
