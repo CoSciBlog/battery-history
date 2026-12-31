@@ -1,13 +1,15 @@
 # Build-Status
 
-## 31.12.2026 – Eingangsleistung in der Übersicht
+## 31.12.2026 – 0.1.0-alpha.15
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build ohne Warnungen und Fehler. 88 Tests mit Coverage bestanden. Testdaten prüfen Eingangs- und Ausgangsmesser, Einheiten, unbekannte Werte sowie die Auswahl der EMI-Kanäle. |
-| Laufzeit x64 | WinUI-Test unter Windows 11 mit Übersicht, Hardwareabfrage und Infobereich bestanden. |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug- und Release-Build ohne Warnungen und Fehler. Je 88 Tests mit Coverage bestanden. Testdaten prüfen Eingangs- und Ausgangsmesser, Einheiten, unbekannte Werte sowie die Auswahl der EMI-Kanäle. |
+| Laufzeit x64 | WinUI-Test unter Windows 11 mit Übersicht, Hardwareabfrage und Infobereich in Debug und Release bestanden. CSV-Export im Release geprüft. Die App aus dem Setup bestand Hintergrundstart, erneute Aktivierung und Versionsprüfung. |
 | Hardware x64 | XMG EVO (E25) im Netzbetrieb mit 100 % Akkustand. Die direkte .NET-Abfrage lieferte CPU-Package-Leistung und keinen bestätigten Eingangsmesswert. Der Windows-Leistungsmesser meldete 0 ohne Messart und Einheit. Ein Vergleich bei aktivem Laden mit einem geeigneten Eingangssensor und USB-C-Messgerät steht aus. |
-| x86 und ARM64 | Build, Laufzeit und Hardware für diese Änderung offen. |
+| Laufzeit x86 | Die App aus dem Setup bestand unter Windows 11 x64 in der 32-Bit-Kompatibilitätsschicht Hintergrundstart, erneute Aktivierung, Infobereich und Versionsprüfung. |
+| Pakete x64, x86 und ARM64 | Setup-Version, PE-Zielarchitektur, Quellrevision `0bdb570` und SHA-256 aller drei unsignierten Installer geprüft. Die gemeinsame Datei enthält drei Prüfsummen. |
+| Weitere Abnahme | Native ARM64- und Windows-10-Laufzeittests sowie der vollständige Installationszyklus stehen aus. |
 
 ## 31.12.2026 – 0.1.0-alpha.14
 
