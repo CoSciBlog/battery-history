@@ -5,7 +5,7 @@ namespace BatteryHistory.Persistence;
 
 public sealed class SqliteDatabase(string databaseFile, string? upgradeBackupDirectory = null)
 {
-    public const int CurrentSchemaVersion = 10;
+    public const int CurrentSchemaVersion = 11;
 
     private readonly string _databaseFile = Path.GetFullPath(databaseFile);
     internal bool UsesSampleTally { get; private set; }
@@ -71,7 +71,10 @@ public sealed class SqliteDatabase(string databaseFile, string? upgradeBackupDir
                 ?? throw new InvalidDataException($"Missing database migration {next}.");
             using var reader = new StreamReader(stream);
             command.CommandText = reader.ReadToEnd();
-            command.ExecuteNonQuery();
+            if (next == 11)
+                SqliteHistoryStore.BackfillShutdownSessions(command);
+            else
+                command.ExecuteNonQuery();
             command.CommandText = "INSERT INTO schema_history VALUES ($version, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));";
             command.Parameters.AddWithValue("$version", next);
             command.ExecuteNonQuery();

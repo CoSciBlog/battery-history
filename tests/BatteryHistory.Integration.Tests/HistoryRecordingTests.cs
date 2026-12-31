@@ -247,6 +247,58 @@ public sealed class HistoryRecordingTests : IDisposable
         Assert.Empty(Filter(SessionKind.Sleep));
     }
 
+    [Theory]
+    [InlineData(false, 240)]
+    [InlineData(true, 240)]
+    [InlineData(true, 0)]
+    public void PersistsShutdownChangeAcrossRestartAndUpgrade(bool legacy, int startupSeconds)
+    {
+        var db = new SqliteDatabase(Path.Combine(_root.FullName, "shutdown.sqlite"));
+        var history = new SqliteHistoryStore(db);
+        history.Initialize();
+        var engine = new SessionEngine(new RecordingOptions());
+        var first = Sample(0);
+        var stop = Sample(4) with { Machine = first.Machine with { State = MachinePowerState.Off },
+            Event = PowerEvent.Shutdown, IncludeSample = false };
+        history.WriteBatch([engine.Record(first), engine.Record(stop)], stop.Utc);
+        var boot = Sample(478140);
+        BatteryReading[] packs = [boot.Snapshot.Batteries[0] with { Percent = 58, RemainingWh = 29 }];
+        boot = boot with
+        {
+            Snapshot = boot.Snapshot with { Batteries = packs, Total = BatteryMath.Aggregate(packs, null, false) },
+            Machine = boot.Machine with { BootId = "new", BootAt = boot.Utc.AddSeconds(-startupSeconds) }
+        };
+        var restart = new SessionEngine(new RecordingOptions(), history.ReadCheckpoint()).Record(boot);
+        var off = Assert.Single(restart.Sessions, item => item.Machine == MachinePowerState.Off);
+        if (legacy)
+        {
+            var empty = off with { BatteryIds = [], Presence = BatteryPresence.Unknown, StartWh = null, EndWh = null,
+                StartPercent = null, EndPercent = null, ChargedWh = 0 };
+            restart = restart with { Sessions = restart.Sessions.Select(item => item == off ? empty : item).ToArray() };
+        }
+        history.WriteBatch([restart], boot.Utc);
+        if (legacy)
+        {
+            using var connection = db.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM schema_history WHERE version=11; PRAGMA user_version=10;";
+            command.ExecuteNonQuery();
+        }
+        history.Initialize();
+        history.Initialize();
+        var token = TestContext.Current.CancellationToken;
+        var until = boot.Utc.AddSeconds(1);
+        var page = history.FindSessions(first.Utc, until, new(SessionKind.Off, BatteryId: "test"), 10, token);
+        Assert.Equal(8, Assert.Single(page.Items).Session.PercentChange);
+        Assert.Equal(4, history.FindSession(off.Id)!.Session.ChargedWh);
+        Assert.Equal(2, history.GetStatus().Samples);
+        var export = history.ReadExport(new(CollectorProtocol.Version, SessionId: off.Id), until, token).ToArray();
+        Assert.Equal(8, Assert.Single(export, row => row.Metric == "NetPercentagePoints").Value);
+        Assert.Equal(4, Assert.Single(export, row => row.Metric == "NetWh").Value);
+        Assert.All(export, row => Assert.Equal(0, row.CoveredSeconds));
+        Assert.Equal(["ok"], db.CheckIntegrity());
+    }
+
     [Fact]
     public void ExportsAllReadingsAndLimitsRangeAndSession()
     {

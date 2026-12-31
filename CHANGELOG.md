@@ -1,5 +1,9 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.14 – 2026-12-31
+
+- Shutdown sessions show the net change in battery level and energy between shutdown and the first reading after startup. The session CSV includes the same changes. Existing sessions are updated when matching raw readings are available.
+
 ## 0.1.0-alpha.13 – 2026-12-17
 
 - Check GitHub for newer Battery History releases from Settings. The app compares version numbers and links to the available release.

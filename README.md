@@ -2,7 +2,7 @@
 
 Battery History records battery measurements and power sessions on Windows in a local SQLite database. It shows how quickly the battery drains, how its capacity changes over time, and what happened during each session. The WinUI 3 interface is available in English and German.
 
-**Current alpha `0.1.0-alpha.13`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.13) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
+**Current alpha `0.1.0-alpha.14`** · [Download on GitHub](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.14) · [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Features
 
@@ -11,6 +11,7 @@ Battery History records battery measurements and power sessions on Windows in a 
 - Battery charts distinguish charging from AC power and show estimated remaining runtime or time to full charge on a separate hours axis. Color legends explain the series and markers.
 - History projects remaining battery runtime into the future and displays the estimated end time at the current usage rate.
 - Automatic sessions for battery power, AC power, charging, sleep, hibernation, and shutdown periods. A shared timeline above the session list shows up to 12 hours of activity.
+- Shutdown sessions compare the last battery reading before shutdown with the first after startup. The net change includes startup and appears in percentage points and, when available, watt-hours.
 - Open **Current Session** from the sidebar for details and CSV export. Find statistics, comparisons, and energy analysis under **History → History views**. Hold **Ctrl** and scroll to zoom in the history chart.
 - CSV export for all battery history, a selected date range, or one session.
 - Check GitHub for a newer version from **Settings → Updates**.
@@ -31,7 +32,7 @@ Battery History records battery measurements and power sessions on Windows in a 
 
 ## Install
 
-Download the versioned Setup installer for your Windows architecture (x64, x86, or ARM64). It bundles the required .NET and Windows App SDK runtimes and installs for the signed-in user. By default, Battery History starts recording in the system tray at sign-in. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.13) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
+Download the versioned Setup installer for your Windows architecture (x64, x86, or ARM64). It bundles the required .NET and Windows App SDK runtimes and installs for the signed-in user. By default, Battery History starts recording in the system tray at sign-in. The alpha installers are unsigned. [GitHub release and checksums](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.14) · [User guide (German)](docs/USER_GUIDE.md) · [Build status (German)](docs/BUILD_STATUS.md)
 
 ### Tray CPU readings
 

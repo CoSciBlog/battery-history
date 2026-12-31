@@ -55,7 +55,7 @@ internal sealed partial class EnergyQueries(IEnergyAnalysisStore analysis, IHist
         if (end <= from)
             end = from.AddMilliseconds(1);
         var at = from.AddMilliseconds((end - from).TotalMilliseconds / 2);
-        var covered = session.CoveredSeconds > 0 || session.Quality.HasFlag(DataQuality.Reconstructed);
+        var covered = session.HasEnergy();
         var stats = new SessionAnalysisData(session.Id, from, session.EndedAt, session.ActiveSeconds, session.StartPercent,
             session.StartWh, session.DesignWh, covered ? session.DischargedWh : null, session.AverageW, session.PeakDischargeW,
             session.CoveragePercent, session.BatteryIds, tags,

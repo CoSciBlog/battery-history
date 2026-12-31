@@ -74,7 +74,7 @@ public sealed class DatabaseLifecycleTests
                     DROP TRIGGER count_sample_delete;
                     DROP TABLE sample_tally;
                     DROP INDEX benchmark_pending;
-                    DELETE FROM schema_history WHERE version=10;
+                    DELETE FROM schema_history WHERE version>=10;
                     PRAGMA user_version=9;
                     INSERT INTO devices VALUES(1,1000);
                     INSERT INTO samples VALUES(1,1,1000,1,2,0,'{}',0,NULL);

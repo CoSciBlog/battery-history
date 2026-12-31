@@ -1,8 +1,10 @@
-# Battery History 0.1.0-alpha.13
+# Battery History 0.1.0-alpha.14
 
-Version 0.1.0-alpha.13 adds an on-demand update check to Settings. It compares the installed version with the GitHub releases and links to the newer version when available. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.13) · [Changelog](../CHANGELOG.md)
+Version 0.1.0-alpha.14 shows the net change in battery level and energy between the last reading before shutdown and the first after startup. The estimate includes startup. The session list, timeline, details, and session CSV show the change when comparable readings are available. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.14) · [Changelog](../CHANGELOG.md)
 
-The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.13.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
+The collector backs up existing databases before upgrading to schema 11. The upgrade also calculates changes for earlier shutdown sessions with matching raw readings. Older builds cannot open an upgraded database.
+
+The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.14.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
 
 The packages were built with .NET SDK 10.0.405 and Inno Setup 7.1.1. They bundle .NET and ASP.NET Core 10.0.16 and Windows App SDK 2.7.0.
 

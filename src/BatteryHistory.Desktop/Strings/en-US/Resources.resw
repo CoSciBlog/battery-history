@@ -100,6 +100,13 @@
   <data name="SessionType" xml:space="preserve"><value>Session type</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Battery {0} → {1}</value></data>
+  <data name="BeforeShutdown" xml:space="preserve"><value>Before shutdown</value></data>
+  <data name="AfterStartup" xml:space="preserve"><value>After startup</value></data>
+  <data name="PercentagePoints" xml:space="preserve"><value>percentage points</value></data>
+  <data name="ShutdownChange" xml:space="preserve"><value>Net {0}</value></data>
+  <data name="ShutdownChangeUnknown" xml:space="preserve"><value>Battery change unknown</value></data>
+  <data name="ShutdownChangeHint" xml:space="preserve"><value>This estimate compares the last reading before shutdown with the first reading after startup. It includes system startup. Individual charging and discharging periods in between cannot be distinguished.</value></data>
+  <data name="ShutdownMissingHint" xml:space="preserve"><value>Matching readings for the same batteries before shutdown and after startup are unavailable.</value></data>
   <data name="SessionTimeline" xml:space="preserve"><value>Sessions in the last 12 hours</value></data>
   <data name="NoRecentSessions" xml:space="preserve"><value>No sessions were recorded in the last 12 hours.</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session boundary</value></data>

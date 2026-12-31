@@ -149,6 +149,8 @@ internal sealed class SessionTimeline : UserControl
     {
         var session = segment.Session;
         var label = $"{_phaseLabel(session.GetPhase())} · {_model.Duration(session.ElapsedSeconds)}{Environment.NewLine}{_model.SessionTimes(session)}";
+        if (session.Machine == MachinePowerState.Off)
+            label += Environment.NewLine + _model.SessionBatteryRow(session);
         ToolTipService.SetToolTip(segment.Bar, label);
         AutomationProperties.SetName(segment.Bar, label);
     }

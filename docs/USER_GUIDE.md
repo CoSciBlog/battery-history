@@ -45,6 +45,10 @@ Im laufenden Betrieb trennt Battery History **Akkubetrieb**, **Laden** und **Net
 
 Nach einem erkannten Herunterfahren ergänzt Battery History beim nächsten Start die **Ausschaltzeit** anhand der verfügbaren Windows-Startzeit. Liegt eine bekannte Startzeit vor der ersten Messung, erscheint die Zeit dazwischen als **Eingeschaltet**. Diese Abschnitte verwenden Zeitangaben aus Windows und enthalten gegebenenfalls keine Akkumessungen. [Windows-Meldung zum Sitzungsende](https://learn.microsoft.com/en-us/windows/win32/shutdown/wm-endsession)
 
+Unter **Sessions → Ausgeschaltet** siehst du die Änderung zwischen der letzten Messung vor dem Ausschalten und der ersten nach dem Einschalten. Ein Anstieg von 13,53 % auf 22,05 % entspricht beispielsweise **+8,52 Prozentpunkten**. Positive Werte bedeuten netto geladen, negative netto entladen. Wenn beide Messungen die verbleibende Energie in Wh liefern, erscheint auch die Differenz in Wh.
+
+Die Schätzung umfasst den Systemstart bis zur ersten Messung. Zwischenzeitliches Laden und Entladen lässt sich nur als Saldo erkennen. Ohne vergleichbare Messungen derselben Akkus bleibt die Änderung unbekannt. Die Messlücke im Verlauf bleibt sichtbar.
+
 Wähle eine Session, um Beginn, Ende, Dauer, Akkustand, verfügbare Energiewerte und den CSV-Export zu öffnen.
 
 Oberhalb der Session-Liste zeigt ein gemeinsamer Zeitbalken die letzten zwölf Stunden. Falls zu Beginn Einträge fehlen, startet er bei der ersten vorhandenen Session. Farben kennzeichnen die Betriebsphasen. Lücken im Verlauf bleiben sichtbar. Wähle einen Balken oder einen Listeneintrag, um die Session zu öffnen. Zeitraum und Session-Typ filtern die darunterliegende Liste.
@@ -56,6 +60,8 @@ Oberhalb der Session-Liste zeigt ein gemeinsamer Zeitbalken die letzten zwölf S
 - Öffne unter **Sessions** die gewünschte Session und wähle **Session als CSV exportieren**. Bei einer laufenden Session reicht der Export bis zum Start des Exports.
 
 Wähle anschließend Speicherort und Dateiname. Jede Zeile enthält einen Messwert oder die Statistik für einen Messwert in einem verdichteten Intervall. Ein leeres Feld `battery_id` bezeichnet den Gesamtakku. Die Datei verwendet UTF-8, UTC-Zeitstempel, Kommas als Spaltentrenner und einen Punkt als Dezimalzeichen. Die angezeigte Diagrammreihe und der Akkufilter ändern den Exportumfang nicht.
+
+Beim Einzelexport einer ausgeschalteten Session stehen `NetPercentagePoints` und `NetWh` für die verfügbaren Differenzen. Die Zeitgrenzen bezeichnen die Ausschaltzeit. Die beiden Vergleichswerte ergeben keine durchgehende Messung, daher beträgt die Zeitabdeckung null Sekunden.
 
 Bei älteren Daten kennzeichnet `interval_end_utc` ein verdichtetes Intervall. Die Zeile enthält Mittelwert, Minimum, Maximum, Anzahl der zugrunde liegenden Werte und gemessene Zeitabdeckung in Sekunden. Überschneidet ein verdichtetes Intervall die gewählte Grenze, enthält die CSV dessen vollständige Statistik mit den ursprünglichen Zeitgrenzen. Einzelwerte werden aus diesen Intervallen nicht rekonstruiert.
 

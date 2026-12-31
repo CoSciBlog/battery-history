@@ -1,5 +1,7 @@
 # Bekannte Einschränkungen
 
+- Die Nettoänderung während der Ausschaltzeit schließt den Systemstart bis zur ersten Erfassung ein. Einzelne Ladephasen bleiben unbekannt. Für ältere Sessions benötigt die nachträgliche Berechnung zwei aufeinanderfolgende Rohmessungen derselben Akkus, höchstens fünf Minuten vor dem Ausschalten und genau zum Aufzeichnungsbeginn nach dem Start. Bereits verdichtete Werte reichen dafür nicht aus.
+
 - Die neue Hintergrund-App startet nach Benutzeranmeldung. Die Abnahme mit echter An- und Abmeldung sowie der vollständige Installationszyklus stehen aus. Ältere Dienstinstallationen müssen vor dem Wechsel deinstalliert werden. [Benutzeranleitung](USER_GUIDE.md)
 - Die Bereichslöschung ist eine bestätigte Offline-Wartungsfunktion. Sicherungsdateien und exportierte Diagnoseberichte bleiben bei der Bereichslöschung erhalten. [Datenschutz](PRIVACY.md)
 

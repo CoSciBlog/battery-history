@@ -167,6 +167,108 @@ public sealed class SessionEngineTests
         Assert.DoesNotContain(crash.Sessions, session => session.GetPhase() == SessionPhase.Off);
     }
 
+    [Theory]
+    [InlineData(28, -4, 0, 2)]
+    [InlineData(35, 10, 5, 0)]
+    [InlineData(30, 0, 0, 0)]
+    public void ReconstructsOnlyNetShutdownChange(double remaining, double points, double charged, double discharged)
+    {
+        var off = ShutdownSession(Point(500000, remaining: remaining));
+        Assert.Equal(60, off.StartPercent);
+        Assert.Equal(2 * remaining, off.EndPercent);
+        Assert.Equal(points, off.PercentChange);
+        Assert.Equal(30, off.StartWh);
+        Assert.Equal(remaining, off.EndWh);
+        Assert.Equal(charged, off.ChargedWh);
+        Assert.Equal(discharged, off.DischargedWh);
+        Assert.True(off.HasEnergy());
+        Assert.True(off.Quality.HasFlag(DataQuality.Reconstructed | DataQuality.Partial));
+        Assert.Equal(0, off.CoveredSeconds);
+        Assert.Null(off.AverageW);
+        var stats = EnergyAnalysis.Statistics([off], Epoch, Epoch.AddDays(6));
+        Assert.Equal(discharged, stats.DischargedWh);
+        Assert.Equal(charged, stats.ChargedWh);
+        Assert.Null(stats.AverageDischargeW);
+        Assert.Null(stats.StandbyWhPerHour);
+    }
+
+    [Fact]
+    public void KeepsShutdownChangeUnknownForMissingOrChangedPacks()
+    {
+        var boot = Point(100, remaining: 20);
+        foreach (var sample in new[]
+        {
+            Point(100, id: "replacement"), boot with { IncludeSample = false },
+            boot with { Snapshot = boot.Snapshot with { UnavailableInterfaces = 1 } },
+            boot with { Snapshot = boot.Snapshot with { Batteries = [], Presence = BatteryPresence.Unknown } }
+        })
+        {
+            var off = ShutdownSession(sample);
+            Assert.Null(off.PercentChange);
+            Assert.False(off.HasEnergy());
+            Assert.Empty(off.BatteryIds);
+            Assert.Null(EnergyAnalysis.Statistics([off], Epoch, Epoch.AddDays(1)).ChargedWh);
+        }
+    }
+
+    [Fact]
+    public void ComparesReorderedPacksAsOneNetChange()
+    {
+        static Observation WithSecondPack(Observation sample, double remaining, bool reverse)
+        {
+            var second = Point(0, id: "second", remaining: remaining).Snapshot.Batteries[0];
+            BatteryReading[] packs = [sample.Snapshot.Batteries[0], second];
+            if (reverse)
+                Array.Reverse(packs);
+            return sample with { Snapshot = sample.Snapshot with
+                { Batteries = packs, Total = BatteryMath.Aggregate(packs, null, false) } };
+        }
+
+        var engine = new SessionEngine(new RecordingOptions());
+        engine.Record(WithSecondPack(Point(0), 15, false));
+        var shutdown = Point(5, machine: MachinePowerState.Off, signal: PowerEvent.Shutdown) with { IncludeSample = false };
+        var stop = engine.Record(WithSecondPack(shutdown, 15, false)).Checkpoint;
+        var start = new SessionEngine(new RecordingOptions(), stop)
+            .Record(WithSecondPack(Point(100, remaining: 25), 18, true));
+        var off = Assert.Single(start.Sessions, s => s.GetPhase() == SessionPhase.Off);
+        Assert.Equal(["battery", "second"], off.BatteryIds);
+        Assert.Equal(-2, off.PercentChange);
+        Assert.Equal(2, off.DischargedWh);
+        Assert.Equal(0, off.ChargedWh);
+    }
+
+    [Fact]
+    public void RetainsPercentageOnlyWhenCapacityIsRelative()
+    {
+        var boot = Point(100, remaining: 25);
+        BatteryReading[] packs = [boot.Snapshot.Batteries[0] with { RelativeUnits = true, RemainingWh = null, FullWh = null }];
+        var off = ShutdownSession(boot with
+        {
+            Snapshot = boot.Snapshot with { Batteries = packs, Total = BatteryMath.Aggregate(packs, null, false) }
+        });
+        Assert.Equal(-10, off.PercentChange);
+        Assert.Null(off.StartWh);
+        Assert.Null(off.EndWh);
+        Assert.False(off.HasEnergy());
+    }
+
+    private static EnergySession ShutdownSession(Observation boot)
+    {
+        var engine = new SessionEngine(new RecordingOptions());
+        engine.Record(Point(0));
+        var stop = engine.Record(Point(5, machine: MachinePowerState.Off, signal: PowerEvent.Shutdown)
+            with { IncludeSample = false }).Checkpoint;
+        var start = new SessionEngine(new RecordingOptions(), stop).Record(boot with
+        {
+            Machine = boot.Machine with { BootId = "new", BootAt = boot.Utc.AddSeconds(-20) }
+        });
+        Assert.Equal("shutdown", Assert.Single(start.Gaps).Reason);
+        Assert.False(Assert.Single(start.Sessions, s => s.GetPhase() == SessionPhase.Awake).HasEnergy());
+        Assert.Equal(0, start.Checkpoint.Current!.ChargedWh);
+        Assert.Equal(0, start.Checkpoint.Current.DischargedWh);
+        return Assert.Single(start.Sessions, s => s.GetPhase() == SessionPhase.Off);
+    }
+
     private static Observation Point(int seconds, string id = "battery", double remaining = 30,
         PowerSource power = PowerSource.Battery, ChargeState state = ChargeState.Discharging,
         MachinePowerState machine = MachinePowerState.Awake, PowerEvent signal = PowerEvent.None)

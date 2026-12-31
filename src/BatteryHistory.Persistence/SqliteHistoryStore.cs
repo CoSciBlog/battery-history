@@ -205,6 +205,39 @@ public sealed partial class SqliteHistoryStore(SqliteDatabase database) : IHisto
             """, ("$id", system.Id.ToString()), ("$start", Milliseconds(system.StartedAt)),
             ("$end", system.EndedAt?.ToUnixTimeMilliseconds()), ("$data", Serialize(system)));
 
+    internal static void BackfillShutdownSessions(SqliteCommand candidates)
+    {
+        var connection = candidates.Connection!;
+        var transaction = candidates.Transaction!;
+        using var samples = Command(connection, transaction, $"""
+            SELECT {BatteryFrameColumns}
+            FROM samples s LEFT JOIN battery_samples r ON r.sample_id=s.id
+                LEFT JOIN batteries b ON b.id=r.battery_id
+            WHERE s.id IN ($before, $after) ORDER BY s.id, b.id;
+            """);
+        var before = samples.Parameters.Add("$before", SqliteType.Integer);
+        var after = samples.Parameters.Add("$after", SqliteType.Integer);
+        var changes = new List<EnergySession>();
+        using (var rows = candidates.ExecuteReader())
+        {
+            while (rows.Read())
+            {
+                var off = Deserialize<EnergySession>(rows.GetString(0));
+                before.Value = rows.GetInt64(1);
+                after.Value = rows.GetInt64(2);
+                using var reader = samples.ExecuteReader();
+                if (ReadBatteryFrames(reader, CancellationToken.None).ToArray() is [var last, var first])
+                {
+                    var updated = ShutdownBatteryChange.Apply(off, last, first);
+                    if (updated != off)
+                        changes.Add(updated);
+                }
+            }
+        }
+        foreach (var session in changes)
+            SaveSession(connection, transaction, session);
+    }
+
     private static void SaveSession(SqliteConnection connection, SqliteTransaction transaction, EnergySession session)
     {
         Execute(connection, transaction, """

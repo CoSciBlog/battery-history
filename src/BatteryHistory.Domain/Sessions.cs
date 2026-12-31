@@ -48,7 +48,9 @@ public sealed record EnergySession(
     public double? EnergyPerHourWh => BatteryMath.AveragePower(DischargedWh,
         CoveredSeconds > 0 ? CoveredSeconds : Quality.HasFlag(DataQuality.Reconstructed) ? StandbySeconds : 0);
     public double? EstimatedFullRuntimeSeconds { get; init; }
-    public double? EquivalentCycles => CoveredSeconds > 0 || Quality.HasFlag(DataQuality.Reconstructed)
+    public bool HasEnergy() => CoveredSeconds > 0 ||
+        Quality.HasFlag(DataQuality.Reconstructed) && StartWh.HasValue && EndWh.HasValue;
+    public double? EquivalentCycles => HasEnergy()
         ? BatteryMath.EquivalentCycles(DischargedWh, DesignWh) : null;
     public double? CoveragePercent => ElapsedSeconds > 0 ? 100 * CoveredSeconds / ElapsedSeconds : null;
 

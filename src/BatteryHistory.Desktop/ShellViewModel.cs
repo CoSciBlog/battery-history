@@ -63,6 +63,31 @@ public sealed partial class ShellViewModel : ObservableObject
             : Text("Ongoing");
         return $"{start} – {end}";
     }
+
+    internal string SessionBatteryRow(EnergySession session)
+    {
+        var levels = session.StartPercent.HasValue || session.EndPercent.HasValue
+            ? Format("SessionBatteryRow", Number(session.StartPercent, "%"), Number(session.EndPercent, "%")) : "";
+        if (session.Machine != MachinePowerState.Off)
+            return levels;
+        var change = ShutdownChange(session);
+        return levels.Length == 0 ? change : $"{levels} · {change}";
+    }
+
+    internal string ShutdownChange(EnergySession session)
+    {
+        var changes = new List<string>(2);
+        if (session.PercentChange is double percent)
+            changes.Add(Signed(percent, Text("PercentagePoints")));
+        if (session.EndWh - session.StartWh is double energy)
+            changes.Add(Signed(energy, "Wh"));
+        return changes.Count == 0 ? Text("ShutdownChangeUnknown")
+            : Format("ShutdownChange", string.Join(" · ", changes));
+
+        string Signed(double change, string unit) =>
+            Format("WithUnit", change.ToString("+0.##;-0.##;0", _culture), unit);
+    }
+
     public string Duration(double? seconds, bool hoursAndMinutesOnly = false)
     {
         if (seconds is not double value || !double.IsFinite(value) || value < 0 || value > 315_576_000_000)

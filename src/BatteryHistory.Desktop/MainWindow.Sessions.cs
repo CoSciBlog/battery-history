@@ -153,8 +153,8 @@ public sealed partial class MainWindow
         ((TextBlock)row.Children[0]).Text = $"{SessionType(session)} · {Duration(session.ElapsedSeconds)}";
         ((TextBlock)row.Children[1]).Text = ViewModel.SessionTimes(session);
         var battery = (TextBlock)row.Children[2];
-        battery.Visibility = session.StartPercent.HasValue || session.EndPercent.HasValue ? Visibility.Visible : Visibility.Collapsed;
-        battery.Text = ViewModel.Format("SessionBatteryRow", N(session.StartPercent, "%"), N(session.EndPercent, "%"));
+        battery.Text = ViewModel.SessionBatteryRow(session);
+        battery.Visibility = battery.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string SessionRow(SessionDetails detail)
@@ -162,9 +162,8 @@ public sealed partial class MainWindow
         var item = detail.Session;
         var summary = ViewModel.Format("SessionRow", Date(item.StartedAt), SessionType(item),
             item.EndedAt is null ? T("Ongoing") : Duration(item.ElapsedSeconds));
-        return item.StartPercent.HasValue || item.EndPercent.HasValue
-            ? summary + Environment.NewLine + ViewModel.Format("SessionBatteryRow", N(item.StartPercent, "%"), N(item.EndPercent, "%"))
-            : summary;
+        var battery = ViewModel.SessionBatteryRow(item);
+        return battery.Length > 0 ? summary + Environment.NewLine + battery : summary;
     }
 
     private void BuildCurrentSession()
@@ -207,7 +206,7 @@ public sealed partial class MainWindow
                 PageContent.Children[1] = SessionSummary(item);
 
             var now = DateTimeOffset.UtcNow;
-            if (now >= lastHistory && now - lastHistory < TimeSpan.FromMinutes(1))
+            if (chart is null || now >= lastHistory && now - lastHistory < TimeSpan.FromMinutes(1))
                 return;
             await RefreshSessionHistoryAsync(chart, item, token);
             lastHistory = now;
@@ -242,15 +241,23 @@ public sealed partial class MainWindow
                 CollectorOperation.SessionDetails, SessionId: id), token);
             token.ThrowIfCancellationRequested();
             var chart = AddSessionDetails(detail.Session, work);
-            await RefreshSessionHistoryAsync(chart, detail.Session, token);
+            if (chart is not null)
+                await RefreshSessionHistoryAsync(chart, detail.Session, token);
         }, work);
     }
 
-    private HistoryChart AddSessionDetails(EnergySession item, CancellationToken work)
+    private HistoryChart? AddSessionDetails(EnergySession item, CancellationToken work)
     {
         PageContent.Children.Add(Button(T("ExportSession"), async (_, _) =>
             await SaveHistoryExportAsync(new(CollectorProtocol.Version, SessionId: item.Id), work)));
         PageContent.Children.Add(SessionSummary(item));
+        if (item.Machine == MachinePowerState.Off)
+        {
+            PageContent.Children.Add(Panel(Section(ViewModel.ShutdownChange(item),
+                Text(T(item.HasEnergy() || item.PercentChange.HasValue ? "ShutdownChangeHint" : "ShutdownMissingHint"),
+                    secondary: true))));
+            return null;
+        }
         var chart = new HistoryChart { Height = 255 };
         PageContent.Children.Add(Panel(chart));
         return chart;
@@ -258,8 +265,9 @@ public sealed partial class MainWindow
 
     private Grid SessionSummary(EnergySession item) => Cards((T("SessionType"), SessionType(item)),
         (T("Started"), Date(item.StartedAt)), (T("Ended"), item.EndedAt is null ? T("Ongoing") : Date(item.EndedAt)),
-        (T("Duration"), Duration(item.ElapsedSeconds)), (T("StartPercent"), N(item.StartPercent, "%")),
-        (T("EndPercent"), N(item.EndPercent, "%")),
+        (T("Duration"), Duration(item.ElapsedSeconds)),
+        (T(item.Machine == MachinePowerState.Off ? "BeforeShutdown" : "StartPercent"), N(item.StartPercent, "%")),
+        (T(item.Machine == MachinePowerState.Off ? "AfterStartup" : "EndPercent"), N(item.EndPercent, "%")),
         (T("HistoryMetricDischargedWh"), N(SessionEnergy(item, charging: false), "Wh")),
         (T("HistoryMetricChargedWh"), N(SessionEnergy(item, charging: true), "Wh")));
 

@@ -44,10 +44,12 @@ public sealed class SessionEngine(RecordingOptions options, RecorderCheckpoint? 
                     gaps.Add(new(oldFrame.Utc, startedAt, bootGap.TotalSeconds, afterShutdown ? "shutdown" : "boot-gap"));
                     if (afterShutdown)
                     {
-                        sessions.Add(new(Guid.NewGuid(), system.Id, oldFrame.Utc, startedAt,
+                        var off = new EnergySession(Guid.NewGuid(), system.Id, oldFrame.Utc, startedAt,
                             MachinePowerState.Off, PowerSource.Unknown, BatteryPresence.Unknown, ChargeState.Unknown, [],
                             SessionReason.Shutdown, SessionReason.BootChanged, null, null, null, null, null)
-                        { ElapsedSeconds = bootGap.TotalSeconds, Quality = DataQuality.Reconstructed | DataQuality.Partial });
+                        { ElapsedSeconds = bootGap.TotalSeconds, Quality = DataQuality.Reconstructed | DataQuality.Partial };
+                        sessions.Add(observation.IncludeSample && machine.State == MachinePowerState.Awake
+                            ? ShutdownBatteryChange.Apply(off, oldFrame.Snapshot, observation.Snapshot) : off);
                     }
                 }
             }

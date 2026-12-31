@@ -257,6 +257,6 @@ public sealed partial class MainWindow
     });
 
     private static double? SessionEnergy(EnergySession? value, bool charging) =>
-        value is not null && (value.CoveredSeconds > 0 || value.Quality.HasFlag(DataQuality.Reconstructed))
+        value is not null && value.HasEnergy()
             ? charging ? value.ChargedWh : value.DischargedWh : null;
 }

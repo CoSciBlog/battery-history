@@ -18,7 +18,15 @@ public sealed partial class SqliteHistoryStore
         using var connection = database.Open(readOnly: true);
         using var interrupt = token.Register(() => SQLitePCL.raw.sqlite3_interrupt(connection.Handle!));
         using var transaction = connection.BeginTransaction(deferred: true);
-        var (from, until) = ExportBounds(connection, transaction, request, now);
+        var (from, until, off) = ExportBounds(connection, transaction, request, now);
+        if (off is not null)
+        {
+            if (off.PercentChange is double percent)
+                yield return new(off.StartedAt, off.EndedAt, "", "NetPercentagePoints", percent, null, null, 2, 0, off.Quality);
+            if (off.EndWh - off.StartWh is double energy)
+                yield return new(off.StartedAt, off.EndedAt, "", "NetWh", energy, null, null, 2, 0, off.Quality);
+            yield break;
+        }
 
         // Keep the same read snapshot across both queries while retention can compact new intervals.
         using (var command = Command(connection, transaction, """
@@ -68,14 +76,14 @@ public sealed partial class SqliteHistoryStore
         }
     }
 
-    private static (long From, long Until) ExportBounds(SqliteConnection connection, SqliteTransaction transaction,
+    private static (long From, long Until, EnergySession? Off) ExportBounds(SqliteConnection connection, SqliteTransaction transaction,
         HistoryExportRequest request, DateTimeOffset now)
     {
         if (request.SessionId is not Guid sessionId)
             return (request.From is { } from ? Milliseconds(from) : long.MinValue,
-                request.Until is { } until ? Milliseconds(until) : long.MaxValue);
+                request.Until is { } until ? Milliseconds(until) : long.MaxValue, null);
 
-        using var command = Command(connection, transaction, "SELECT start_utc, end_utc FROM energy_sessions WHERE id=$id;",
+        using var command = Command(connection, transaction, "SELECT start_utc, end_utc, machine, data_json FROM energy_sessions WHERE id=$id;",
             ("$id", sessionId.ToString()));
         using var reader = command.ExecuteReader();
         if (!reader.Read())
@@ -83,7 +91,8 @@ public sealed partial class SqliteHistoryStore
         var start = reader.GetInt64(0);
         var end = reader.IsDBNull(1) ? Milliseconds(now) : reader.GetInt64(1);
         // Include the boundary reading, as in the session details chart.
-        return (Math.Min(start, end), Math.Max(start, end) + 1);
+        return (Math.Min(start, end), Math.Max(start, end) + 1,
+            (MachinePowerState)reader.GetInt32(2) == MachinePowerState.Off ? Deserialize<EnergySession>(reader.GetString(3)) : null);
     }
 
     private static IEnumerable<HistoryExportRow> ExportMeasurements(DateTimeOffset timestamp, string batteryId, DataQuality quality,

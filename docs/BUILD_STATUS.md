@@ -1,5 +1,15 @@
 # Build-Status
 
+## 31.12.2026 – Akkuänderung während der Ausschaltzeit
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Build und Tests x64 | Umgebung und Restore geprüft. Debug-Build ohne Warnungen und Fehler. Alle 80 Tests mit Coverage bestanden. 541 übereinstimmende deutsche und englische Sprachschlüssel. |
+| Aufzeichnung und SQLite | Simulierte Systemstarts prüfen Laden, Entladen, unveränderte Kapazität, fehlende Werte, relative Einheiten, Akkuwechsel und mehrere Akkus. Schema 11 ergänzt passende Altdaten mit und ohne getrennte Startphase. Datenbankintegrität und Session-CSV geprüft. |
+| Laufzeit x64 | WinUI-Test unter Windows 11 inklusive Sitzungszeile, Tooltip, Energieanalyse, Infobereich und CSV-Export bestanden. |
+| Hardware x64 | Der isolierte Collector erfasste einen physischen Akku und zeichnete nach dem Schließen des Desktops weiter auf. Ein vollständiges Herunterfahren und erneutes Einschalten mit realem Akku steht aus. |
+| x86 und ARM64 | Build, Laufzeit und Hardware für diese Änderung offen. |
+
 ## 17.12.2026 – 0.1.0-alpha.13
 
 | Prüfung | Ergebnis |

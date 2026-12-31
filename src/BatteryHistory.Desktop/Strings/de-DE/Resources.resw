@@ -102,6 +102,13 @@
   <data name="SessionType" xml:space="preserve"><value>Session-Typ</value></data>
   <data name="SessionRow" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="SessionBatteryRow" xml:space="preserve"><value>Akku {0} → {1}</value></data>
+  <data name="BeforeShutdown" xml:space="preserve"><value>Vor dem Ausschalten</value></data>
+  <data name="AfterStartup" xml:space="preserve"><value>Nach dem Einschalten</value></data>
+  <data name="PercentagePoints" xml:space="preserve"><value>Prozentpunkte</value></data>
+  <data name="ShutdownChange" xml:space="preserve"><value>Netto {0}</value></data>
+  <data name="ShutdownChangeUnknown" xml:space="preserve"><value>Akkuänderung unbekannt</value></data>
+  <data name="ShutdownChangeHint" xml:space="preserve"><value>Die Schätzung vergleicht die letzte Messung vor dem Ausschalten mit der ersten nach dem Einschalten. Sie umfasst auch den Systemstart. Einzelne Lade- und Entladephasen dazwischen lassen sich nicht unterscheiden.</value></data>
+  <data name="ShutdownMissingHint" xml:space="preserve"><value>Für den Vergleich fehlen passende Messwerte derselben Akkus vor dem Ausschalten und nach dem Einschalten.</value></data>
   <data name="SessionTimeline" xml:space="preserve"><value>Sessions der letzten 12 Stunden</value></data>
   <data name="NoRecentSessions" xml:space="preserve"><value>In den letzten 12 Stunden wurden keine Sessions aufgezeichnet.</value></data>
   <data name="SessionBoundary" xml:space="preserve"><value>Session-Grenze</value></data>

@@ -498,6 +498,19 @@ public sealed partial class MainWindow
         timeline.Update([old], now);
         Require(chart.Visibility == Visibility.Collapsed && list.Items.Count == listCount,
             "The empty timeline keeps the session list available");
+
+        var off = crossing with { Machine = MachinePowerState.Off, StartPercent = 13.53, EndPercent = 22.05,
+            StartWh = 5.67, EndWh = 9.24, ChargedWh = 3.57, CoveredSeconds = 0,
+            Quality = DataQuality.Reconstructed | DataQuality.Partial };
+        timeline.Update([off], now);
+        var tooltip = ToolTipService.GetToolTip((Border)track.Children[0]) as string;
+        var line = ((TextBlock)SessionListItem(off).Children[2]).Text;
+        Require(line.Contains("+" + N(8.52, T("PercentagePoints")), StringComparison.Ordinal) &&
+            line.Contains("+" + N(3.57, "Wh"), StringComparison.Ordinal) && tooltip?.Contains(line, StringComparison.Ordinal) == true,
+            "The shutdown row and tooltip show the same signed net battery change");
+        Require(ViewModel.ShutdownChange(off with { EndPercent = 10, EndWh = 4 }).Contains("-" + N(1.67, "Wh"), StringComparison.Ordinal) &&
+            !SessionEnergy(off with { EndWh = null }, charging: true).HasValue,
+            "Shutdown losses are negative and missing energy remains unknown");
     }
 
     private void VerifyMainsHistory()

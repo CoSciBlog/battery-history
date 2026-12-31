@@ -49,7 +49,7 @@ public static class EnergyAnalysis
                 charging += session.ActiveSeconds * portion;
             if (portion < .999999 || session.CoveredSeconds < session.ElapsedSeconds * .65)
                 incomplete++;
-            if (portion >= .999999 && (session.CoveredSeconds > 0 || session.Quality.HasFlag(DataQuality.Reconstructed)))
+            if (portion >= .999999 && session.HasEnergy())
                 completed.Add(session);
         }
         var drained = completed.Where(item => item.CoveredSeconds > 0 && item.DischargedWh > 0).ToArray();

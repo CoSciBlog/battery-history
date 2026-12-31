@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 31.12.2026 – Akkuänderung während der Ausschaltzeit
+
+Nach erkanntem Herunterfahren vergleicht der Collector beim nächsten Start die letzten und ersten Werte derselben Akkus. Sessions, Zeitbalken und Session-CSV zeigen die Nettoänderung in Prozentpunkten und bei bekannten Kapazitäten in Wh. Die Statistik berücksichtigt die Energiedifferenz einmal für vollständig ausgewählte Sessions. Messlücke und fehlende Leistungswerte bleiben erhalten. SQLite-Migration 11 ergänzt ältere Ausschaltzeiten aus passenden Rohmessungen. [Benutzeranleitung](USER_GUIDE.md#automatische-sessions)
+
 ## 17.12.2026 – Updateprüfung in den Einstellungen
 
 Die manuelle Prüfung vergleicht die installierte Version mit den veröffentlichten GitHub-Releases und verlinkt bei Bedarf die zugehörige Release-Seite. Alpha-Installationen berücksichtigen Vorabversionen. [Benutzeranleitung](USER_GUIDE.md#nach-updates-suchen)
