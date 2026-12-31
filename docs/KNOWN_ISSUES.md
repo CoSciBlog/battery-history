@@ -1,5 +1,7 @@
 # Bekannte Einschränkungen
 
+- Die Eingangsleistung hängt von der Firmware und den Windows-Treibern ab. Neben einem zugeordneten System-Eingangsmesser erkennt die App die EMI-Kanalnamen `System Input Power`, `AC Adapter Input Power` und `USB-C Input Power`. Die Bezeichnungen sind herstellerspezifisch. Auf dem geprüften XMG EVO (E25) war im Netzbetrieb bei vollem Akku kein bestätigter Eingangswert verfügbar. CPU-Leistung und der allgemeine Kanal `System Power` reichen für die Berechnung nicht aus.
+
 - Die Nettoänderung während der Ausschaltzeit schließt den Systemstart bis zur ersten Erfassung ein. Einzelne Ladephasen bleiben unbekannt. Für ältere Sessions benötigt die nachträgliche Berechnung zwei aufeinanderfolgende Rohmessungen derselben Akkus, höchstens fünf Minuten vor dem Ausschalten und genau zum Aufzeichnungsbeginn nach dem Start. Bereits verdichtete Werte reichen dafür nicht aus.
 
 - Die neue Hintergrund-App startet nach Benutzeranmeldung. Die Abnahme mit echter An- und Abmeldung sowie der vollständige Installationszyklus stehen aus. Ältere Dienstinstallationen müssen vor dem Wechsel deinstalliert werden. [Benutzeranleitung](USER_GUIDE.md)

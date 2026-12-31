@@ -230,6 +230,9 @@
   <data name="ChartEvents" xml:space="preserve"><value>Session boundaries and system events</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Remaining capacity</value></data>
   <data name="HistoryMetricPowerW" xml:space="preserve"><value>Battery power</value></data>
+  <data name="InputPower" xml:space="preserve"><value>Adapter input power</value></data>
+  <data name="InputPowerHint" xml:space="preserve"><value>Input power runs the laptop and charges the battery. Battery power shows only the rate at which the battery charges or discharges.</value></data>
+  <data name="InputPowerUnavailable" xml:space="preserve"><value>Windows reports no reliable input power reading. Battery power shows only the charging or discharging rate. A USB-C meter also measures power used by the laptop and charging losses.</value></data>
   <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Voltage</value></data>
   <data name="HistoryMetricCurrentA" xml:space="preserve"><value>Current</value></data>
   <data name="HistoryMetricTemperatureC" xml:space="preserve"><value>Temperature</value></data>

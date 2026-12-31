@@ -1,10 +1,10 @@
-# Battery History 0.1.0-alpha.14
+# Battery History 0.1.0-alpha.15
 
-Version 0.1.0-alpha.14 shows the net change in battery level and energy between the last reading before shutdown and the first after startup. The estimate includes startup. The session list, timeline, details, and session CSV show the change when comparable readings are available. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.14) · [Changelog](../CHANGELOG.md)
+Version 0.1.0-alpha.15 adds a live adapter input power reading to the dashboard. It requires a system input meter or a dedicated input power channel exposed by the Windows driver. The card displays **Unavailable** when there is no reliable reading. Battery charging and discharging rates remain separate. [GitHub release](https://github.com/CoSciBlog/battery-history/releases/tag/v0.1.0-alpha.15) · [Changelog](../CHANGELOG.md)
 
-The collector backs up existing databases before upgrading to schema 11. The upgrade also calculates changes for earlier shutdown sessions with matching raw readings. Older builds cannot open an upgraded database.
+This release keeps database schema 11 from alpha.14. Input power is displayed only while the dashboard is visible and external power is connected. It is not stored in battery history.
 
-The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.14.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
+The release includes Setup installers for x64, x86, and ARM64 and a combined `SHA256SUMS-0.1.0-alpha.15.txt` file. Each installer checks the target architecture and installs for the signed-in Windows account.
 
 The packages were built with .NET SDK 10.0.405 and Inno Setup 7.1.1. They bundle .NET and ASP.NET Core 10.0.16 and Windows App SDK 2.7.0.
 

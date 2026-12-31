@@ -15,9 +15,9 @@ public sealed class HardwareSourceTests
         var v1 = new byte[72 + package.Length];
         BinaryPrimitives.WriteUInt16LittleEndian(v1.AsSpan(70), (ushort)package.Length);
         package.CopyTo(v1, 72);
-        Assert.Equal((0, 1), WindowsCpuTraySensors.PackageChannel(1, v1));
+        Assert.Equal((0, 1), WindowsEnergyMeter.FindChannel(1, v1, WindowsEnergyMeter.IsPackage));
         v1[0] = 1;
-        Assert.Null(WindowsCpuTraySensors.PackageChannel(1, v1));
+        Assert.Null(WindowsEnergyMeter.FindChannel(1, v1, WindowsEnergyMeter.IsPackage));
 
         var second = 68 + 6 + platform.Length;
         var v2 = new byte[second + 6 + package.Length];
@@ -26,8 +26,41 @@ public sealed class HardwareSourceTests
         platform.CopyTo(v2, 74);
         BinaryPrimitives.WriteUInt16LittleEndian(v2.AsSpan(second + 4), (ushort)package.Length);
         package.CopyTo(v2, second + 6);
-        Assert.Equal((1, 2), WindowsCpuTraySensors.PackageChannel(2, v2));
-        Assert.Null(WindowsCpuTraySensors.PackageChannel(2, v2.AsSpan(0, v2.Length - 1)));
+        Assert.Equal((1, 2), WindowsEnergyMeter.FindChannel(2, v2, WindowsEnergyMeter.IsPackage));
+        Assert.Null(WindowsEnergyMeter.FindChannel(2, v2.AsSpan(0, v2.Length - 1), WindowsEnergyMeter.IsPackage));
+        Assert.Null(WindowsEnergyMeter.FindChannel(2, v2, WindowsInputPower.IsInputChannel));
+    }
+
+    [Fact]
+    public void ReadsInputPowerOnlyInKnownUnitsAndWithMeasurementSupport()
+    {
+        Assert.Equal(45.25, WindowsInputPower.InputWatts(0, 1, 7, -3, 45250));
+        Assert.Equal(45, WindowsInputPower.InputWatts(0, 3, 7, 0, 45));
+        Assert.Null(WindowsInputPower.InputWatts(null, null, null, null, 0));
+        Assert.Null(WindowsInputPower.InputWatts(0, 1, 7, 0, 0));
+        Assert.Null(WindowsInputPower.InputWatts(1, 1, 7, 0, 45));
+        Assert.Null(WindowsInputPower.InputWatts(0, 257, 7, 0, 45));
+        Assert.Null(WindowsInputPower.InputWatts(0, 0, 7, 0, 45));
+        Assert.Null(WindowsInputPower.InputWatts(0, 1, 5, 0, 45));
+        Assert.Null(WindowsInputPower.InputWatts(0, 1, 7, null, 45));
+        Assert.Null(WindowsInputPower.InputWatts(0, 1, 7, -3, int.MaxValue));
+    }
+
+    [Theory]
+    [InlineData("USB-C Input Power", true)]
+    [InlineData("AC Adapter Input Power", true)]
+    [InlineData("System Input Power", true)]
+    [InlineData("System Power", false)]
+    [InlineData("USB-C Power Limit", false)]
+    [InlineData("Socket Power", false)]
+    [InlineData("Apu Power", false)]
+    public void DistinguishesInputChannelsFromSubsystemsAndLimits(string name, bool input)
+    {
+        var channel = Encoding.Unicode.GetBytes(name + "\0");
+        var metadata = new byte[72 + channel.Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(metadata.AsSpan(70), (ushort)channel.Length);
+        channel.CopyTo(metadata, 72);
+        Assert.Equal(input, WindowsEnergyMeter.FindChannel(1, metadata, WindowsInputPower.IsInputChannel).HasValue);
     }
 
     [Fact]
@@ -42,10 +75,10 @@ public sealed class HardwareSourceTests
         }
 
         var before = Reading(1_000_000_000, 30_000_000);
-        Assert.Equal(7.2, WindowsCpuTraySensors.AverageWatts(before, Reading(3_000_000_000, 40_000_000))!.Value, 6);
-        Assert.Null(WindowsCpuTraySensors.AverageWatts(before, Reading(0, 40_000_000)));
-        Assert.Null(WindowsCpuTraySensors.AverageWatts(before, Reading(3_000_000_000, 30_000_000)));
-        Assert.Null(WindowsCpuTraySensors.AverageWatts(before, Reading(3_000_000_000, 200_000_000)));
+        Assert.Equal(7.2, WindowsEnergyMeter.AverageWatts(before, Reading(3_000_000_000, 40_000_000))!.Value, 6);
+        Assert.Null(WindowsEnergyMeter.AverageWatts(before, Reading(0, 40_000_000)));
+        Assert.Null(WindowsEnergyMeter.AverageWatts(before, Reading(3_000_000_000, 30_000_000)));
+        Assert.Null(WindowsEnergyMeter.AverageWatts(before, Reading(3_000_000_000, 200_000_000)));
         Assert.Equal(28d, WindowsCpuTraySensors.KnownTdp("AMD Ryzen AI 9 HX 470 w/ Radeon 890M"));
         Assert.Null(WindowsCpuTraySensors.KnownTdp("AMD Ryzen AI 9 HX 475"));
     }

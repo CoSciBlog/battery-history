@@ -1,5 +1,9 @@
 # Änderungsverlauf
 
+## 0.1.0-alpha.15 – 2026-12-31
+
+- The dashboard shows adapter input power alongside battery power when Windows reports a reliable input measurement. The card explains why a USB-C meter can show a higher reading and indicates when the sensor is unavailable.
+
 ## 0.1.0-alpha.14 – 2026-12-31
 
 - Shutdown sessions show the net change in battery level and energy between shutdown and the first reading after startup. The session CSV includes the same changes. Existing sessions are updated when matching raw readings are available.

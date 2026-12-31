@@ -1,5 +1,9 @@
 # Projektfortschritt
 
+## 31.12.2026 – Eingangsleistung in der Übersicht
+
+Die Übersicht zeigt die gemeldete Eingangsleistung getrennt von der Akkuleistung. Bei neuer Akkuaufnahme im Netzbetrieb prüft die sichtbare Übersicht frühestens nach fünf Sekunden erneut, bei fehlendem Messwert nach einer Minute. Das Windows-Modul prüft den [Windows-Leistungsmesser](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/powermeterprov/win32-powermeter) auf einen Eingangsmesser mit Systemzuordnung und alternativ die Treiberkanäle der [Energy Meter Interface](https://learn.microsoft.com/en-us/windows-hardware/drivers/powermeter/energy-meter-interface). Die CPU-Anzeige verwendet denselben EMI-Leser mit eigener Kanalauswahl.
+
 ## 31.12.2026 – Akkuänderung während der Ausschaltzeit
 
 Nach erkanntem Herunterfahren vergleicht der Collector beim nächsten Start die letzten und ersten Werte derselben Akkus. Sessions, Zeitbalken und Session-CSV zeigen die Nettoänderung in Prozentpunkten und bei bekannten Kapazitäten in Wh. Die Statistik berücksichtigt die Energiedifferenz einmal für vollständig ausgewählte Sessions. Messlücke und fehlende Leistungswerte bleiben erhalten. SQLite-Migration 11 ergänzt ältere Ausschaltzeiten aus passenden Rohmessungen. [Benutzeranleitung](USER_GUIDE.md#automatische-sessions)

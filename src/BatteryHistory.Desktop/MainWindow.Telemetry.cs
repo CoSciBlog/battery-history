@@ -1,5 +1,6 @@
 using BatteryHistory.Contracts;
 using BatteryHistory.Domain;
+using BatteryHistory.Windows;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -15,8 +16,9 @@ public sealed partial class MainWindow
         var summary = new DashboardHeader();
         var history = new HistoryChart { Height = 220 };
         var power = new HistoryChart { Height = 255 };
-        var (energyCards, energy) = DashboardCards("HistoryMetricPowerW", "Average", "Peak", "RemainingTime",
-            "ChargingTime", "Health", "HistoryMetricWear");
+        var (energyCards, energy) = DashboardCards("HistoryMetricPowerW", "Average", "Peak", "InputPower",
+            "RemainingTime", "ChargingTime", "Health", "HistoryMetricWear");
+        var inputHint = Text("", secondary: true);
         var (sessionCards, sessionValues) = DashboardCards("SessionType", "Started", "Duration", "StartPercent",
             "HistoryMetricDischargedWh", "HistoryMetricChargedWh");
         var sessionStatus = Text("", secondary: true);
@@ -28,15 +30,45 @@ public sealed partial class MainWindow
         PageContent.Children.Add(Panel(history));
         PageContent.Children.Add(Text(T("DashboardPowerWindow"), secondary: true));
         PageContent.Children.Add(Panel(power));
-        PageContent.Children.Add(Section(T("Energy"), energyCards));
+        PageContent.Children.Add(Section(T("Energy"), energyCards, inputHint));
         PageContent.Children.Add(Section(T("CurrentSession"), sessionCards, sessionStatus));
 
         var openedAt = DateTimeOffset.UtcNow;
         DrawDashboardHistory(history, new(openedAt.AddHours(-12), openedAt), null);
         var lastRefresh = DateTimeOffset.MinValue;
+        var lastInputRead = DateTimeOffset.MinValue;
+        double? inputWatts = null;
+        void DrawInput(BatterySnapshot? snapshot)
+        {
+            if (snapshot is not { Power: PowerSource.External, Source: not BatterySource.Demo })
+            {
+                lastInputRead = DateTimeOffset.MinValue;
+                inputWatts = null;
+                energy[3].Text = snapshot?.Power == PowerSource.Battery ? T("PowerSourceBattery") : T("Unknown");
+                inputHint.Visibility = Visibility.Collapsed;
+                return;
+            }
+            energy[3].Text = inputWatts.HasValue ? N(inputWatts, "W")
+                : T(lastInputRead == DateTimeOffset.MinValue ? "ProviderAvailabilityPending" : "ProviderAvailabilityUnavailable");
+            inputHint.Text = T(inputWatts.HasValue ? "InputPowerHint" : "InputPowerUnavailable");
+            inputHint.Visibility = lastInputRead == DateTimeOffset.MinValue ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         async Task RefreshHistory(CancellationToken token)
         {
             var now = DateTimeOffset.UtcNow;
+            if (ViewModel.Overview?.Live?.Snapshot is { Power: PowerSource.External, Source: not BatterySource.Demo } snapshot &&
+                (now < lastInputRead || now - lastInputRead >= TimeSpan.FromSeconds(inputWatts.HasValue ? 5 : 60)))
+            {
+                var watts = await Task.Run(() => WindowsInputPower.ReadAsync(token), token);
+                token.ThrowIfCancellationRequested();
+                if (ViewModel.ConnectionError is null && ViewModel.Overview?.Live?.Snapshot == snapshot)
+                {
+                    inputWatts = watts;
+                    lastInputRead = now;
+                    DrawInput(snapshot);
+                }
+            }
             if (now >= lastRefresh && now - lastRefresh < TimeSpan.FromMinutes(1))
                 return;
             var range = new HistoryWindow(now.AddHours(-12), now);
@@ -68,10 +100,11 @@ public sealed partial class MainWindow
             energy[0].Text = N(total?.PowerW, "W");
             energy[1].Text = N(session?.AverageW, "W");
             energy[2].Text = N(Peak(session), "W");
-            energy[3].Text = Duration(total?.RemainingSeconds ?? live?.Snapshot.SystemRemainingSeconds);
-            energy[4].Text = Duration(total?.ChargingSeconds);
-            energy[5].Text = N(health, "%");
-            energy[6].Text = N(health is double percent ? Math.Max(0, 100 - percent) : null, "%");
+            DrawInput(live?.Snapshot);
+            energy[4].Text = Duration(total?.RemainingSeconds ?? live?.Snapshot.SystemRemainingSeconds);
+            energy[5].Text = Duration(total?.ChargingSeconds);
+            energy[6].Text = N(health, "%");
+            energy[7].Text = N(health is double percent ? Math.Max(0, 100 - percent) : null, "%");
             sessionCards.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
             sessionStatus.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
             if (session is null)

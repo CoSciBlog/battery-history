@@ -33,6 +33,10 @@ Für den portablen Betrieb entpacke das vollständige ZIP in einen beschreibbare
 
 Werte hängen von Akku-Firmware, Geräten und Messqualitäten ab. Die Live-Ansichten verwenden Wh, W, V, A, °C, Prozent und Zeitangaben. Positive Akkuleistung ist Ladeleistung. Negative Akkuleistung ist Entladeleistung. Fehlende Werte erscheinen als unbekannt.
 
+Unter **Übersicht → Energie und Leistung** zeigt **Netzteil · Eingangsleistung** die Leistung am Geräteeingang, sofern Windows einen passenden Messwert liefert. Zeigt ein USB-C-Kabel beispielsweise 45 W und lädt der Akku mit 25 W, entfallen bei gleichzeitiger Messung rund 20 W auf den Laptop und die Ladeverluste. Die maximale Leistung des Netzteils sagt nichts über den momentanen Verbrauch aus.
+
+Die App fragt den Eingangssensor nur bei sichtbarer Übersicht im Netzbetrieb ab. Bei **Nicht verfügbar** liefert Windows keinen eindeutig zugeordneten Messwert. In diesem Fall kannst du die Eingangsleistung am USB-C-Messgerät ablesen. Die App speichert diese Live-Anzeige nicht im Akkuverlauf.
+
 Halte im Verlaufsdiagramm **Strg** gedrückt und drehe das Mausrad nach oben zum Hineinzoomen oder nach unten zum Herauszoomen. Der Zoom bleibt innerhalb des gewählten Zeitraums. Mit dem Mausrad allein scrollst du die Seite.
 
 Im Akkustandsdiagramm der Übersicht und im Verlauf zeigen gestrichelte Linien die geschätzte Restlaufzeit im Akkubetrieb und die Restladezeit beim Laden. Lies die Werte in Stunden an der rechten Achse ab. Unter **Messgröße** im Verlauf kannst du beide Schätzungen auch einzeln wählen. Die Legende unterscheidet aktives Laden von Netzbetrieb ohne Laden. Ein voll geladener Akku am Netzteil liefert weiterhin Messwerte wie 100 % Akkustand und 0 W Akkuleistung. Für bereits verdichtete ältere Zeiträume können die Schätzwerte fehlen.

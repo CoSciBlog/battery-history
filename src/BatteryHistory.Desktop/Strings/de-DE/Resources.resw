@@ -230,6 +230,9 @@
   <data name="HistoryMetricEstimatedChargingHours" xml:space="preserve"><value>Geschätzte Restladezeit</value></data>
   <data name="HistoryMetricRemainingWh" xml:space="preserve"><value>Verbleibende Kapazität</value></data>
   <data name="HistoryMetricPowerW" xml:space="preserve"><value>Akkuleistung</value></data>
+  <data name="InputPower" xml:space="preserve"><value>Netzteil · Eingangsleistung</value></data>
+  <data name="InputPowerHint" xml:space="preserve"><value>Die Eingangsleistung versorgt den Laptop und lädt den Akku. Die Akkuleistung zeigt nur, wie schnell der Akku lädt oder sich entlädt.</value></data>
+  <data name="InputPowerUnavailable" xml:space="preserve"><value>Windows meldet keine verlässliche Eingangsleistung. Die Akkuleistung zeigt nur, wie schnell der Akku lädt oder sich entlädt. Ein USB-C-Messgerät erfasst auch den Verbrauch des Laptops und die Ladeverluste.</value></data>
   <data name="HistoryMetricVoltageV" xml:space="preserve"><value>Spannung</value></data>
   <data name="HistoryMetricCurrentA" xml:space="preserve"><value>Stromstärke</value></data>
   <data name="HistoryMetricTemperatureC" xml:space="preserve"><value>Temperatur</value></data>

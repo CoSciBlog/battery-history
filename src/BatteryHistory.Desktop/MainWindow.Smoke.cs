@@ -267,7 +267,7 @@ public sealed partial class MainWindow
         var sections = PageContent.Children.OfType<StackPanel>().Where(panel => panel.Children.FirstOrDefault() is TextBlock).ToArray();
         var energy = CardsInSection("Energy");
         var session = CardsInSection("CurrentSession");
-        Require(energy.Length == 7 && energy[0] == N(overview.Live?.Snapshot.Total.PowerW, "W") &&
+        Require(energy.Length == 8 && energy[0] == N(overview.Live?.Snapshot.Total.PowerW, "W") &&
             energy[1] == N(overview.Session?.AverageW, "W") && energy[2] == N(Peak(overview.Session), "W"),
             "The dashboard energy section shows the current, average, and peak battery power");
         if (overview.Session is { } active)
@@ -289,6 +289,12 @@ public sealed partial class MainWindow
 
         var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         await _refreshVisible!(_pageWork!.Token);
+        var input = CardsInSection("Energy")[3];
+        if (overview.Live?.Snapshot is { Power: PowerSource.External, Source: not BatterySource.Demo })
+            Require(input == T("ProviderAvailabilityUnavailable") || input.EndsWith(" W", StringComparison.Ordinal),
+                "The dashboard shows a separate input reading or indicates that the meter is unavailable");
+        else if (overview.Live?.Snapshot.Power == PowerSource.Battery)
+            Require(input == T("PowerSourceBattery"), "The dashboard clears adapter readings on battery");
         if (!hasMeasurements)
             return;
 
